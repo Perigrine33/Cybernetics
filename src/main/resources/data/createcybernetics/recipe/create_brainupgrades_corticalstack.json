@@ -5,7 +5,7 @@
 
   "key": {
     "P": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "S": {
       "item": "create_enchantment_industry:experience_lantern"

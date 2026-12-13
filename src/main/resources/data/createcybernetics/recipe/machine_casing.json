@@ -25,7 +25,7 @@
       "item": "createcybernetics:component_graphicscard"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     }
   },
 

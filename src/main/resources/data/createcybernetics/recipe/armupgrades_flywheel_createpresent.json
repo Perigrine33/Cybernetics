@@ -17,7 +17,7 @@
       "item": "createcybernetics:titanium_block"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "C": {
       "item": "create:cogwheel"

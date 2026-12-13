@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "V": {
       "item": "minecraft:barrel"

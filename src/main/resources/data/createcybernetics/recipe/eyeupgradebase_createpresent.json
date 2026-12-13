@@ -9,10 +9,10 @@
   "category": "misc",
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "S": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "E": {
       "item": "create:electron_tube"

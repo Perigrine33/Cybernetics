@@ -3,10 +3,10 @@
   "category": "misc",
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "A": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     }
   },
   "pattern": [

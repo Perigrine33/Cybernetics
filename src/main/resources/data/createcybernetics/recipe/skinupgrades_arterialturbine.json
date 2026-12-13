@@ -14,7 +14,7 @@
 
   "key": {
     "P": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "C": {
       "item": "createcybernetics:titaniumnugget"

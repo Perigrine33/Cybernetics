@@ -25,7 +25,7 @@
       "item": "createcybernetics:titaniumnugget"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "G": {
       "item": "minecraft:glass_bottle"

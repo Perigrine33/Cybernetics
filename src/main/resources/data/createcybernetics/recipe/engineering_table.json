@@ -15,10 +15,10 @@
       "item": "minecraft:crafting_table"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "R": {
       "item": "minecraft:redstone_block"

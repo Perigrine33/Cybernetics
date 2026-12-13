@@ -40,9 +40,9 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
                 .pattern("TTT")
                 .pattern("TCT")
                 .pattern("TTT")
-                .define('T', ModItems.TITANIUMINGOT.get())
+                .define('T', ModTags.Items.C_TITANIUM)
                 .define('C', Blocks.COPPER_BLOCK)
-                .unlockedBy("has_titaniumingot", has(ModItems.TITANIUMINGOT))
+                .unlockedBy("has_titaniumingot", has(ModTags.Items.C_TITANIUM))
                 .unlockedBy("has_copper_block", has(Blocks.COPPER_BLOCK))
                 .save(recipeOutput);
 //RAW TITANIUM BLOCK FROM RAW TITANIUM
@@ -195,7 +195,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
 
 //SMITHING
         SmithingTransformRecipeBuilder.smithing(
-                        Ingredient.of(ModItems.TITANIUMSHEET),
+                        Ingredient.of(ModTags.Items.C_TITANIUM_PLATES),
                         Ingredient.of(ModItems.XP_CAPSULE.get()),
                         Ingredient.of(ModItems.COMPONENT_WIRING.get()),
                         RecipeCategory.MISC,
@@ -310,7 +310,7 @@ public class ModRecipeProvider extends RecipeProvider implements IConditionBuild
         SmithingTransformRecipeBuilder.smithing(
                         Ingredient.of(ModItems.IRON_UPGRADE_TEMPLATE),
                         Ingredient.of(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM.get()),
-                        Ingredient.of(ModItems.TITANIUMINGOT),
+                        Ingredient.of(ModTags.Items.C_TITANIUM),
                         RecipeCategory.MISC, ModItems.ARMUPGRADES_MANTISBLADE_IRON.get())
                 .unlocks("has_mantis_titanium", has(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM.get()))
                 .save(recipeOutput, "createcybernetics:armupgrades_mantisblade_iron");

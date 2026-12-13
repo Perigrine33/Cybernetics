@@ -11,6 +11,6 @@
     "id": "createcybernetics:brainupgrades_corticalstack"
   },
   "template": {
-    "item": "createcybernetics:titaniumsheet"
+    "tag": "c:plates/titanium"
   }
 }

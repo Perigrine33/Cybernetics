@@ -30,8 +30,8 @@ public final class CyberwareRepairManager {
         }
 
         if (repairType == CyberwareRepairType.CYBERLIMB) {
-            if (repairMaterial.is(ModItems.TITANIUMSHEET)) return ConfigValues.TITANIUM_SHEET_REPAIR;
-            if (repairMaterial.is(ModItems.TITANIUMINGOT)) return ConfigValues.TITANIUM_INGOT_REPAIR;
+            if (repairMaterial.is(ModTags.Items.C_TITANIUM_PLATES) || repairMaterial.is(ModTags.Items.C_TITANIUM_SHEETS)) return ConfigValues.TITANIUM_SHEET_REPAIR;
+            if (repairMaterial.is(ModTags.Items.C_TITANIUM)) return ConfigValues.TITANIUM_INGOT_REPAIR;
             if (repairMaterial.is(ModItems.COMPONENT_PLATING)) return ConfigValues.PLATING_COMPONENT_REPAIR;
         }
 

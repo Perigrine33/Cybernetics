@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "S": {
       "item": "createcybernetics:component_ssd"
