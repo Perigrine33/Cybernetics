@@ -8,7 +8,7 @@
       "item": "createcybernetics:component_wiring"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "G": {
       "item": "minecraft:gold_ingot"

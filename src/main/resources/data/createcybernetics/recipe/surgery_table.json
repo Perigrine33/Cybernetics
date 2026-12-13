@@ -13,7 +13,7 @@
       "item": "createcybernetics:titanium_block"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "S": {
       "item": "createcybernetics:component_ssd"

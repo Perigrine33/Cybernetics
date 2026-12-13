@@ -4,7 +4,7 @@
 
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "C": {
       "item": "minecraft:compass"

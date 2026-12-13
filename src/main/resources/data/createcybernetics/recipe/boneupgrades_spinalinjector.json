@@ -20,7 +20,7 @@
       "item": "createcybernetics:component_storage"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "E": {
       "item": "createcybernetics:component_led"

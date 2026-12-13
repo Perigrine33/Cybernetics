@@ -6,7 +6,9 @@ import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityData;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -258,11 +260,27 @@ public interface ICyberwareItem {
         Map<Item, Integer> defaults = getDefaultAnvilRepairMaterials(cyberwareStack);
         Map<Item, Integer> additions = getAdditionalAnvilRepairMaterials(cyberwareStack);
 
-        if (defaults.isEmpty()) return additions;
-        if (additions.isEmpty()) return defaults;
+        if (defaults.isEmpty() && additions.isEmpty()) return Map.of();
 
         Map<Item, Integer> combined = new HashMap<>(defaults);
         combined.putAll(additions);
+
+        Integer ingotRepair = combined.get(ModItems.TITANIUMINGOT.get());
+        if (ingotRepair != null) {
+            for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.Items.C_TITANIUM)) {
+                combined.putIfAbsent(holder.value(), ingotRepair);
+            }
+        }
+
+        Integer sheetRepair = combined.get(ModItems.TITANIUMSHEET.get());
+        if (sheetRepair != null) {
+            for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.Items.C_TITANIUM_PLATES)) {
+                combined.putIfAbsent(holder.value(), sheetRepair);
+            }
+            for (Holder<Item> holder : BuiltInRegistries.ITEM.getTagOrEmpty(ModTags.Items.C_TITANIUM_SHEETS)) {
+                combined.putIfAbsent(holder.value(), sheetRepair);
+            }
+        }
 
         return Map.copyOf(combined);
     }

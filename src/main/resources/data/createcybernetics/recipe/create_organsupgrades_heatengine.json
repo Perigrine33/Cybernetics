@@ -11,10 +11,10 @@
       "item": "createcybernetics:component_actuator"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "S": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "P": {
       "item": "create:propeller"

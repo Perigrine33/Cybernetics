@@ -13,7 +13,7 @@
       "item": "minecraft:skeleton_skull"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     }
   },
 

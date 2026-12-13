@@ -1,0 +1,9 @@
+{
+  "values": [
+    "createcybernetics:titaniumsheet",
+    {
+      "id": "northstar:titanium_sheet",
+      "required": false
+    }
+  ]
+}

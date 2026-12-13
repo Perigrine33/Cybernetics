@@ -8,7 +8,7 @@
       "item": "createcybernetics:component_plating"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "S": {
       "item": "createcybernetics:component_storage"

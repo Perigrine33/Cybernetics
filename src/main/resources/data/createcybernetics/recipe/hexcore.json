@@ -16,7 +16,7 @@
       "item": "irons_spellbooks:arcane_essence"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     }
   },
 

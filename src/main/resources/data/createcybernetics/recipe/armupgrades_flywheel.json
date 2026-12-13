@@ -20,10 +20,10 @@
       "item": "createcybernetics:titanium_block"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "C": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "R": {
       "item": "minecraft:redstone"

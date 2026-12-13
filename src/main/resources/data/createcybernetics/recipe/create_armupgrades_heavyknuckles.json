@@ -14,7 +14,7 @@
       "item": "createcybernetics:component_actuator"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "W": {
       "item": "createcybernetics:component_wiring"

@@ -17,7 +17,7 @@
       "item": "createcybernetics:titanium_hand"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "N": {
       "item": "createcybernetics:titaniumnugget"

@@ -19,7 +19,7 @@
       "item": "createcybernetics:component_plating"
     },
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     }
   },
 

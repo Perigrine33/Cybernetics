@@ -1,5 +1,9 @@
 {
   "values": [
-    "createcybernetics:titaniumingot"
+    "createcybernetics:titaniumingot",
+    {
+      "id": "northstar:titanium_ingot",
+      "required": false
+    }
   ]
 }

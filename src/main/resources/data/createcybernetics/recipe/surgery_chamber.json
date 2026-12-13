@@ -20,7 +20,7 @@
       "item": "minecraft:iron_door"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "D": {
       "item": "minecraft:piston"
