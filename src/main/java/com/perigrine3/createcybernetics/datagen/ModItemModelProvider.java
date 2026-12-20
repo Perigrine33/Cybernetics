@@ -16,6 +16,7 @@ public class ModItemModelProvider extends ItemModelProvider {
     @Override
     protected void registerModels() {
         basicItem(ModItems.TITANIUMINGOT.get());
+        withExistingParent("bone_saw", mcLoc("item/handheld")).texture("layer0", modLoc("item/bone_saw"));
         basicItem(ModItems.TITANIUMSHEET.get());
         basicItem(ModItems.TITANIUMNUGGET.get());
         basicItem(ModItems.RAWTITANIUM.get());
@@ -67,18 +68,33 @@ public class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.MUSIC_DISC_SHOTGUN.get());
         basicItem(ModItems.MUSIC_DISC_DESCENT_INTO_MADNESS.get());
 
+        basicItem(modLoc("human_flesh"));
+        basicItem(modLoc("cooked_human_flesh"));
         basicItem(ModItems.COOKED_BRAIN.get());
         basicItem(ModItems.COOKED_HEART.get());
         basicItem(ModItems.COOKED_LIVER.get());
-        basicItem(ModItems.BONE_MARROW.get());
+        basicItem(modLoc("raw_bone_marrow"));
+        basicItem(modLoc("bone_marrow"));
 
-        withExistingParent(ModItems.RIPPER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.SMASHER_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.CYBERZOMBIE_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.CYBERSKELETON_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.HOGBOY_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.PUNKLIN_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
-        withExistingParent(ModItems.PIGSTROM_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        for (var egg : ModItems.CYBERMOB_SPAWN_EGGS) {
+            withExistingParent(egg.getId().getPath(), mcLoc("item/template_spawn_egg"))
+                    .texture("layer2", modLoc("item/cyberspawnegg_mask"));
+        }
+        withExistingParent(ModItems.WYRM_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.WTHR_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.SRPHM_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.SPDR_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.ZBMB_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.S810_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.HELLHOUND_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.SKUNK_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.WISP_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.SCORPION_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.RAVEN_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.DRAGON_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.KRAKEN_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+        withExistingParent(ModItems.K1NG_SPAWN_EGG.getId().getPath(), mcLoc("item/template_spawn_egg"));
+
 
         //COMPONENT
         {
@@ -199,6 +215,7 @@ public class ModItemModelProvider extends ItemModelProvider {
             basicItem(ModItems.BONEUPGRADES_BONEFLEX.get());
             basicItem(ModItems.BONEUPGRADES_BONELACING.get());
             basicItem(ModItems.BONEUPGRADES_CAPACITORFRAME.get());
+            basicItem(ModItems.BONEUPGRADES_TELESCOPICSPINE.get());
             basicItem(ModItems.BONEUPGRADES_PIEZO.get());
             basicItem(ModItems.BONEUPGRADES_SPINALINJECTOR.get());
             basicItem(ModItems.BONEUPGRADES_CYBERSKULL.get());
@@ -326,6 +343,9 @@ public class ModItemModelProvider extends ItemModelProvider {
             basicItem(ModItems.SCAVENGED_REINFORCEDKNUCKLES.get());
             basicItem(ModItems.SCAVENGED_ARCCANNON.get());
             basicItem(ModItems.ARMUPGRADES_HEAVYKNUCKLES.get());
+            withExistingParent("armupgrades_internallink", mcLoc("item/generated"))
+                    .texture("layer0", modLoc("item/armupgraades_internallink"));
+            basicItem(ModItems.SCAVENGED_INTERNALLINK.get());
             basicItem(ModItems.SCAVENGED_MANTISBLADE_TITANIUM.get());
             basicItem(ModItems.SCAVENGED_MANTISBLADE_IRON.get());
             basicItem(ModItems.SCAVENGED_MANTISBLADE_COPPER.get());

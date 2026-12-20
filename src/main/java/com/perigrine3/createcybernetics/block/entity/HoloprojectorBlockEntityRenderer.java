@@ -365,7 +365,6 @@ public final class HoloprojectorBlockEntityRenderer implements BlockEntityRender
             return new AlphaVertexConsumer(delegate.getBuffer(mapped), alphaMul);
         }
 
-        // This is intentionally for blocks/items (your original behavior).
         private static RenderType mapToTranslucentIfNeeded(RenderType type) {
             if (type == RenderType.solid()
                     || type == RenderType.cutout()

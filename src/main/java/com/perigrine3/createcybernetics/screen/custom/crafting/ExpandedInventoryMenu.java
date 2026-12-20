@@ -110,7 +110,6 @@ public class ExpandedInventoryMenu extends AbstractContainerMenu {
         addPlayerHotbar(playerInv);
         addOffhandSlot(playerInv);
 
-        // IMPORTANT: add AFTER offhand so your existing slot index layout remains unchanged.
         addDataShardSlotsIfPresent();
 
         if (this.player instanceof ServerPlayer sp) {

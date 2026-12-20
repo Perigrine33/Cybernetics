@@ -2,23 +2,22 @@ package com.perigrine3.createcybernetics.screen.custom.cyberdeck;
 
 import com.perigrine3.createcybernetics.client.RadialMenuController;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
+import com.perigrine3.createcybernetics.effect.ModEffects;
+import com.perigrine3.createcybernetics.entity.custom.JackedInPlayerBodyEntity;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackProgramData;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.network.payload.CastCyberdeckQuickhackPayload;
+import com.perigrine3.createcybernetics.item.cyberware.brain.CyberdeckItem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -36,7 +35,6 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -47,8 +45,20 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
     private static final ResourceLocation LAYER_ID =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberdeck_quickhack_wheel");
 
-    private static final double MAX_TARGET_RANGE = 25.0D;
-    private static final int CAST_COOLDOWN_TICKS = 200;
+    private static final ResourceLocation SLOT_EMPTY = slotTexture("empty");
+    private static final ResourceLocation SLOT_SELECTION = slotTexture("selection");
+    private static final ResourceLocation SLOT_COOLDOWN = slotTexture("cooldown");
+
+    private static final int TEXTURE_WIDTH = 513;
+    private static final int TEXTURE_HEIGHT = 577;
+    private static final int SLOT_U = 30;
+    private static final int SLOT_V = 271;
+    private static final int SLOT_REGION_WIDTH = 402;
+    private static final int SLOT_REGION_HEIGHT = 55;
+    private static final int SLOT_HEIGHT = 24;
+    private static final int SLOT_STEP = 28;
+    private static final float OVERLAY_SCALE = 0.5F;
+    private static final int OUTER_ROW_OFFSET = 6;
 
     private static final int RAM_AFFORDABLE_COLOR = 0xFF7FDBFF;
     private static final int RAM_UNAFFORDABLE_COLOR = 0xFFFF5555;
@@ -121,18 +131,19 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
         return Component.translatable(stack.getDescriptionId() + ".desc").getString();
     }
 
-    private static Entity getValidTarget(Minecraft mc) {
+    public static Entity getValidTarget(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
             return null;
         }
 
+        if (mc.player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) return null;
         Entity viewer = mc.player;
         Vec3 eyePos = viewer.getEyePosition();
         Vec3 look = viewer.getViewVector(1.0F);
-        Vec3 end = eyePos.add(look.scale(MAX_TARGET_RANGE));
+        Vec3 end = eyePos.add(look.scale(CyberdeckItem.QUICKHACK_RANGE));
 
         AABB searchBox = viewer.getBoundingBox()
-                .expandTowards(look.scale(MAX_TARGET_RANGE))
+                .expandTowards(look.scale(CyberdeckItem.QUICKHACK_RANGE))
                 .inflate(1.0D);
 
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(
@@ -141,7 +152,7 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
                 end,
                 searchBox,
                 entity -> !entity.isSpectator() && entity.isPickable() && entity.isAlive(),
-                MAX_TARGET_RANGE * MAX_TARGET_RANGE
+                CyberdeckItem.QUICKHACK_RANGE * CyberdeckItem.QUICKHACK_RANGE
         );
 
         if (hit == null) {
@@ -153,26 +164,24 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
             return null;
         }
 
+        var id = target instanceof JackedInPlayerBodyEntity body ? body.getOwnerUUID() : target.getUUID();
+        if (id != null && mc.player.getData(ModAttachments.CYBERWARE).iceHiddenTargets()
+                .getLong(id.toString()) > mc.level.getGameTime()) return null;
         return target;
     }
 
-    private static void castSelected() {
-        if (!OPEN) return;
-        if (ENTRIES.isEmpty()) return;
-
-        int idx = Mth.clamp(SELECTED_INDEX, 0, ENTRIES.size() - 1);
-        Entry e = ENTRIES.get(idx);
-
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+    private static void castSelected(Minecraft mc) {
+        if (isCoolingDown(mc) || rebuildEntries(mc) == null || ENTRIES.isEmpty()) return;
 
         Entity target = getValidTarget(mc);
-        if (target == null) {
-            return;
-        }
+        if (target == null) return;
 
-        PacketDistributor.sendToServer(new CastCyberdeckQuickhackPayload(e.cyberdeckSlot(), target.getId()));
-        close();
+        Entry selected = ENTRIES.get(SELECTED_INDEX);
+        PacketDistributor.sendToServer(new CastCyberdeckQuickhackPayload(selected.cyberdeckSlot(), target.getId()));
+    }
+
+    private static boolean isCoolingDown(Minecraft mc) {
+        return mc.player != null && mc.player.getCooldowns().isOnCooldown(ModItems.BRAINUPGRADES_CYBERDECK.get());
     }
 
     @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
@@ -215,7 +224,7 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
                 KeyMapping attack = mc.options.keyAttack;
                 if (attack != null) attack.setDown(false);
 
-                castSelected();
+                castSelected(mc);
                 return;
             }
 
@@ -229,28 +238,14 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
         public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
             if (!OPEN) return;
 
-            if (ENTRIES.isEmpty()) {
-                event.setCanceled(true);
-                return;
-            }
-
             double delta = event.getScrollDeltaY();
             if (delta == 0.0D) return;
 
             event.setCanceled(true);
+            Minecraft mc = Minecraft.getInstance();
+            if (isCoolingDown(mc) || rebuildEntries(mc) == null || ENTRIES.isEmpty()) return;
 
-            int size = ENTRIES.size();
-            if (delta > 0.0D) {
-                SELECTED_INDEX--;
-            } else {
-                SELECTED_INDEX++;
-            }
-
-            if (SELECTED_INDEX < 0) {
-                SELECTED_INDEX = size - 1;
-            } else if (SELECTED_INDEX >= size) {
-                SELECTED_INDEX = 0;
-            }
+            SELECTED_INDEX = Math.floorMod(SELECTED_INDEX + (delta > 0.0D ? -1 : 1), ENTRIES.size());
         }
     }
 
@@ -258,159 +253,90 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
         if (!OPEN) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null) {
-            close();
-            return;
-        }
-
-        PlayerCyberwareData data = rebuildEntries(mc);
-
+        PlayerCyberwareData data = mc.screen == null ? rebuildEntries(mc) : null;
         if (data == null) {
             close();
             return;
         }
 
-        int currentRam = data.getCyberdeckRam();
+        int leftMargin = 8;
+        int width = Math.min(176, graphics.guiWidth() * 2 / 5 - leftMargin - OUTER_ROW_OFFSET);
+        if (width < 48) return;
+        int left = leftMargin + Math.round((width + OUTER_ROW_OFFSET) * OVERLAY_SCALE) - 12;
+        float stackHeight = PlayerCyberwareData.CYBERDECK_QUICKHACK_SLOT_COUNT * SLOT_STEP * OVERLAY_SCALE;
+        int top = Math.max(12, Math.round((graphics.guiHeight() - stackHeight) / 2));
 
-        var window = mc.getWindow();
-        int w = window.getGuiScaledWidth();
-        int h = window.getGuiScaledHeight();
-        int cx = w / 2;
-        int cy = h / 2;
-
-        int sw = window.getScreenWidth();
-        int sh = window.getScreenHeight();
-        double guiScale = window.getGuiScale();
-
-        float outerR_px = Math.min(sw, sh) * 0.30f;
-        float outerR = (float) (outerR_px / guiScale);
-
-        float innerR = outerR * 0.48f;
-        float midR = (innerR + outerR) * 0.5f;
-
-        int n = Math.max(1, ENTRIES.size());
-        SELECTED_INDEX = Mth.clamp(SELECTED_INDEX, 0, Math.max(0, ENTRIES.size() - 1));
-
-        final int baseArgb = 0x88000000;
-        final int hoverArgb = 0xAA00FFFF;
-
-        for (int i = 0; i < n; i++) {
-            int argb = (i == SELECTED_INDEX) ? hoverArgb : baseArgb;
-            drawDonutSegment(graphics, cx, cy, innerR, outerR, n, i, 24, argb);
+        var pose = graphics.pose();
+        pose.pushPose();
+        try {
+            pose.translate(left, top, 0);
+            pose.scale(OVERLAY_SCALE, OVERLAY_SCALE, 1.0F);
+            renderOverlay(graphics, mc, data, width);
+        } finally {
+            pose.popPose();
         }
+    }
 
-        final String line1 = "Scroll = Select";
-        final String line2 = "LMB = Cast";
-        final String line3 = "RMB = Close";
+    private static void renderOverlay(GuiGraphics graphics, Minecraft mc, PlayerCyberwareData data, int width) {
+        boolean coolingDown = isCoolingDown(mc);
 
-        int textX = (int) (cx + outerR + 12);
-        int textY = cy - mc.font.lineHeight;
-
-        graphics.drawString(mc.font, line1, textX, textY, 0xFFFFFFFF, true);
-        graphics.drawString(mc.font, line2, textX, textY + mc.font.lineHeight + 2, 0xFFFFFFFF, true);
-        graphics.drawString(mc.font, line3, textX, textY + (mc.font.lineHeight + 2) * 2, 0xFFFFFFFF, true);
-
-        RenderSystem.enableDepthTest();
+        Entity target = getValidTarget(mc);
+        String targetText = target == null ? "No target" : target.getDisplayName().getString();
+        targetText = mc.font.plainSubstrByWidth(targetText, width);
+        int targetX = OUTER_ROW_OFFSET + width - mc.font.width(targetText);
+        graphics.drawString(mc.font, targetText, targetX, -14, 0xFFFFFFFF, true);
 
         for (int i = 0; i < ENTRIES.size(); i++) {
-            Entry e = ENTRIES.get(i);
+            // The outer rows sit slightly to the right, as in the layout reference.
+            int rowX = i == 0 || i == 3 ? OUTER_ROW_OFFSET : 0;
+            int rowY = i * SLOT_STEP;
+            Entry entry = ENTRIES.get(i);
 
-            double ang = angleForIndex(n, i) + ((Math.PI * 2.0) / n) * 0.5;
+            RenderSystem.enableBlend();
+            drawSlot(graphics, SLOT_EMPTY, rowX, rowY, width);
+            if (coolingDown) {
+                drawSlot(graphics, SLOT_COOLDOWN, rowX, rowY, width);
+            } else if (i == SELECTED_INDEX) {
+                drawSlot(graphics, SLOT_SELECTION, rowX, rowY, width);
+            }
+            RenderSystem.disableBlend();
 
-            int centerX = (int) Math.round(cx + Math.cos(ang) * midR);
-            int centerY = (int) Math.round(cy + Math.sin(ang) * midR);
+            int iconX = rowX + width - Math.max(18, Math.round(width * 0.06F) + 8);
+            graphics.renderItem(entry.icon(), iconX, rowY + 4);
 
-            int ix = centerX - 8;
-            int iy = centerY - 8;
-            graphics.renderItem(e.icon(), ix, iy);
-
-            String rawName = quickhackDisplayName(e.icon());
-            String name = (rawName.length() > 22) ? (rawName.substring(0, 21) + "…") : rawName;
-            String ramText = e.ramCost() + " RAM";
-            int ramColor = currentRam >= e.ramCost() ? RAM_AFFORDABLE_COLOR : RAM_UNAFFORDABLE_COLOR;
-
-            var poseStack = graphics.pose();
-            poseStack.pushPose();
-
-            final float nameScale = 0.55f;
-            poseStack.scale(nameScale, nameScale, 1.0f);
-
-            int nameW = mc.font.width(name);
-            int scaledCenterX = (int) (centerX / nameScale);
-            int scaledNameX = scaledCenterX - (nameW / 2);
-            int scaledNameY = (int) ((iy - (mc.font.lineHeight + 2)) / nameScale);
-
-            graphics.drawString(mc.font, name, scaledNameX, scaledNameY, 0xFFFFFFFF, true);
-
-            poseStack.popPose();
-
-            poseStack.pushPose();
-
-            final float ramScale = 0.50f;
-            poseStack.scale(ramScale, ramScale, 1.0f);
-
-            int ramWidth = mc.font.width(ramText);
-            int scaledRamCenterX = (int) (centerX / ramScale);
-            int scaledRamX = scaledRamCenterX - ramWidth / 2;
-            int scaledRamY = (int) ((iy + 18) / ramScale);
-
-            graphics.drawString(mc.font, ramText, scaledRamX, scaledRamY, ramColor, true);
-
-            poseStack.popPose();
+            String name = quickhackDisplayName(entry.icon());
+            int textX = rowX + 7;
+            graphics.drawString(mc.font, mc.font.plainSubstrByWidth(name, iconX - textX - 4),
+                    textX, rowY + 4, 0xFFFFFFFF, true);
+            int ramColor = data.getCyberdeckRam() >= entry.ramCost() ? RAM_AFFORDABLE_COLOR : RAM_UNAFFORDABLE_COLOR;
+            graphics.drawString(mc.font, entry.ramCost() + " RAM", textX, rowY + 13, ramColor, true);
         }
 
-        drawCooldownAboveWheel(graphics, mc, cx, cy);
-        drawTargetInfoAboveCrosshair(graphics, mc, cx, cy);
-        drawSelectedQuickhackInfo(graphics, mc, currentRam, cx, cy);
-    }
-
-    private static void drawCooldownAboveWheel(GuiGraphics graphics, Minecraft mc, int cx, int cy) {
-        if (mc.player == null) return;
-
-        Item cyberdeckItem = ModItems.BRAINUPGRADES_CYBERDECK.get();
-        float cooldownPercent = mc.player.getCooldowns().getCooldownPercent(cyberdeckItem, 0.0F);
-        if (cooldownPercent <= 0.0F) return;
-
-        int remainingTicks = Mth.ceil(cooldownPercent * CAST_COOLDOWN_TICKS);
-        float remainingSeconds = remainingTicks / 20.0F;
-
-        String text = String.format("Cooldown: %.1fs", remainingSeconds);
-        int width = mc.font.width(text);
-
-        graphics.drawString(mc.font, text, cx - (width / 2), cy - 95, 0xFFFF5555, true);
-    }
-
-    private static void drawTargetInfoAboveCrosshair(GuiGraphics graphics, Minecraft mc, int cx, int cy) {
-        Entity target = getValidTarget(mc);
-        String targetText = target != null ? target.getDisplayName().getString() : "No target";
-
-        int textW = mc.font.width(targetText);
-        int textX = cx - (textW / 2);
-        int textY = cy - 28;
-
-        graphics.drawString(mc.font, targetText, textX, textY, 0xFFFFFFFF, true);
-    }
-
-    private static void drawSelectedQuickhackInfo(GuiGraphics graphics, Minecraft mc, int currentRam, int cx, int cy) {
-        if (ENTRIES.isEmpty()) {
-            String empty = "No quickhacks loaded";
-            int w = mc.font.width(empty);
-            graphics.drawString(mc.font, empty, cx - (w / 2), cy + 12, 0xFFFF5555, true);
-            return;
+        if (coolingDown) {
+            Item cyberdeck = ModItems.BRAINUPGRADES_CYBERDECK.get();
+            float percent = mc.player.getCooldowns().getCooldownPercent(cyberdeck, 0.0F);
+            int duration = CyberwareEnchantments.cooldown(mc.player, CyberwareSlot.BRAIN, cyberdeck,
+                    CyberdeckItem.QUICKHACK_COOLDOWN_TICKS);
+            float seconds = Mth.ceil(percent * duration) / 20.0F;
+            graphics.drawString(mc.font, String.format("Cooldown: %.1fs", seconds), 0,
+                    ENTRIES.size() * SLOT_STEP + 2, 0xFFFF5555, true);
+        } else if (ENTRIES.isEmpty()) {
+            graphics.drawString(mc.font, "No quickhacks loaded", 0, 0, 0xFFFF5555, true);
         }
+    }
 
-        Entry selected = ENTRIES.get(Mth.clamp(SELECTED_INDEX, 0, ENTRIES.size() - 1));
+    private static ResourceLocation slotTexture(String state) {
+        return ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID,
+                "textures/gui/quickhacks/quickhack_slot_" + state + ".png");
+    }
 
-        String name = quickhackDisplayName(selected.icon());
-        int nameWidth = mc.font.width(name);
-
-        graphics.drawString(mc.font, name, cx - (nameWidth / 2), cy + 7, 0xFF00FFFF, true);
-
-        String ramText = "RAM: " + selected.ramCost();
-        int ramWidth = mc.font.width(ramText);
-        int ramColor = currentRam >= selected.ramCost() ? RAM_AFFORDABLE_COLOR : RAM_UNAFFORDABLE_COLOR;
-
-        graphics.drawString(mc.font, ramText, cx - (ramWidth / 2), cy + 19, ramColor, true);
+    private static void drawSlot(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale((float) width / SLOT_REGION_WIDTH, (float) SLOT_HEIGHT / SLOT_REGION_HEIGHT, 1);
+        graphics.blit(texture, 0, 0, SLOT_U, SLOT_V, SLOT_REGION_WIDTH, SLOT_REGION_HEIGHT,
+                TEXTURE_WIDTH, TEXTURE_HEIGHT);
+        graphics.pose().popPose();
     }
 
     private static PlayerCyberwareData rebuildEntries(Minecraft mc) {
@@ -438,56 +364,4 @@ public class CyberdeckQuickhackWheelScreen extends Screen {
         return data;
     }
 
-    private static double angleForIndex(int n, int i) {
-        double step = (Math.PI * 2.0) / n;
-        return -Math.PI / 2.0 + step * i;
-    }
-
-    private static void drawDonutSegment(
-            GuiGraphics graphics,
-            int cx, int cy,
-            float innerR, float outerR,
-            int n, int idx,
-            int arcSteps,
-            int argb
-    ) {
-        float a = ((argb >>> 24) & 0xFF) / 255.0f;
-        float r = ((argb >>> 16) & 0xFF) / 255.0f;
-        float g = ((argb >>> 8) & 0xFF) / 255.0f;
-        float b = (argb & 0xFF) / 255.0f;
-
-        double step = (Math.PI * 2.0) / (double) n;
-        double a0 = -Math.PI / 2.0 + step * (double) idx;
-        double a1 = a0 + step;
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableDepthTest();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-
-        Matrix4f pose = graphics.pose().last().pose();
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
-
-        for (int i = 0; i <= arcSteps; i++) {
-            double t = i / (double) arcSteps;
-            double ang = a0 + (a1 - a0) * t;
-
-            float cos = (float) Math.cos(ang);
-            float sin = (float) Math.sin(ang);
-
-            float xo = cx + cos * outerR;
-            float yo = cy + sin * outerR;
-
-            float xi = cx + cos * innerR;
-            float yi = cy + sin * innerR;
-
-            bb.addVertex(pose, xo, yo, 0.0f).setColor(r, g, b, a);
-            bb.addVertex(pose, xi, yi, 0.0f).setColor(r, g, b, a);
-        }
-
-        BufferUploader.drawWithShader(bb.buildOrThrow());
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.disableBlend();
-    }
 }

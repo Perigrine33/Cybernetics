@@ -7,6 +7,9 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
+import com.perigrine3.createcybernetics.common.quickhack.IceModule;
+import com.perigrine3.createcybernetics.common.quickhack.QuickhackExecutionContext;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import net.minecraft.ChatFormatting;
@@ -39,6 +42,11 @@ public class ICEProtocolItem extends Item implements ICyberwareItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        IceModule module = IceModule.read(stack);
+        if (module != IceModule.DEFAULT) {
+            tooltip.add(Component.translatable("tooltip.createcybernetics.ice.module", module.name()).withStyle(module.color));
+            if (Screen.hasShiftDown()) tooltip.add(module.description());
+        }
         if (Screen.hasShiftDown()) {
             tooltip.add(Component.translatable("tooltip.createcybernetics.humanity", humanityCost).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("tooltip.createcybernetics.brainupgrades_iceprotocol.energy").withStyle(ChatFormatting.RED));
@@ -129,47 +137,28 @@ public class ICEProtocolItem extends Item implements ICyberwareItem {
         if (entity == null) return;
         if (!hasICE(entity)) return;
 
-        entity.getPersistentData().putLong(NBT_ICE_BROKEN_UNTIL, entity.level().getGameTime() + ICE_BREAK_DURATION_TICKS);
+        int recoveryTicks = CyberwareEnchantments.cooldown(entity, CyberwareSlot.BRAIN,
+                ModItems.BRAINUPGRADES_ICEPROTOCOL.get(), ICE_BREAK_DURATION_TICKS);
+        entity.getPersistentData().putLong(NBT_ICE_BROKEN_UNTIL, entity.level().getGameTime() + recoveryTicks);
 
         if (entity instanceof ServerPlayer player) {
             player.displayClientMessage(Component.literal("[ICE Protocol]: ICE BREACH DETECTED").withStyle(ChatFormatting.RED), true);
         }
     }
 
-    public static boolean negatesQuickhack(LivingEntity entity) {
-        if (entity == null) return false;
-        if (entity.level().isClientSide) return false;
-        if (isICEBroken(entity)) return false;
+    public static boolean negatesQuickhack(QuickhackExecutionContext context) {
+        LivingEntity entity = context.target();
+        if (entity.level().isClientSide || isICEBroken(entity)) return false;
+        if (!(entity instanceof ServerPlayer player)) return negatesEntityQuickhack(entity);
 
-        if (entity instanceof ServerPlayer serverPlayer) {
-            return negatesPlayerQuickhack(serverPlayer);
-        }
-
-        return negatesEntityQuickhack(entity);
-    }
-
-    private static boolean negatesPlayerQuickhack(ServerPlayer player) {
-        if (!player.hasData(ModAttachments.CYBERWARE)) return false;
-
+        ItemStack implant = IceModule.implant(player);
+        if (implant.isEmpty()) return false;
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        if (data == null) return false;
+        if (!data.tryConsumeEnergy(player, QUICKHACK_INTERCEPTION_ENERGY_COST)) return false;
 
-        InstalledCyberware[] installed = data.getAll().get(CyberwareSlot.BRAIN);
-        if (!hasIceProtocol(installed)) return false;
-
-        if (!data.tryConsumeEnergy(player, QUICKHACK_INTERCEPTION_ENERGY_COST)) {
-            return false;
-        }
-
+        boolean blocked = IceModule.read(implant).intercept(context, implant);
         data.setDirty();
         ModAttachments.syncCyberware(player);
-
-        boolean blocked = player.getRandom().nextFloat() < QUICKHACK_NEGATION_CHANCE;
-
-        if (blocked) {
-            player.displayClientMessage(Component.literal("[ICE Protocol]: Quickhack Neutralized").withStyle(ChatFormatting.RED), true);
-        }
-
         return blocked;
     }
 

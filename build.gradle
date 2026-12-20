@@ -31,6 +31,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.test)
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -45,6 +46,8 @@ neoForge {
     runs {
         client {
             client()
+            // Leave memory for Windows, IntelliJ, and the client's native allocations.
+            jvmArgument '-Xmx6G'
 
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
@@ -140,6 +143,7 @@ dependencies {
     //implementation "curse.maven:sable-1312371:8007005"
 
     implementation "curse.maven:cybernetics-cyberchems-1520237:8003738"
+    implementation "curse.maven:cybernetics-style-over-substance-1642064:10131582"
 
     implementation ("curse.maven:create-enchantment-industry-688768:7216917")
     implementation ("curse.maven:create-dragons-plus-1216624:7231493")
@@ -148,6 +152,7 @@ dependencies {
     compileOnly  "com.illusivesoulworks.caelus:caelus-neoforge:7.0.1+1.21.1:api"
 
     implementation ("curse.maven:jei-238222:6589027")
+    compileOnly "curse.maven:hemodynamics-1767144:10134680"
 
     implementation ("curse.maven:farmers-delight-398521:6917256")
 
@@ -167,7 +172,7 @@ dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1"
 
-    implementation "curse.maven:vics-point-blank-961053:7713179"
+    //implementation "curse.maven:vics-point-blank-961053:7713179"
     implementation "curse.maven:geckolib-388172:7707149"
 
     //implementation "curse.maven:health-bars-1367734:7122333"
@@ -207,7 +212,7 @@ dependencies {
 
     implementation "curse.maven:just-enough-resources-jer-240630:6174588"
 
-    implementation "curse.maven:ftb-essentials-410811:7608733"
+    //implementation "curse.maven:ftb-essentials-410811:7608733"
     implementation "curse.maven:ftb-library-forge-404465:8226923"
 
     //implementation "curse.maven:fancymenu-367706:8420116"
@@ -219,6 +224,9 @@ dependencies {
 
     //compileOnly "curse.maven:neosync-1521718:8233799"
     implementation "curse.maven:neosync-1521718:8233799"
+
+    implementation "curse.maven:blood-physics-mod-1767144:10134680"
+    implementation "curse.maven:architectury-api-419699:9608861"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

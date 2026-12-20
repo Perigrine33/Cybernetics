@@ -12,7 +12,7 @@ import java.util.WeakHashMap;
 
 /** Client render-thread state. Unwind effects in reverse order to preserve combined animations. */
 public final class PlayerAnimationPoseState {
-    enum Effect { IMPACT_SQUISH, HEAVY_KNUCKLES }
+    enum Effect { IMPACT_SQUISH, HEAVY_KNUCKLES, ARM_CLAW_ATTACK }
 
     private static final Map<PlayerModel<?>, List<AppliedEffect>> MODELS = new WeakHashMap<>();
     private static final Map<ModelPart, Transform> HANDS = new WeakHashMap<>();

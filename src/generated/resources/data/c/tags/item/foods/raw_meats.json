@@ -7,6 +7,10 @@
     "createcybernetics:bodypart_eyeballs",
     "createcybernetics:bodypart_muscle",
     "createcybernetics:bodypart_skin",
-    "createcybernetics:bodypart_liver"
+    "createcybernetics:bodypart_liver",
+    {
+      "id": "createcybernetics:human_flesh",
+      "required": false
+    }
   ]
 }

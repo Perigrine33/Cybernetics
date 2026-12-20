@@ -3,10 +3,15 @@ package com.perigrine3.createcybernetics.worldgen;
 import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.custom.CyberpillagerEntity;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,6 +31,11 @@ public final class VanillaMobReplacementHandler {
         if (event.loadedFromDisk()) return;
         if (!(event.getLevel() instanceof ServerLevel serverLevel)) return;
         if (!(event.getEntity() instanceof Mob mob)) return;
+
+        if (mob.getType() == EntityType.PILLAGER && mob instanceof Pillager pillager) {
+            tryReplacePillager(event, serverLevel, pillager);
+            return;
+        }
 
         if (mob.getType() == EntityType.ZOMBIE) {
             tryReplaceZombie(event, serverLevel, (Zombie) mob);
@@ -59,14 +69,49 @@ public final class VanillaMobReplacementHandler {
         finishReplacement(event, serverLevel, original, replacement);
     }
 
+    private static void tryReplacePillager(EntityJoinLevelEvent event, ServerLevel level, Pillager original) {
+        MobSpawnType spawnType = original.getSpawnType();
+        if (!isReplaceableSpawnType(spawnType) && spawnType != MobSpawnType.PATROL && spawnType != MobSpawnType.STRUCTURE) return;
+        if (spawnType == MobSpawnType.NATURAL && level.random.nextFloat() < 0.10F
+                && level.structureManager().getStructureAt(original.blockPosition(),
+                        level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(BuiltinStructures.PILLAGER_OUTPOST)).isValid()) {
+            var support = ModEntities.TECHNOMANCER.get().create(level);
+            if (support != null) finishReplacement(event, level, original, support);
+            return;
+        }
+        if (!passesReplacementWeight(ConfigValues.CYBERPILLAGER_SPAWN_WEIGHT, level)) return;
+
+        CyberpillagerEntity replacement = ModEntities.CYBERPILLAGER.get().create(level);
+        if (replacement == null) return;
+
+        copyPosition(original, replacement);
+        if (original.isPatrolLeader()) {
+            replacement.setPatrolLeader(true);
+        }
+
+        EventHooks.finalizeMobSpawn(replacement, level, level.getCurrentDifficultyAt(original.blockPosition()), spawnType, null);
+        if (replacement.isSpawnCancelled()) return;
+
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            replacement.setItemSlot(slot, original.getItemBySlot(slot).copy());
+        }
+        replacement.copyPatrolState(original, spawnType);
+        replacement.setLeftHanded(original.isLeftHanded());
+        replacement.setCanPickUpLoot(original.canPickUpLoot());
+        if (original.isPersistenceRequired()) {
+            replacement.setPersistenceRequired();
+        }
+
+        if (level.addFreshEntity(replacement)) {
+            event.setCanceled(true);
+        }
+    }
+
     private static void finishReplacement(EntityJoinLevelEvent event, ServerLevel serverLevel, Mob original, Mob replacement) {
         MobSpawnType spawnType = original.getSpawnType();
         if (spawnType == null) return;
 
-        replacement.moveTo(original.getX(), original.getY(), original.getZ(), original.getYRot(), original.getXRot());
-        replacement.setYBodyRot(original.getYRot());
-        replacement.setYHeadRot(original.getYHeadRot());
-        replacement.setDeltaMovement(original.getDeltaMovement());
+        copyPosition(original, replacement);
 
         EventHooks.finalizeMobSpawn(replacement, serverLevel, serverLevel.getCurrentDifficultyAt(original.blockPosition()), spawnType, null);
         if (replacement.isSpawnCancelled()) return;
@@ -75,9 +120,19 @@ public final class VanillaMobReplacementHandler {
         serverLevel.tryAddFreshEntityWithPassengers(replacement);
     }
 
+    private static void copyPosition(Mob original, Mob replacement) {
+        replacement.moveTo(original.getX(), original.getY(), original.getZ(), original.getYRot(), original.getXRot());
+        replacement.setYBodyRot(original.getYRot());
+        replacement.setYHeadRot(original.getYHeadRot());
+        replacement.setDeltaMovement(original.getDeltaMovement());
+    }
+
     private static boolean shouldReplace(MobSpawnType spawnType, int configuredWeight, ServerLevel serverLevel) {
+        return isReplaceableSpawnType(spawnType) && passesReplacementWeight(configuredWeight, serverLevel);
+    }
+
+    private static boolean passesReplacementWeight(int configuredWeight, ServerLevel serverLevel) {
         if (configuredWeight <= 0) return false;
-        if (!isReplaceableSpawnType(spawnType)) return false;
 
         int totalWeight = VANILLA_BASELINE_WEIGHT + configuredWeight;
         return serverLevel.getRandom().nextInt(totalWeight) >= VANILLA_BASELINE_WEIGHT;

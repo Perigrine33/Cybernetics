@@ -36,6 +36,7 @@ public record CyberwareLoadoutProfile(
         COPERNICUS,
         GENOS,
         KILDARE,
+        WISEMAN,
         HEXBORG
     }
 

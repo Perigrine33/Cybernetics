@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#createcybernetics:enchantable/dense_batteries",
+    "createcybernetics:organsupgrades_battery",
+    "createcybernetics:boneupgrades_bonebattery",
+    "createcybernetics:organsupgrade_creativebattery"
+  ]
+}

@@ -8,7 +8,9 @@ import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -27,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-public class SurgeryChamberBlockTop extends HorizontalDirectionalBlock {
+public class SurgeryChamberBlockTop extends SurgeryChamberBlock {
     public static final BooleanProperty OPENED = BooleanProperty.create("opened");
     public static final BooleanProperty SLAVE = BooleanProperty.create("slave");
     public static final BooleanProperty CONNECTED = BooleanProperty.create("connected");
@@ -78,6 +80,7 @@ public class SurgeryChamberBlockTop extends HorizontalDirectionalBlock {
     public SurgeryChamberBlockTop(Properties properties) {
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
+                .setValue(WATERLOGGED, false)
                 .setValue(FACING, Direction.NORTH)
                 .setValue(OPENED, false)
                 .setValue(SLAVE, true)
@@ -125,7 +128,19 @@ public class SurgeryChamberBlockTop extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPENED, SLAVE, CONNECTED);
+        builder.add(FACING, OPENED, SLAVE, CONNECTED, WATERLOGGED);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+        if (isWaterBucketInteraction(stack) || stack.is(ModBlocks.ROBOSURGEON.asItem())
+                || (hand == InteractionHand.MAIN_HAND && stack.isEmpty()
+                && (isWaterBucketInteraction(player.getOffhandItem())
+                || player.getOffhandItem().is(ModBlocks.ROBOSURGEON.asItem())))) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
     }
 
     @Override

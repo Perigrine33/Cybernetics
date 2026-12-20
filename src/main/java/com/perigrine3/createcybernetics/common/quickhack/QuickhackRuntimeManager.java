@@ -2,12 +2,14 @@ package com.perigrine3.createcybernetics.common.quickhack;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.attributes.ModAttributes;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.network.payload.CyberwareEnabledStatePayload;
 import com.perigrine3.createcybernetics.network.payload.QuickhackClientStatePayload;
+import com.perigrine3.createcybernetics.network.payload.QuickhackOutlinePayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,8 +60,47 @@ public final class QuickhackRuntimeManager {
     private static final List<RuntimeEffect> EFFECTS = new ArrayList<>();
     private static final Map<RuntimeEffect, PowerFluctuationState> POWER_FLUCTUATIONS = new HashMap<>();
     private static final Map<RuntimeEffect, MovementInvertState> MOVEMENT_INVERSION_STATES = new HashMap<>();
+    private static final Map<QuickhackExecutionContext, Integer> CAST_OUTLINES = new IdentityHashMap<>();
+    private static final Map<QuickhackExecutionContext, Long> BURNOUT_ENDS = new IdentityHashMap<>();
+    private static int nextOutlineId;
 
     private QuickhackRuntimeManager() {}
+
+    public static void trackCastOutline(QuickhackExecutionContext context, boolean success) {
+        if (!(context.caster() instanceof ServerPlayer caster) || !context.physicalTarget().isAlive()
+                || (!success && !hasRunningWork(context))) return;
+        int castId = nextOutlineId++;
+        CAST_OUTLINES.put(context, castId);
+        PacketDistributor.sendToPlayer(caster, new QuickhackOutlinePayload(castId, context.physicalTarget().getId()));
+    }
+
+    public static void trackBurnout(QuickhackExecutionContext context, int fireTicks) {
+        if (context.caster() instanceof ServerPlayer) {
+            BURNOUT_ENDS.merge(context, context.target().level().getGameTime() + fireTicks, Math::max);
+        }
+    }
+
+    private static boolean hasRunningWork(QuickhackExecutionContext context) {
+        return BURNOUT_ENDS.containsKey(context)
+                || EFFECTS.stream().anyMatch(effect -> effect.context() == context)
+                || ACTIONS.stream().anyMatch(action -> action.context() == context);
+    }
+
+    private static void updateCastOutlines() {
+        BURNOUT_ENDS.entrySet().removeIf(entry -> {
+            LivingEntity target = entry.getKey().target();
+            return !target.isAlive() || !target.isOnFire() || target.level().getGameTime() >= entry.getValue();
+        });
+        CAST_OUTLINES.entrySet().removeIf(entry -> {
+            QuickhackExecutionContext context = entry.getKey();
+            var caster = (ServerPlayer) context.caster();
+            if (caster.isRemoved()) return true;
+            if (context.physicalTarget().isAlive() && caster.level() == context.physicalTarget().level()
+                    && hasRunningWork(context)) return false;
+            PacketDistributor.sendToPlayer(caster, new QuickhackOutlinePayload(entry.getValue(), -1));
+            return true;
+        });
+    }
 
     public static void schedule(QuickhackExecutionContext context, List<QuickhackCyberwareRef> refs, int delayTicks, Runnable action) {
         if (context == null || context.target() == null || action == null) return;
@@ -194,12 +236,25 @@ public final class QuickhackRuntimeManager {
         PLAYER_TOGGLE_ACTIONS.add(new PlayerToggleAction(player, data, player.getUUID(), slot, index, enabled, player.level().getGameTime() + OVERCLOCK_TOGGLE_DELAY));
     }
 
+    public static boolean hasActiveQuickhack(LivingEntity target) {
+        UUID id = target.getUUID();
+        return BURNOUT_ENDS.keySet().stream().anyMatch(cast -> cast.target() == target)
+                || EFFECTS.stream().anyMatch(effect -> effect.targetId().equals(id))
+                || ACTIONS.stream().anyMatch(action -> action.context().target().getUUID().equals(id));
+    }
+
     public static int purge(QuickhackExecutionContext context, List<QuickhackCyberwareRef> refs) {
         if (context == null || context.target() == null) return 0;
 
         Set<RefKey> keys = refKeys(refs);
         UUID targetId = context.target().getUUID();
         int removed = 0;
+
+        if (context.caster() instanceof TechnomancerEntity
+                && BURNOUT_ENDS.keySet().removeIf(cast -> cast.target() == context.target())) {
+            context.target().clearFire();
+            removed++;
+        }
 
         Iterator<RuntimeEffect> effectIterator = EFFECTS.iterator();
         while (effectIterator.hasNext()) {
@@ -246,6 +301,7 @@ public final class QuickhackRuntimeManager {
         processEffects();
         processScheduledActions();
         processPlayerToggleActions();
+        updateCastOutlines();
     }
 
     private static void addEffect(QuickhackExecutionContext context, List<QuickhackCyberwareRef> refs, QuickhackTargetDomain domain, RuntimeEffectType type, int durationTicks, boolean persistent, float magnitude, int humanityPenalty) {

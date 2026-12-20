@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.ISpinalInjectableItem;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.ChatFormatting;
@@ -503,9 +504,9 @@ public class SpinalInjectorItem extends Item implements ICyberwareItem {
         dropItemBehind(sp, new ItemStack(ModItems.EMPTY_AUTOINJECTOR.get()));
     }
 
-    private static boolean tryInjectFromAnyInstalled(ServerPlayer sp, PlayerCyberwareData data) {
+    private static void tryInjectFromAnyInstalled(ServerPlayer sp, PlayerCyberwareData data) {
         var arr = data.getAll().get(CyberwareSlot.BONE);
-        if (arr == null) return false;
+        if (arr == null) return;
 
         for (int i = 0; i < arr.length; i++) {
             var inst = arr[i];
@@ -518,13 +519,11 @@ public class SpinalInjectorItem extends Item implements ICyberwareItem {
                 continue;
             }
 
-            if (st.getItem() instanceof SpinalInjectorItem) {
-                if (tryInjectFromStack(sp, data, st)) {
-                    return true;
-                }
+            if (st.getItem() instanceof SpinalInjectorItem && tryInjectFromStack(sp, data, st)) {
+                setCooldown(sp, CyberwareEnchantments.cooldown(st, INJECT_COOLDOWN_TICKS));
+                return;
             }
         }
-        return false;
     }
 
     /* ---------------- EVENT HOOK ---------------- */
@@ -552,11 +551,7 @@ public class SpinalInjectorItem extends Item implements ICyberwareItem {
                 return;
             }
 
-            boolean injected = tryInjectFromAnyInstalled(sp, data);
-
-            if (injected) {
-                setCooldown(sp, INJECT_COOLDOWN_TICKS);
-            }
+            tryInjectFromAnyInstalled(sp, data);
         }
     }
 }

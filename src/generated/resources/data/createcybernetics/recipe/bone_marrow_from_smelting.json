@@ -1,10 +1,16 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
   "type": "minecraft:smelting",
   "category": "food",
   "cookingtime": 200,
   "experience": 0.35,
   "ingredient": {
-    "item": "minecraft:bone"
+    "item": "createcybernetics:raw_bone_marrow"
   },
   "result": {
     "count": 1,

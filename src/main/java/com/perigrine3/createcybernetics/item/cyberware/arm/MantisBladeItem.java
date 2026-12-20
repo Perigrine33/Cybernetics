@@ -1,12 +1,13 @@
 package com.perigrine3.createcybernetics.item.cyberware.arm;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.model.AttachmentAnchor;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
+import com.perigrine3.createcybernetics.client.model.MantisBladeRenderAnimation;
 import com.perigrine3.createcybernetics.client.model.PlayerAttachmentManager;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
@@ -19,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -47,6 +47,9 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -65,6 +68,59 @@ import java.util.Set;
 import java.util.UUID;
 
 public class MantisBladeItem extends Item implements ICyberwareItem {
+
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return super.supportsEnchantment(stack, enchantment)
+                || isVanillaEnchantment(enchantment) && Items.IRON_SWORD.getDefaultInstance().supportsEnchantment(enchantment);
+    }
+
+    @Override
+    public boolean isPrimaryItemFor(ItemStack stack, Holder<Enchantment> enchantment) {
+        return super.isPrimaryItemFor(stack, enchantment)
+                || isVanillaEnchantment(enchantment) && Items.IRON_SWORD.getDefaultInstance().isPrimaryItemFor(enchantment);
+    }
+
+    private static boolean isVanillaEnchantment(Holder<Enchantment> enchantment) {
+        return enchantment.unwrapKey().filter(key -> key.location().getNamespace().equals("minecraft")).isPresent();
+    }
+
+    @Override
+    public boolean dropsOnDeath(ItemStack stack, CyberwareSlot slot) {
+        return !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP);
+    }
+
+    public static ItemStack getAttackBlade(Player player) {
+        InstalledCyberware blade = findAttackBlade(player);
+        return blade == null ? ItemStack.EMPTY : blade.getItem();
+    }
+
+    public static InstalledCyberware findAttackBlade(Player player) {
+        return findAttackBlade(player, false);
+    }
+
+    public static InstalledCyberware findAttackBlade(Player player, boolean preferOffhand) {
+        if (!canUseMantisBladeCombat(player) || player.isAutoSpinAttack() || !player.hasData(ModAttachments.CYBERWARE)) {
+            return null;
+        }
+
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        CyberwareSlot main = player.getMainArm() == HumanoidArm.LEFT ? CyberwareSlot.LARM : CyberwareSlot.RARM;
+        CyberwareSlot offhand = main == CyberwareSlot.LARM ? CyberwareSlot.RARM : CyberwareSlot.LARM;
+        InstalledCyberware blade = findAttackBlade(player, data, preferOffhand ? offhand : main);
+        return blade == null ? findAttackBlade(player, data, preferOffhand ? main : offhand) : blade;
+    }
+
+    private static InstalledCyberware findAttackBlade(Player player, PlayerCyberwareData data, CyberwareSlot slot) {
+        for (int i = 0; i < slot.size; i++) {
+            InstalledCyberware implant = data.get(slot, i);
+            if (implant != null && implant.getItem().getItem() instanceof MantisBladeItem
+                    && data.isEnabled(slot, i) && implant.isPowered() && data.isFunctional(player, slot, i)) {
+                return implant;
+            }
+        }
+        return null;
+    }
 
     private static final int ENERGY_USED_PER_TICK = 15;
 
@@ -265,7 +321,7 @@ public class MantisBladeItem extends Item implements ICyberwareItem {
         }
     }
 
-    private static boolean canUseMantisBladeCombat(Player player) {
+    public static boolean canUseMantisBladeCombat(Player player) {
         if (player == null) {
             return false;
         }
@@ -803,26 +859,6 @@ public class MantisBladeItem extends Item implements ICyberwareItem {
     @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
     public static final class ClientFirstPerson {
 
-        private static final float RIGHT_X = -0.05F;
-        private static final float RIGHT_Y = 0F;
-        private static final float RIGHT_Z = 0F;
-
-        private static final float LEFT_X = 0.05F;
-        private static final float LEFT_Y = 0F;
-        private static final float LEFT_Z = 0F;
-
-        private static final float RIGHT_X_ROT = 0.0F;
-        private static final float RIGHT_Y_ROT = 0.0F;
-        private static final float RIGHT_Z_ROT = 0.0F;
-
-        private static final float LEFT_X_ROT = 0.0F;
-        private static final float LEFT_Y_ROT = 0.0F;
-        private static final float LEFT_Z_ROT = 0.0F;
-
-        private static final float SCALE_X = 1.0F;
-        private static final float SCALE_Y = 1.0F;
-        private static final float SCALE_Z = 1.0F;
-
         @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
         public static void onRenderArm(RenderArmEvent event) {
             AbstractClientPlayer player = event.getPlayer();
@@ -870,9 +906,10 @@ public class MantisBladeItem extends Item implements ICyberwareItem {
             int light = event.getPackedLight();
 
             var model = PlayerAttachmentManager.mantisBladeModel();
-            var texture = PlayerAttachmentManager.mantisBladeTextureFor(renderState.stack(), renderState.enabled());
-
-            model.setBladeVisible(renderState.enabled());
+            var texture = PlayerAttachmentManager.mantisBladeTextureFor(renderState.stack());
+            float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(false);
+            MantisBladeRenderAnimation.apply(model, player, slot, renderState.index(),
+                    renderState.stack().getItem(), renderState.enabled(), partial);
 
             pose.pushPose();
 
@@ -881,31 +918,13 @@ public class MantisBladeItem extends Item implements ICyberwareItem {
                         ? AttachmentAnchor.LEFT_ARM
                         : AttachmentAnchor.RIGHT_ARM;
 
-                // Keep the normal first-person blade placement during Heavy Knuckles falls/slams.
-                applyFirstPersonMantisBladeTransform(pose, anchor);
+                pose.translate((arm == HumanoidArm.LEFT ? 5 : -5) / 16.0F, 2 / 16.0F, 0);
+                PlayerAttachmentManager.applyMantisBladeTransform(pose, anchor);
 
-                var vertexConsumer = buffers.getBuffer(model.renderType(texture));
-                model.renderToBuffer(pose, vertexConsumer, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                AttachmentModelRenderer.render(model, texture, model.renderType(texture), pose, buffers, light,
+                        0xFFFFFFFF, renderState.stack().isEnchanted());
             } finally {
-                model.setBladeVisible(true);
                 pose.popPose();
-            }
-        }
-
-        private static void applyFirstPersonMantisBladeTransform(PoseStack pose, AttachmentAnchor armAnchor) {
-            pose.scale(SCALE_X, SCALE_Y, SCALE_Z);
-
-            if (armAnchor == AttachmentAnchor.LEFT_ARM) {
-                pose.translate(LEFT_X, LEFT_Y, LEFT_Z);
-                pose.mulPose(Axis.XP.rotationDegrees(LEFT_X_ROT));
-                pose.mulPose(Axis.YP.rotationDegrees(LEFT_Y_ROT));
-                pose.mulPose(Axis.ZP.rotationDegrees(LEFT_Z_ROT));
-                pose.scale(-1.0F, 1.0F, 1.0F);
-            } else if (armAnchor == AttachmentAnchor.RIGHT_ARM) {
-                pose.translate(RIGHT_X, RIGHT_Y, RIGHT_Z);
-                pose.mulPose(Axis.XP.rotationDegrees(RIGHT_X_ROT));
-                pose.mulPose(Axis.YP.rotationDegrees(RIGHT_Y_ROT));
-                pose.mulPose(Axis.ZP.rotationDegrees(RIGHT_Z_ROT));
             }
         }
 
@@ -936,12 +955,12 @@ public class MantisBladeItem extends Item implements ICyberwareItem {
                 continue;
             }
 
-            return new MantisBladeRenderState(stack, data.isEnabled(slot, i));
+            return new MantisBladeRenderState(stack, i, data.isEnabled(slot, i));
         }
 
         return null;
     }
 
-    private record MantisBladeRenderState(ItemStack stack, boolean enabled) {
+    private record MantisBladeRenderState(ItemStack stack, int index, boolean enabled) {
     }
 }

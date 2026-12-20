@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record CyberspaceProgressPayload(int mode, int percent, boolean active) implements CustomPacketPayload {
+    public static final int ALL_MODES = -1;
     public static final int JACK_IN = 0;
     public static final int SAFE_JACK_OUT = 1;
     public static final int UNSAFE_JACK_OUT = 2;

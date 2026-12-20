@@ -7,10 +7,8 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -63,10 +61,8 @@ public final class PlayerAttachmentLayer extends RenderLayer<AbstractClientPlaye
                 ResourceLocation tex = att.texture(modelType);
                 Model m = att.model(modelType);
 
-                RenderType rt = m.renderType(tex);
-                var vc = buffer.getBuffer(rt);
-
-                m.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, att.color());
+                AttachmentModelRenderer.render(m, tex, m.renderType(tex), poseStack, buffer,
+                        packedLight, att.color(), state.hasGlint(att));
             } finally {
                 poseStack.popPose();
             }

@@ -77,10 +77,10 @@ public final class PointBlankFirstPersonOverlayCompat {
                     captureCube(
                             poseStack,
                             cube,
-                            RenderType.entityGlint(),
+                            SkinRenderTypes.translucentGlintOverlay(texture),
                             packedLight,
                             packedOverlay,
-                            0xFFFFFFFF
+                            modifier.getColor()
                     );
                 }
             }

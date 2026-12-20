@@ -2,6 +2,7 @@ package com.perigrine3.createcybernetics.component;
 
 import com.mojang.serialization.Codec;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.common.cyberware.CustomCyberwareDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -32,6 +33,9 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<MicroprogramLibrary>> MICROPROGRAM_LIBRARY =
             register("microprogram_library", builder -> builder
                     .persistent(MicroprogramLibrary.CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomCyberwareDefinition.Entry>> CUSTOM_CYBERWARE =
+            register("custom_cyberware", builder -> builder.persistent(CustomCyberwareDefinition.Entry.CODEC));
 
     private static <T> DeferredHolder<DataComponentType<?>, DataComponentType<T>> register(
             String name,

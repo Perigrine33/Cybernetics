@@ -50,6 +50,7 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
     private static final int HOTBAR_END = HOTBAR_START + 9;
 
     private static final int PRICE_PER_ACTION = 3;
+    private static final int TRUST_PER_TIP_EMERALD = 2;
 
     private final SurgeryTableBlockEntity blockEntity;
     private final RipperEntity ripper;
@@ -67,7 +68,7 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
         }
     };
 
-    private boolean confirmed = false;
+    private final DataSlot baseTrust = DataSlot.standalone();
 
     public SurgeryPaymentMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
         this(
@@ -95,10 +96,12 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
         addSlot(new PaymentSlot(paymentContainer, 0, PAYMENT_SLOT_X, PAYMENT_SLOT_Y));
         addHiddenSyncSlots();
         addFlagDataSlots();
+        addDataSlot(baseTrust);
         addPlayerInventory(playerInventory);
         addPlayerHotbar(playerInventory);
 
         refreshFlagsFromBlockEntity();
+        refreshBaseTrust();
     }
 
     private static SurgeryTableBlockEntity resolveTable(Inventory inventory, BlockPos pos) {
@@ -174,6 +177,7 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
     public void broadcastChanges() {
         if (!patient.level().isClientSide) {
             refreshFlagsFromBlockEntity();
+            refreshBaseTrust();
         }
         super.broadcastChanges();
     }
@@ -286,8 +290,27 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
         return PRICE_PER_ACTION * (getInstallCount() + getRemovalCount());
     }
 
+    private void refreshBaseTrust() {
+        if (!patient.level().isClientSide) {
+            baseTrust.set(ripper.getTrustworthiness());
+        }
+    }
+
+    public int getTipEmeralds() {
+        return getTipEmeralds(getTotalPrice(), baseTrust.get());
+    }
+
+    private int getTipEmeralds(int totalPrice, int trust) {
+        ItemStack payment = paymentContainer.getItem(PAYMENT_SLOT);
+        if (totalPrice <= 0 || !payment.is(Items.EMERALD)) return 0;
+
+        int extraEmeralds = Math.max(0, payment.getCount() - totalPrice);
+        int emeraldsToFillBar = Math.ceilDiv(RipperEntity.MAX_TRUSTWORTHINESS - trust, TRUST_PER_TIP_EMERALD);
+        return Math.min(extraEmeralds, emeraldsToFillBar);
+    }
+
     public int getTrustworthiness() {
-        return ripper.getTrustworthiness();
+        return Math.min(RipperEntity.MAX_TRUSTWORTHINESS, baseTrust.get() + getTipEmeralds() * TRUST_PER_TIP_EMERALD);
     }
 
     public boolean hasSufficientPayment() {
@@ -303,14 +326,15 @@ public class SurgeryPaymentMenu extends AbstractContainerMenu {
             }
 
             int totalPrice = getTotalPrice();
-            if (totalPrice <= 0 || !hasSufficientPayment()) {
+            if (!stillValid(player) || blockEntity.isTimedSurgeryInProgress() || totalPrice <= 0 || !hasSufficientPayment()) {
                 return false;
             }
 
-            paymentContainer.removeItem(PAYMENT_SLOT, totalPrice);
-            confirmed = true;
-
-            blockEntity.startTimedSurgery(player);
+            int trust = ripper.getTrustworthiness();
+            int tip = getTipEmeralds(totalPrice, trust);
+            int trustBonus = Math.min(RipperEntity.MAX_TRUSTWORTHINESS - trust, tip * TRUST_PER_TIP_EMERALD);
+            paymentContainer.removeItem(PAYMENT_SLOT, totalPrice + tip);
+            blockEntity.startTimedSurgery(player, ripper.getUUID(), trustBonus);
             serverPlayer.closeContainer();
             return true;
         }

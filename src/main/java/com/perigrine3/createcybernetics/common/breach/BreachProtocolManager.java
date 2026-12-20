@@ -192,13 +192,7 @@ public final class BreachProtocolManager {
     }
 
     private static void succeed(ServerPlayer player, Session session, int codeLength) {
-        int detectionChange = switch (codeLength) {
-            case 3 -> 10;
-            case 4 -> 5;
-            case 5 -> 0;
-            case 6 -> -5;
-            default -> 0;
-        };
+        int detectionChange = IceDetectionManager.gateChange(codeLength);
 
         IceDetectionManager.addDetection(player, detectionChange);
 

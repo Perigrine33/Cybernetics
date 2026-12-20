@@ -37,7 +37,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         digitalArchitecture(ModBlocks.DIGITAL_ARCHITECTURE);
         blockWithItem(ModBlocks.DATA_CACHE);
         blockWithItem(ModBlocks.ACCESS_NODE);
-        simpleBlockWithItem(ModBlocks.DAEMON_ANCHOR.get(), cubeAll(ModBlocks.DAEMON_ANCHOR.get()));
+        cutoutMippedBlockWithItem(ModBlocks.DAEMON_ANCHOR);
         simpleBlockWithItem(ModBlocks.DIGITAL_GATE.get(), cubeAll(ModBlocks.DIGITAL_GATE.get()));
 
         blockWithItem(ModBlocks.MACHINE_CASING);

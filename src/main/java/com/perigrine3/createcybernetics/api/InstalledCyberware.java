@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.api;
 
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityData;
+import com.perigrine3.createcybernetics.item.cyberware.organs.DenseBatteryItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -19,6 +20,8 @@ public class InstalledCyberware {
     private long lastPassiveDurabilityTick = 0L;
     private long energyReceivedSinceDurabilityDamage = 0L;
     private long energyExtractedSinceDurabilityDamage = 0L;
+    private int generationRemainder;
+    private int efficiencyRemainder;
 
     public InstalledCyberware() {}
 
@@ -55,10 +58,7 @@ public class InstalledCyberware {
     }
 
     public int getMaxDurability() {
-        if (item == null || item.isEmpty()) return 0;
-        if (!(item.getItem() instanceof ICyberwareItem cyberwareItem)) return 0;
-
-        return Math.max(1, cyberwareItem.getMaxCyberwareDurability(item, slot));
+        return CyberwareDurabilityData.getMaxDurability(item, slot);
     }
 
     public int getDurability() {
@@ -86,9 +86,13 @@ public class InstalledCyberware {
         if (amount <= 0) return 0;
 
         int previous = getDurability();
-        setDurability(previous - amount);
+        int remaining = previous - amount;
+        if (previous > 0 && remaining <= 0 && CyberwareDurabilityData.spendRedundancy(item)) {
+            remaining = Math.min(5, getMaxDurability());
+        }
+        setDurability(remaining);
 
-        return previous - getDurability();
+        return Math.max(0, previous - getDurability());
     }
 
     public int repairDurability(int amount) {
@@ -142,6 +146,20 @@ public class InstalledCyberware {
 
     public void clearNaturalRepairFatigue() {
         naturalRepairFatigue = 0;
+    }
+
+    public int applyGenerationBonus(int energy, int enchantmentLevel) {
+        // Accumulate fractional bonus energy across generating ticks.
+        long bonusHundredths = (long) energy * 7 * enchantmentLevel + generationRemainder;
+        generationRemainder = (int) (bonusHundredths % 100);
+        return energy + (int) (bonusHundredths / 100);
+    }
+
+    public int applyEfficiency(int energy, int enchantmentLevel) {
+        if (enchantmentLevel <= 0) return energy;
+        long discountHundredths = (long) energy * 7 * enchantmentLevel + efficiencyRemainder;
+        efficiencyRemainder = (int) (discountHundredths % 100);
+        return energy - (int) (discountHundredths / 100);
     }
 
     public long getLastPassiveDurabilityTick() {
@@ -234,7 +252,10 @@ public class InstalledCyberware {
 
         installed.humanityCost = tag.getInt("Humanity");
         installed.powered = !tag.contains("Powered", Tag.TAG_BYTE) || tag.getBoolean("Powered");
-        installed.durability = tag.contains("Durability", Tag.TAG_INT) ? tag.getInt("Durability") : -1;
+        // A Dense Battery's stack tracks damage independently of its old durability cap.
+        if (!(installed.item.getItem() instanceof DenseBatteryItem) && tag.contains("Durability", Tag.TAG_INT)) {
+            installed.durability = tag.getInt("Durability");
+        }
         installed.naturalRepairFatigue = tag.contains("NaturalRepairFatigue", Tag.TAG_INT) ? Mth.clamp(tag.getInt("NaturalRepairFatigue"), 0, 100) : 0;
         installed.lastPassiveDurabilityTick = tag.contains("LastPassiveDurabilityTick", Tag.TAG_LONG) ? Math.max(0L, tag.getLong("LastPassiveDurabilityTick")) : 0L;
         installed.energyReceivedSinceDurabilityDamage = tag.contains("EnergyReceivedSinceDurabilityDamage", Tag.TAG_LONG) ? Math.max(0L, tag.getLong("EnergyReceivedSinceDurabilityDamage")) : 0L;

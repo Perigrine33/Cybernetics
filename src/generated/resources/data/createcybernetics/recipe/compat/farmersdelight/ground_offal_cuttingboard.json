@@ -13,12 +13,13 @@
   ],
   "result": [
     {
-      "count": 1,
-      "item": "createcybernetics:ground_offal"
+      "item": {
+        "count": 1,
+        "id": "createcybernetics:ground_offal"
+      }
     }
   ],
-  "sound": "farmersdelight:block.cutting_board.knife",
   "tool": {
-    "tag": "c:tools/knives"
+    "tag": "c:tools/knife"
   }
 }

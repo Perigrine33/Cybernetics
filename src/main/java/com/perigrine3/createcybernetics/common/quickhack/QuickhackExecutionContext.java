@@ -17,9 +17,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-public record QuickhackExecutionContext(ServerPlayer caster, LivingEntity target, LivingEntity physicalTarget, ICyberwareData targetData, ItemStack quickhack, String programName) {
+public record QuickhackExecutionContext(LivingEntity caster, LivingEntity target, LivingEntity physicalTarget, ICyberwareData targetData, ItemStack quickhack, String programName) {
 
-    public static QuickhackExecutionContext create(ServerPlayer caster, LivingEntity target, ItemStack quickhack) {
+    public static QuickhackExecutionContext create(LivingEntity caster, LivingEntity target, ItemStack quickhack) {
         if (caster == null || target == null || quickhack == null || quickhack.isEmpty()) return null;
 
         LivingEntity executionTarget = target;

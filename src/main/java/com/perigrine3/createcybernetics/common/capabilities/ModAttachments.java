@@ -5,6 +5,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -20,7 +21,14 @@ public final class ModAttachments {
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, CreateCybernetics.MODID);
 
     public static final AttachmentType<PlayerCyberwareData> CYBERWARE =
-            AttachmentType.builder(PlayerCyberwareData::new)
+            AttachmentType.builder(holder -> {
+                        boolean clientPlayer = holder instanceof Player player && player.level().isClientSide;
+                        PlayerCyberwareData data = new PlayerCyberwareData(clientPlayer);
+                        if (holder instanceof ServerPlayer player && player.isFakePlayer()) {
+                            data.resetToDefaultOrgans();
+                        }
+                        return data;
+                    })
                     .serialize(new IAttachmentSerializer<CompoundTag, PlayerCyberwareData>() {
                         @Override
                         public PlayerCyberwareData read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider provider) {

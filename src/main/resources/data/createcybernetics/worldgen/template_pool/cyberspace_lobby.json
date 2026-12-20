@@ -1,0 +1,15 @@
+{
+  "name": "createcybernetics:cyberspace_lobby",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "createcybernetics:cyberspace_architecture/lobby",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

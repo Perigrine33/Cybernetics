@@ -100,7 +100,7 @@ public final class HumanityAttributeModifiers {
                     continue;
                 }
 
-                int cost = item.getHumanityCost();
+                int cost = item.getHumanityCost(stack);
                 if (cost == 0) {
                     continue;
                 }

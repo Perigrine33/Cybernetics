@@ -3,6 +3,8 @@ package com.perigrine3.createcybernetics.common.organs;
 import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.api.CyberwareDurabilityCategory;
+import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
@@ -15,6 +17,7 @@ import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.compat.corpse.CorpseCompat;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.arm.ArmCannonItem;
 import com.perigrine3.createcybernetics.item.cyberware.bone.SpinalInjectorItem;
@@ -27,25 +30,34 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class CyberwareDeathReset {
 
     private static final float MOB_CYBERWARE_DROP_CHANCE = 0.15f;
+    private static final float HUMAN_FLESH_DROP_CHANCE = 0.15f;
     private static final float SMASHER_CYBERWARE_DROP_CHANCE = 0.75f;
 
     private static final float HOGBOY_CYBERWARE_DROP_CHANCE = 0.10f;
@@ -78,6 +90,7 @@ public final class CyberwareDeathReset {
 
             repopulateMissingDefaultOrgansAfterKeepCyberwareDeath(newData);
             restoreDefaultHeartIfUnpoweredCyberheartWouldSoftlock(newData);
+            repairDefaultOrgans(newData);
 
             reapplyInstalledCyberwareHooks(newPlayer instanceof ServerPlayer sp ? sp : null, newData);
 
@@ -99,7 +112,7 @@ public final class CyberwareDeathReset {
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
 
-        if (!data.hasAnyInSlots(CyberwareSlot.BRAIN)) {
+        if (!player.isFakePlayer() && !data.hasAnyInSlots(CyberwareSlot.BRAIN)) {
             data.resetToDefaultOrgans();
             data.setDirty();
         }
@@ -109,6 +122,22 @@ public final class CyberwareDeathReset {
         if (player instanceof ServerPlayer sp) {
             syncCybereyeCfgToClients(sp);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHumanFleshDrop(LivingDropsEvent event) {
+        if (ModItems.HUMAN_FLESH == null) return;
+        LivingEntity living = event.getEntity();
+        if (!(living instanceof ServerPlayer || living instanceof Villager || living.getType().is(EntityTypeTags.ILLAGER))) return;
+        if (living.level().isClientSide() || living.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)
+                || !living.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+        if (living instanceof TechnomancerEntity tech && !tech.canDropPhysicalItems()) return;
+        if (living.getRandom().nextFloat() >= HUMAN_FLESH_DROP_CHANCE) return;
+
+        ItemStack flesh = new ItemStack(ModItems.HUMAN_FLESH.get(), living.getRandom().nextIntBetweenInclusive(1, 3));
+        ItemEntity drop = new ItemEntity(living.level(), living.getX(), living.getY(), living.getZ(), flesh);
+        drop.setDefaultPickUpDelay();
+        event.getDrops().add(drop);
     }
 
     @SubscribeEvent
@@ -133,6 +162,8 @@ public final class CyberwareDeathReset {
             return;
         }
 
+        if (living instanceof TechnomancerEntity tech && !tech.canDropPhysicalItems()) return;
+
         if (dropsScavengedCyberware(living)) {
             dropInstalledCyberware(living, true);
             return;
@@ -143,10 +174,42 @@ public final class CyberwareDeathReset {
         }
     }
 
-    private static void handlePlayerDeath(ServerPlayer player) {
-        if (ConfigValues.KEEP_CYBERWARE) return;
+    private static void transferDestroyedImplants(ServerPlayer player, PlayerCyberwareData data) {
+        List<InstalledCyberware> destroyed = new ArrayList<>();
+        data.getAll().forEach((slot, implants) -> {
+            for (InstalledCyberware installed : implants) {
+                if (installed == null || !CyberwareDurabilityManager.isBroken(installed)) continue;
+                ItemStack stack = installed.getItem();
+                if (DefaultOrgans.isOrganForSlot(stack, slot)) continue;
+                if (stack.getItem() instanceof ICyberwareItem item
+                        && item.getDurabilityCategory(stack, slot) != CyberwareDurabilityCategory.DEFAULT_ORGAN) {
+                    destroyed.add(installed);
+                }
+            }
+        });
+        if (destroyed.isEmpty()) return;
 
+        List<ItemStack> drops = destroyed.stream().map(InstalledCyberware::getItem).map(ItemStack::copy).toList();
+        boolean captured = CorpseCompat.captureDestroyedImplants(player, drops);
+        for (InstalledCyberware installed : destroyed) {
+            data.remove(installed.getSlot(), installed.getIndex());
+            ItemStack stack = installed.getItem();
+            ((ICyberwareItem) stack.getItem()).onRemoved(player, stack);
+        }
+        data.setDirty();
+        if (captured) {
+            CorpseCompat.syncPendingCorpseVisualSnapshotOnDeath(player);
+        } else {
+            drops.forEach(player::spawnAtLocation);
+        }
+    }
+
+    private static void handlePlayerDeath(ServerPlayer player) {
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        if (ConfigValues.KEEP_CYBERWARE) {
+            transferDestroyedImplants(player, data);
+            return;
+        }
 
         if (CorpseCompat.capturePlayerDeathForCorpse(player)) {
             CorpseCompat.syncPendingCorpseVisualSnapshotOnDeath(player);
@@ -216,6 +279,8 @@ public final class CyberwareDeathReset {
 
     private static boolean dropsFreshCyberware(LivingEntity entity) {
         return entity.getType() == ModEntities.SMASHER.get() ||
+                entity.getType() == ModEntities.CYBERPILLAGER.get() ||
+                entity.getType() == ModEntities.TECHNOMANCER.get() ||
                 entity.getType() == ModEntities.HOGBOY.get() ||
                 entity.getType() == ModEntities.PUNKLIN.get() ||
                 entity.getType() == ModEntities.PIGSTROM.get();
@@ -632,6 +697,17 @@ public final class CyberwareDeathReset {
         }
     }
 
+    private static void repairDefaultOrgans(PlayerCyberwareData data) {
+        data.getAll().forEach((slot, installedInSlot) -> {
+            for (InstalledCyberware installed : installedInSlot) {
+                if (installed != null && DefaultOrgans.isOrganForSlot(installed.getItem(), slot)
+                        && !installed.isAtMaxDurability()) {
+                    installed.setToMaxDurability();
+                }
+            }
+        });
+    }
+
     private static void repopulateMissingDefaultOrgansAfterKeepCyberwareDeath(PlayerCyberwareData data) {
         if (data == null) return;
 
@@ -659,6 +735,9 @@ public final class CyberwareDeathReset {
         }
 
         restoreDefaultsForTag(data, validOrganTag, slot);
+        if (!hasAnyTagged(data, validOrganTag, slot)) {
+            installDefaultForTagIntoFirstOpenSlot(data, validOrganTag, slot);
+        }
     }
 
     private static void restoreDefaultsForTag(PlayerCyberwareData data, TagKey<Item> validOrganTag, CyberwareSlot slot) {

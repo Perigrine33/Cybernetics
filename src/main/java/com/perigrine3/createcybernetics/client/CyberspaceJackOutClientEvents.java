@@ -38,8 +38,8 @@ public final class CyberspaceJackOutClientEvents {
 
         boolean holding = mc.screen == null
                 && mc.options.keyUse.isDown()
-                && mc.hitResult instanceof BlockHitResult blockHitResult
-                && mc.level.getBlockState(blockHitResult.getBlockPos()).is(ModBlocks.ACCESS_NODE.get());
+                && (wasHolding || (mc.hitResult instanceof BlockHitResult blockHitResult
+                && mc.level.getBlockState(blockHitResult.getBlockPos()).is(ModBlocks.ACCESS_NODE.get())));
 
         if (holding) {
             PacketDistributor.sendToServer(new CyberspaceJackOutHoldPayload(true));

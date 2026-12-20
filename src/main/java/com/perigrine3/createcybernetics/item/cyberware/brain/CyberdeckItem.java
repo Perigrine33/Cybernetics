@@ -16,6 +16,8 @@ import java.util.Set;
 
 public class CyberdeckItem extends Item implements ICyberwareItem {
     public static final int QUICKHACK_ENERGY_COST = 10;
+    public static final double QUICKHACK_RANGE = 25.0D;
+    public static final int QUICKHACK_COOLDOWN_TICKS = 200;
 
     private final int humanityCost;
 

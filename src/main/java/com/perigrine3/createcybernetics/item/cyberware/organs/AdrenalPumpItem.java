@@ -7,6 +7,7 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -199,7 +200,9 @@ public class AdrenalPumpItem extends Item implements ICyberwareItem {
             if (!tryConsumeActivationEnergy(entity, ENERGY_ACTIVATION_COST)) return;
 
             tag.putLong(NBT_ACTIVE_UNTIL, now + BUFF_TICKS);
-            tag.putLong(NBT_NEXT_TRIGGER, now + COOLDOWN_TICKS);
+            int cooldown = CyberwareEnchantments.cooldown(entity, CyberwareSlot.ORGANS,
+                    ModItems.ORGANSUPGRADES_ADRENALINE.get(), COOLDOWN_TICKS);
+            tag.putLong(NBT_NEXT_TRIGGER, now + cooldown);
             tag.putBoolean(NBT_WAS_ACTIVE, true);
 
             entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, SPEED_AMP, false, true, false));

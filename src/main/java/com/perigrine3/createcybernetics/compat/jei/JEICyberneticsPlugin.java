@@ -232,7 +232,7 @@ public class JEICyberneticsPlugin implements IModPlugin {
                 ModMenuTypes.ENGINEERING_TABLE_MENU.get(),
                 EngineeringTableRecipeCategory.ENGINEERING_TABLE_RECIPE_TYPE,
                 1, 25,
-                26, 36
+                EngineeringTableMenu.PLAYER_INVENTORY_START, 36
         );
 
         registration.addRecipeTransferHandler(
@@ -282,7 +282,7 @@ public class JEICyberneticsPlugin implements IModPlugin {
         if (!(stack.getItem() instanceof ICyberwareItem cyberwareItem)) return null;
 
         for (CyberwareSlot slot : CyberwareSlot.values()) {
-            if (!cyberwareItem.supportsSlot(slot)) continue;
+            if (!cyberwareItem.supportsSlot(stack, slot)) continue;
             if (!CyberwareDurabilityData.supportsDurability(stack, slot)) continue;
 
             return slot;

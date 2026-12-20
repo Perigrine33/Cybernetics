@@ -288,7 +288,7 @@ public class CyberwareAttributeHelper {
                 3, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("ironmantis_speed1", new AttributeModifierData(attackSpeedAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "ironmantis_speed1"),
-                0.6, AttributeModifier.Operation.ADD_VALUE));
+                0.75, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("ironmantis_damage2", new AttributeModifierData(attackDamageAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "ironmantis_damage2"),
                 3, AttributeModifier.Operation.ADD_VALUE));
@@ -301,7 +301,7 @@ public class CyberwareAttributeHelper {
                 2, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("coppermantis_speed1", new AttributeModifierData(attackSpeedAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "coppermantis_speed1"),
-                0.6, AttributeModifier.Operation.ADD_VALUE));
+                0.75, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("coppermantis_damage2", new AttributeModifierData(attackDamageAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "coppermantis_damage2"),
                 2, AttributeModifier.Operation.ADD_VALUE));
@@ -327,7 +327,7 @@ public class CyberwareAttributeHelper {
                 1, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("goldmantis_speed1", new AttributeModifierData(attackSpeedAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "goldmantis_speed1"),
-                0.3, AttributeModifier.Operation.ADD_VALUE));
+                0.5, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("goldmantis_damage2", new AttributeModifierData(attackDamageAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "goldmantis_damage2"),
                 1, AttributeModifier.Operation.ADD_VALUE));
@@ -340,7 +340,7 @@ public class CyberwareAttributeHelper {
                 4, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("diamondmantis_speed1", new AttributeModifierData(attackSpeedAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "diamondmantis_speed1"),
-                0.7, AttributeModifier.Operation.ADD_VALUE));
+                0.75, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("diamondmantis_damage2", new AttributeModifierData(attackDamageAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "diamondmantis_damage2"),
                 4, AttributeModifier.Operation.ADD_VALUE));
@@ -353,7 +353,7 @@ public class CyberwareAttributeHelper {
                 5, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("netheritemantis_speed1", new AttributeModifierData(attackSpeedAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "netheritemantis_speed1"),
-                0.8, AttributeModifier.Operation.ADD_VALUE));
+                0.9, AttributeModifier.Operation.ADD_VALUE));
         registerModifier("netheritemantis_damage2", new AttributeModifierData(attackDamageAttribute,
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "netheritemantis_damage2"),
                 5, AttributeModifier.Operation.ADD_VALUE));
@@ -577,6 +577,13 @@ public class CyberwareAttributeHelper {
                 ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "kildare_speed_add"),
                 0.01, AttributeModifier.Operation.ADD_VALUE));
 
+        registerModifier("wiseman_ram", new AttributeModifierData(maxRamAttribute,
+                ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "wiseman_ram"),
+                10, AttributeModifier.Operation.ADD_VALUE));
+        registerModifier("wiseman_ram_regen", new AttributeModifierData(ramRegenAttribute,
+                ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "wiseman_ram_regen"),
+                0.25, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
 
 
 
@@ -774,6 +781,21 @@ public class CyberwareAttributeHelper {
         if (inst == null || !inst.hasModifier(data.name)) return;
 
         inst.removeModifier(data.name);
+    }
+
+    // Read the live additive bonuses so ordinary equipment and unrelated buffs stay intact.
+    public static double defensiveBonus(Player player, Holder<Attribute> attribute) {
+        var instance = player.getAttribute(attribute);
+        if (instance == null) return 0;
+        double total = 0;
+        for (AttributeModifierData data : MODIFIER_REGISTRY.values()) {
+            if (!attribute.equals(data.attribute)) continue;
+            AttributeModifier modifier = instance.getModifier(data.name);
+            if (modifier != null && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                total += Math.max(0, modifier.amount());
+            }
+        }
+        return total;
     }
 
     public static void removeAllRegisteredModifiers(LivingEntity entity) {

@@ -8,6 +8,7 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.projectile.NuggetProjectile;
 import com.perigrine3.createcybernetics.item.ModItems;
@@ -370,7 +371,7 @@ public class ArmCannonItem extends Item implements ICyberwareItem {
         ItemStack ammo = inv.getItem(selected);
         if (ammo.isEmpty() || !isValidStoredItem(ammo)) return false;
 
-        int cooldownTicks = getCooldownTicks(ammo);
+        int cooldownTicks = CyberwareEnchantments.cooldown(cannonStack, getCooldownTicks(ammo));
         String cooldownKey = getCooldownKey(ammo);
         if (cooldownTicks > 0 && cooldownKey != null) {
             long nextAllowed = getNextAllowedTick(pd, cooldownKey);
@@ -381,14 +382,15 @@ public class ArmCannonItem extends Item implements ICyberwareItem {
 
         ItemStack ammoOne = ammo.copyWithCount(1);
 
-        if (!data.tryConsumeEnergy(ENERGY_PER_SHOT)) {
+        int energyCost = CyberwareEnchantments.activationCost(cannonStack, ENERGY_PER_SHOT);
+        if (!data.tryConsumeEnergy(energyCost)) {
             return false;
         }
 
         boolean fired = spawnAmmoProjectile(sp, ammoOne);
 
         if (!fired) {
-            data.receiveEnergy(sp, ENERGY_PER_SHOT);
+            data.receiveEnergy(sp, energyCost);
             return false;
         }
 
@@ -396,7 +398,10 @@ public class ArmCannonItem extends Item implements ICyberwareItem {
             setNextAllowedTick(pd, cooldownKey, now + cooldownTicks);
         }
 
-        ammo.shrink(1);
+        int recycling = Math.min(2, CyberwareEnchantments.customLevel(cannonStack, CyberwareEnchantments.RECYCLING));
+        if (recycling == 0 || sp.getRandom().nextFloat() >= 0.10F * recycling) {
+            ammo.shrink(1);
+        }
         inv.setItem(selected, ammo.isEmpty() ? ItemStack.EMPTY : ammo);
 
         saveIntoInstalledStack(cannonStack, sp.level().registryAccess(), inv);

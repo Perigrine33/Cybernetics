@@ -1,6 +1,18 @@
 {
   "replace": false,
   "values": [
-    "createcybernetics:harvester"
+    "createcybernetics:harvester",
+    "createcybernetics:overamp",
+    "createcybernetics:ion_recurrence",
+    "createcybernetics:acceleration",
+    "createcybernetics:generation",
+    "createcybernetics:standby",
+    "createcybernetics:failover",
+    "createcybernetics:insulation",
+    "createcybernetics:surge_recovery",
+    "createcybernetics:heat_sink",
+    "createcybernetics:recycling",
+    "createcybernetics:redundancy",
+    "createcybernetics:integration"
   ]
 }

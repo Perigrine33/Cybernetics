@@ -15,9 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.TagKey;
@@ -75,6 +73,8 @@ public final class TrajectoryPreviewClient {
     private static final float STRAIGHT_DRAG = 1.0F;
 
     private static boolean externalEnable = true;
+    private static List<Vec3> previewPoints = List.of();
+    private static HitTarget previewHit;
 
     private TrajectoryPreviewClient() {
     }
@@ -85,35 +85,42 @@ public final class TrajectoryPreviewClient {
             return;
         }
 
+        if (previewHit == null) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        renderLine(event, mc, previewPoints);
+        renderFirstHitOverlay(event, mc, mc.level, previewHit);
+    }
+
+    public static void prepareOutlineFrame() {
+        previewHit = null;
+        previewPoints = List.of();
+
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         ClientLevel level = mc.level;
+        if (player == null || level == null || !shouldRender(player)) return;
 
-        if (player == null || level == null) {
-            return;
-        }
-
-        if (!shouldRender(player)) {
-            return;
-        }
-
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
         List<Vec3> points = new ArrayList<>(MAX_STEPS + 2);
         HitTarget firstHit = new HitTarget();
 
         boolean built = tryBuildBow(player, level, partial, points, firstHit)
-                        || tryBuildCrossbow(player, level, partial, points, firstHit)
-                        || tryBuildTrident(player, level, partial, points, firstHit)
-                        || tryBuildHeldThrowable(player, level, partial, points, firstHit)
-                        || tryBuildArmCannon(player, level, partial, points, firstHit);
+                || tryBuildCrossbow(player, level, partial, points, firstHit)
+                || tryBuildTrident(player, level, partial, points, firstHit)
+                || tryBuildHeldThrowable(player, level, partial, points, firstHit)
+                || tryBuildArmCannon(player, level, partial, points, firstHit);
 
-        if (!built || points.size() < 2) {
-            return;
+        if (built && points.size() >= 2) {
+            previewPoints = points;
+            previewHit = firstHit;
         }
+    }
 
-        renderLine(event, mc, points);
-        renderFirstHitOverlay(event, mc, level, firstHit, partial);
+    public static int outlineColor(Entity entity) {
+        return previewHit != null && previewHit.type == HitTargetType.ENTITY && previewHit.entityId == entity.getId()
+                ? 0xFFFFA028 : 0;
     }
 
     private static boolean tryBuildBow(
@@ -492,6 +499,10 @@ public final class TrajectoryPreviewClient {
 
             HitResult hit = clipFirst(level, player, position, nextPosition);
 
+            if (hit == null) {
+                break;
+            }
+
             if (hit.getType() != HitResult.Type.MISS) {
                 points.add(hit.getLocation());
                 firstHit.setFrom(hit);
@@ -568,6 +579,12 @@ public final class TrajectoryPreviewClient {
                 player
         ));
 
+        if (blockHit.getType() != HitResult.Type.MISS) {
+            if (!isValidRayHit(from, to, blockHit.getLocation())) {
+                return null;
+            }
+        }
+
         EntityHitResult entityHit = clipEntities(level, player, from, to);
 
         if (entityHit == null) {
@@ -582,6 +599,32 @@ public final class TrajectoryPreviewClient {
         double entityDistance = from.distanceToSqr(entityHit.getLocation());
 
         return entityDistance <= blockDistance ? entityHit : blockHit;
+    }
+
+    private static boolean isValidRayHit(Vec3 start, Vec3 end, Vec3 hit) {
+        Vec3 segment = end.subtract(start);
+        Vec3 offset = hit.subtract(start);
+
+        double segmentLengthSquared = segment.lengthSqr();
+        double hitDistanceSquared = offset.lengthSqr();
+
+        if (!Double.isFinite(segmentLengthSquared) || !Double.isFinite(hitDistanceSquared)) {
+            return false;
+        }
+
+        if (segmentLengthSquared <= 0.0D || hitDistanceSquared > segmentLengthSquared + 0.0001D) {
+            return false;
+        }
+
+        double projection = offset.dot(segment) / segmentLengthSquared;
+
+        if (projection < -0.0001D || projection > 1.0001D) {
+            return false;
+        }
+
+        Vec3 projectedHit = start.add(segment.scale(projection));
+
+        return projectedHit.distanceToSqr(hit) <= 0.0001D;
     }
 
     private static EntityHitResult clipEntities(
@@ -673,43 +716,9 @@ public final class TrajectoryPreviewClient {
             RenderLevelStageEvent event,
             Minecraft mc,
             ClientLevel level,
-            HitTarget hit,
-            float partial
+            HitTarget hit
     ) {
-        if (hit.type == HitTargetType.NONE) {
-            return;
-        }
-
-        OutlineBufferSource outlines = mc.renderBuffers().outlineBufferSource();
-        outlines.setColor(255, 160, 40, 255);
-
         PoseStack poseStack = event.getPoseStack();
-
-        if (hit.type == HitTargetType.ENTITY) {
-            Entity entity = level.getEntity(hit.entityId);
-
-            if (entity == null || !entity.isAlive()) {
-                return;
-            }
-
-            Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
-            EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-
-            dispatcher.render(
-                    entity,
-                    entity.getX() - camera.x,
-                    entity.getY() - camera.y,
-                    entity.getZ() - camera.z,
-                    entity.getYRot(),
-                    partial,
-                    poseStack,
-                    outlines,
-                    0x00F000F0
-            );
-
-            outlines.endOutlineBatch();
-            return;
-        }
 
         if (hit.type == HitTargetType.BLOCK) {
             BlockPos position = hit.blockPos;

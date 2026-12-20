@@ -19,7 +19,7 @@ public class CyberzombieModel<T extends CyberzombieEntity> extends HierarchicalM
     public static final ModelLayerLocation LAYER_LOCATION =
             new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberzombie"), "main");
 
-    private final ModelPart waist;
+    private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
     private final ModelPart rightArm;
@@ -28,8 +28,8 @@ public class CyberzombieModel<T extends CyberzombieEntity> extends HierarchicalM
     private final ModelPart leftLeg;
 
     public CyberzombieModel(ModelPart root) {
-        this.waist = root.getChild("waist");
-        this.body = waist.getChild("body");
+        this.root = root;
+        this.body = root.getChild("waist").getChild("body");
         this.head = body.getChild("head");
         this.rightArm = body.getChild("rightArm");
         this.leftArm = body.getChild("leftArm");
@@ -75,10 +75,11 @@ public class CyberzombieModel<T extends CyberzombieEntity> extends HierarchicalM
 
     @Override
     public void renderToBuffer(PoseStack stack, VertexConsumer buffer, int light, int overlay, int color) {
-        waist.render(stack, buffer, light, overlay, color);
+        root.render(stack, buffer, light, overlay, color);
     }
 
+    @Override
     public ModelPart root() {
-        return waist;
+        return root;
     }
 }

@@ -40,6 +40,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
     protected void addTags(HolderLookup.Provider provider) {
 //TOGGLEABLE CYBERWARE
         tag(ModTags.Items.TOGGLEABLE_CYBERWARE)
+                .add(ModItems.BONEUPGRADES_TELESCOPICSPINE.get())
                 .add(ModItems.EYEUPGRADES_ZOOM.get())
                 .add(ModItems.EYEUPGRADES_NIGHTVISION.get())
                 .add(ModItems.ARMUPGRADES_CLAWS.get())
@@ -271,6 +272,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
 //CYBERWARE
         tag(ModTags.Items.CYBERWARE_ITEM)
+                .add(ModItems.CUSTOM_CYBERWARE.get())
                 .add(ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get())
                 .add(ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get())
                 .add(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get())
@@ -316,6 +318,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.ARMUPGRADES_RIPPERCLAW.get())
                 .add(ModItems.ARMUPGRADES_ARCCANNON.get())
                 .add(ModItems.ARMUPGRADES_HEAVYKNUCKLES.get())
+                .add(ModItems.ARMUPGRADES_INTERNALLINK.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_IRON.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_GOLD.get())
@@ -336,6 +339,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BONEUPGRADES_SPINALINJECTOR.get())
                 .add(ModItems.BONEUPGRADES_SANDEVISTAN.get())
                 .add(ModItems.BONEUPGRADES_CYBERSKULL.get())
+                .add(ModItems.BONEUPGRADES_TELESCOPICSPINE.get())
                 .add(ModItems.BRAINUPGRADES_EYEOFDEFENDER.get())
                 .add(ModItems.BRAINUPGRADES_ENDERJAMMER.get())
                 .add(ModItems.BRAINUPGRADES_MATRIX.get())
@@ -533,6 +537,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.ARMUPGRADES_RIPPERCLAW.get())
                 .add(ModItems.ARMUPGRADES_ARCCANNON.get())
                 .add(ModItems.ARMUPGRADES_HEAVYKNUCKLES.get())
+                .add(ModItems.ARMUPGRADES_INTERNALLINK.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_IRON.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_COPPER.get())
                 .add(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM.get())
@@ -549,6 +554,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.LEGUPGRADES_OCELOTPAWS.get());
 //BONE UPGRADES
         tag(ModTags.Items.BONE_UPGRADES)
+                .add(ModItems.BONEUPGRADES_TELESCOPICSPINE.get())
                 .add(ModItems.BONEUPGRADES_BONEBATTERY.get())
                 .add(ModItems.BONEUPGRADES_BONEFLEX.get())
                 .add(ModItems.BONEUPGRADES_BONELACING.get())
@@ -633,6 +639,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BRAINUPGRADES_NEURALPROCESSOR.get())
                 .add(ModItems.BRAINUPGRADES_ICEPROTOCOL.get())
                 .add(ModItems.BRAINUPGRADES_COAXIALPORT.get())
+                .add(ModItems.ARMUPGRADES_INTERNALLINK.get())
                 .add(ModItems.BRAINUPGRADES_BERSERK.get())
                 .add(ModItems.BRAINUPGRADES_RAMDECK.get())
                 .addOptional(resourceLocation("createcybernetics:brainupgrades_consciousnesstransmitter"))
@@ -705,6 +712,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.SCAVENGED_NEURALPROCESSOR.get())
                 .add(ModItems.SCAVENGED_ICEPROTOCOL.get())
                 .add(ModItems.SCAVENGED_COAXIALPORT.get())
+                .add(ModItems.SCAVENGED_INTERNALLINK.get())
                 .add(ModItems.SCAVENGED_KERENZIKOV.get())
                 .add(ModItems.SCAVENGED_BERSERK.get())
                 .add(ModItems.SCAVENGED_RAMDECK.get())
@@ -801,6 +809,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BODYPART_MUSCLE.get());
 
         tag(ModTags.Items.BONE_ITEMS)
+                .add(ModItems.BONEUPGRADES_TELESCOPICSPINE.get())
                 .add(ModItems.BASECYBERWARE_LINEARFRAME.get())
                 .add(ModItems.BONEUPGRADES_CAPACITORFRAME.get())
                 .add(ModItems.WETWARE_BLASTEMASKELETON.get())
@@ -906,6 +915,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get());
 
         tag(ModTags.Items.BONE_REPLACEMENTS)
+                .add(ModItems.BONEUPGRADES_TELESCOPICSPINE.get())
                 .add(ModItems.BASECYBERWARE_LINEARFRAME.get())
                 .add(ModItems.BONEUPGRADES_CAPACITORFRAME.get())
                 .add(ModItems.WETWARE_BLASTEMASKELETON.get());
@@ -1022,14 +1032,18 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
 
 // OFFAL
+        ResourceLocation humanFlesh = resourceLocation("createcybernetics:human_flesh");
+        ResourceLocation cookedHumanFlesh = resourceLocation("createcybernetics:cooked_human_flesh");
         tag(ModTags.Items.OFFAL)
                 .add(ModItems.BODYPART_BRAIN.get())
                 .add(ModItems.BODYPART_LUNGS.get())
                 .add(ModItems.BODYPART_LIVER.get())
+                .add(ModItems.BODYPART_HEART.get())
                 .add(ModItems.BODYPART_INTESTINES.get())
                 .add(ModItems.BODYPART_EYEBALLS.get())
                 .add(ModItems.BODYPART_SKIN.get())
-                .add(ModItems.BODYPART_MUSCLE.get());
+                .add(ModItems.BODYPART_MUSCLE.get())
+                .addOptional(humanFlesh);
 
 
 
@@ -1213,6 +1227,12 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get())
                 .add(ModItems.ARMUPGRADES_ARCCANNON.get());
 
+        tag(ItemTags.MEAT).addOptional(humanFlesh).addOptional(cookedHumanFlesh);
+        tag(ModTags.Items.ORIGINS_MEAT).addOptional(humanFlesh).addOptional(cookedHumanFlesh);
+        tag(Tags.Items.FOODS_RAW_MEAT).addOptional(humanFlesh);
+        tag(Tags.Items.FOODS_COOKED_MEAT).addOptional(cookedHumanFlesh);
+        tag(ModTags.Items.C_FOODS_COOKED_MEATS).addOptional(cookedHumanFlesh);
+
         tag(ModTags.Items.C_FOODS_RAW_MEATS)
                 .add(ModItems.BODYPART_BRAIN.get())
                 .add(ModItems.BODYPART_HEART.get())
@@ -1221,7 +1241,11 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BODYPART_EYEBALLS.get())
                 .add(ModItems.BODYPART_MUSCLE.get())
                 .add(ModItems.BODYPART_SKIN.get())
-                .add(ModItems.BODYPART_LIVER.get());
+                .add(ModItems.BODYPART_LIVER.get())
+                .addOptional(humanFlesh);
+
+        tag(ModTags.Items.FD_KNIVES)
+                .add(ModItems.BONE_SAW.get());
 
         tag(vectorwing.farmersdelight.common.tag.ModTags.KNIVES)
                 .add(ModItems.BONE_SAW.get());

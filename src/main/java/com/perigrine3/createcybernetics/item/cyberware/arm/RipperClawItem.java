@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.model.AttachmentAnchor;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import com.perigrine3.createcybernetics.client.model.PlayerAttachmentManager;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
@@ -19,7 +20,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.HumanoidArm;
@@ -106,21 +106,6 @@ public class RipperClawItem extends Item implements ICyberwareItem {
         return data.hasSpecificItem(ModItems.ARMUPGRADES_RIPPERCLAW.get(), slot);
     }
 
-    private static boolean hasRipperClawInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
-        InstalledCyberware[] arr = data.getAll().get(slot);
-        if (arr == null) return false;
-
-        for (InstalledCyberware cw : arr) {
-            if (cw == null) continue;
-
-            ItemStack st = cw.getItem();
-            if (st == null || st.isEmpty()) continue;
-
-            if (st.is(ModItems.ARMUPGRADES_RIPPERCLAW.get())) return true;
-        }
-
-        return false;
-    }
 
     @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
     public static final class ClientFirstPerson {
@@ -149,7 +134,9 @@ public class RipperClawItem extends Item implements ICyberwareItem {
             HumanoidArm arm = event.getArm();
             CyberwareSlot slot = (arm == HumanoidArm.LEFT) ? CyberwareSlot.LARM : CyberwareSlot.RARM;
 
-            if (!hasRipperClawInSlot(data, slot)) return;
+            var installed = data.getInstalledSpecificItem(ModItems.ARMUPGRADES_RIPPERCLAW.get(), slot);
+            if (installed == null) return;
+            ItemStack sourceStack = installed.getItem();
 
             float armX = (arm == HumanoidArm.LEFT) ? 5.0F : -5.0F;
             float armY = 2.0F;
@@ -185,8 +172,8 @@ public class RipperClawItem extends Item implements ICyberwareItem {
                     pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(8.0F));
                 }
 
-                var vc = buffers.getBuffer(model.renderType(tex));
-                model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                AttachmentModelRenderer.render(model, tex, model.renderType(tex), pose, buffers, light,
+                        0xFFFFFFFF, sourceStack.isEnchanted());
             } finally {
                 pose.popPose();
             }

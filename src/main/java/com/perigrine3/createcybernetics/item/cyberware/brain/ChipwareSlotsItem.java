@@ -1,5 +1,7 @@
 package com.perigrine3.createcybernetics.item.cyberware.brain;
 
+import com.perigrine3.createcybernetics.effect.ModEffects;
+
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
@@ -277,6 +279,7 @@ public class ChipwareSlotsItem extends Item implements ICyberwareItem {
     }
 
     private static void tickSlottedQuickhacks(ServerPlayer player, PlayerCyberwareData data) {
+        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) return;
         for (int slot = 0; slot < PlayerCyberwareData.CHIPWARE_SLOT_COUNT; slot++) {
             ItemStack quickhack = data.getChipwareStack(slot);
 

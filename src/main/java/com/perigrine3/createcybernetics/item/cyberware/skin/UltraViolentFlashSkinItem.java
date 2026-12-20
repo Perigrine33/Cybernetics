@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.compat.vampirism.UltraViolentFlashLightManager;
 import com.perigrine3.createcybernetics.compat.vampirism.VampirismCompat;
 import com.perigrine3.createcybernetics.item.ModItems;
@@ -185,14 +186,14 @@ public class UltraViolentFlashSkinItem extends Item implements ICyberwareItem {
 
         resetCharge(player);
 
-        if (!data.tryConsumeEnergy(ACTIVATION_ENERGY_COST)) {
+        if (!data.tryConsumeEnergy(CyberwareEnchantments.activationCost(installedStack, ACTIVATION_ENERGY_COST))) {
             player.displayClientMessage(Component.translatable("message.createcybernetics.ultraviolet_flash.insufficient_energy").withStyle(ChatFormatting.RED), true);
             return;
         }
 
         activateFlash(player);
 
-        player.getPersistentData().putLong(COOLDOWN_END_TICK, player.level().getGameTime() + COOLDOWN_TICKS);
+        player.getPersistentData().putLong(COOLDOWN_END_TICK, player.level().getGameTime() + CyberwareEnchantments.cooldown(installedStack, COOLDOWN_TICKS));
     }
 
     private void activateFlash(ServerPlayer player) {

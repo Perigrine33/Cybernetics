@@ -4,6 +4,7 @@ import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.common.capabilities.CyberwareAccess;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.core.component.DataComponents;
@@ -24,8 +25,20 @@ public interface ICyberwareItem {
 
     Set<CyberwareSlot> getSupportedSlots();
 
+    default Set<CyberwareSlot> getSupportedSlots(ItemStack stack) {
+        return getSupportedSlots();
+    }
+
+    default boolean supportsSlot(ItemStack stack, CyberwareSlot slot) {
+        return supportsSlot(slot);
+    }
+
     default boolean supportsSlot(CyberwareSlot slot) {
         return getSupportedSlots().contains(slot);
+    }
+
+    default boolean surgeryInstallable(ItemStack stack) {
+        return surgeryInstallable();
     }
 
     default boolean surgeryInstallable() {
@@ -146,6 +159,14 @@ public interface ICyberwareItem {
 
     Set<CyberwareSlot> getReplacedOrgans();
 
+    default boolean replacesOrgan(ItemStack stack, CyberwareSlot slot) {
+        return replacesOrgan();
+    }
+
+    default Set<CyberwareSlot> getReplacedOrgans(ItemStack stack, CyberwareSlot slot) {
+        return getReplacedOrgans();
+    }
+
     default TagKey<Item> getReplacedOrganItemTag(ItemStack installedStack, CyberwareSlot slot) {
         return null;
     }
@@ -155,6 +176,10 @@ public interface ICyberwareItem {
     }
 
     int getHumanityCost();
+
+    default int getHumanityCost(ItemStack stack) {
+        return CyberwareEnchantments.humanityCost(stack, getHumanityCost());
+    }
 
     /* -------------------- ENTITY-GENERAL LIFECYCLE -------------------- */
 
@@ -300,7 +325,7 @@ public interface ICyberwareItem {
     }
 
     default CyberwareSlot getDurabilityDataSlot(ItemStack cyberwareStack) {
-        for (CyberwareSlot slot : getSupportedSlots()) {
+        for (CyberwareSlot slot : getSupportedSlots(cyberwareStack)) {
             return slot;
         }
 
@@ -324,6 +349,10 @@ public interface ICyberwareItem {
 
     default boolean canDegradeFrom(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot, CyberwareDegradationCause cause) {
         return true;
+    }
+
+    default int getBatteryWearIntervalMultiplier(ItemStack installedStack, CyberwareSlot slot) {
+        return 1;
     }
 
     default float getDegradationMultiplier(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot, CyberwareDegradationCause cause) {

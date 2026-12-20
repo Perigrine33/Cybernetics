@@ -2,9 +2,11 @@ package com.perigrine3.createcybernetics.item;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.block.ModBlocks;
+import com.perigrine3.createcybernetics.common.cyberware.CustomCyberwareRegistry;
 import com.perigrine3.createcybernetics.compat.ModCompats;
 import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksCompat;
 import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksCompatBlocks;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.Comparator;
 import java.util.function.Supplier;
 
 public class ModCreativeModeTabs {
@@ -36,6 +39,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.HOLOPROJECTOR);
                         output.accept(ModItems.NEUROPOZYNE_AUTOINJECTOR);
 
+                        output.accept(ModItems.BONE_SAW);
                         output.accept(ModItems.EMPTY_AUTOINJECTOR);
 
                         if (IronsSpellbooksCompat.isLoaded()) {
@@ -126,6 +130,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SCAVENGED_PNEUMATICWRIST);
                         output.accept(ModItems.SCAVENGED_REINFORCEDKNUCKLES);
                         output.accept(ModItems.SCAVENGED_ARCCANNON);
+                        output.accept(ModItems.SCAVENGED_INTERNALLINK);
                         output.accept(ModItems.SCAVENGED_MANTISBLADE_TITANIUM);
                         output.accept(ModItems.SCAVENGED_MANTISBLADE_IRON);
                         output.accept(ModItems.SCAVENGED_MANTISBLADE_COPPER);
@@ -163,7 +168,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.SCAVENGED_CYBERDECK);
                         output.accept(ModItems.SCAVENGED_NEURALPROCESSOR);
                         output.accept(ModItems.SCAVENGED_ICEPROTOCOL);
-                        //output.accept(ModItems.SCAVENGED_COAXIALPORT);
+                        output.accept(ModItems.SCAVENGED_COAXIALPORT);
                         output.accept(ModItems.SCAVENGED_KERENZIKOV);
                         output.accept(ModItems.SCAVENGED_BERSERK);
                         output.accept(ModItems.SCAVENGED_RAMDECK);
@@ -280,6 +285,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.ARMUPGRADES_MANTISBLADE_DIAMOND);
                         output.accept(ModItems.ARMUPGRADES_MANTISBLADE_NETHERITE);
                         output.accept(ModItems.ARMUPGRADES_HEAVYKNUCKLES);
+                        output.accept(ModItems.ARMUPGRADES_INTERNALLINK);
                     //LEG UPGRADES
                         output.accept(ModItems.LEGUPGRADES_METALDETECTOR);
                         output.accept(ModItems.LEGUPGRADES_ANKLEBRACERS);
@@ -292,6 +298,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.BONEUPGRADES_BONEFLEX);
                         output.accept(ModItems.BONEUPGRADES_BONELACING);
                         output.accept(ModItems.BONEUPGRADES_CAPACITORFRAME);
+                        output.accept(ModItems.BONEUPGRADES_TELESCOPICSPINE);
                         output.accept(ModItems.BONEUPGRADES_PIEZO);
                         output.accept(ModItems.BONEUPGRADES_SPINALINJECTOR);
                         output.accept(ModItems.BONEUPGRADES_SANDEVISTAN);
@@ -426,8 +433,11 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED);
                         output.accept(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED);
 
-
-
+                        itemDisplayParameters.holders().lookup(CustomCyberwareRegistry.KEY).ifPresent(registry ->
+                                registry.listElements()
+                                        .sorted(Comparator.comparing(implant -> implant.key().location()))
+                                        .forEach(implant -> output.accept(
+                                                CustomCyberwareItem.createStack(implant.key().location(), implant.value()))));
                     }).build());
 
     public static final Supplier<CreativeModeTab> CYBERNETICS_DATASHARDS_TAB = CREATIVE_MODE_TAB.register("create_cybernetics_datashards_tab",
@@ -519,6 +529,14 @@ public class ModCreativeModeTabs {
                         output.accept(ModBlocks.FUNCTION_CODE_FRAGMENT);
                         output.accept(ModBlocks.MODIFIER_CODE_FRAGMENT);
                         output.accept(ModBlocks.RAW_DATA_FRAGMENT);
+
+                        output.accept(ModItems.BLACK_ICE);
+                        output.accept(ModItems.RED_ICE);
+                        output.accept(ModItems.ORANGE_ICE);
+                        output.accept(ModItems.YELLOW_ICE);
+                        output.accept(ModItems.GREEN_ICE);
+                        output.accept(ModItems.BLUE_ICE);
+                        output.accept(ModItems.PURPLE_ICE);
 
 // TARGET MICROPROGRAMS
                         output.accept(ModItems.MICROPROGRAM_SYSTEM_ALL);

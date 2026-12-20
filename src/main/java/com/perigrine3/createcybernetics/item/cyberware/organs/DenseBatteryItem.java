@@ -5,6 +5,7 @@ import com.perigrine3.createcybernetics.api.CyberwareDegradationCause;
 import com.perigrine3.createcybernetics.api.CyberwareRepairType;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -69,7 +70,8 @@ public class DenseBatteryItem extends Item implements ICyberwareItem {
 
     @Override
     public int getChargerEnergyReceivePerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
-        return CHARGE_AMOUNT_PER_TICK;
+        int overamp = CyberwareEnchantments.customLevel(installedStack, CyberwareEnchantments.OVERAMP);
+        return Math.round(CHARGE_AMOUNT_PER_TICK / (1.0F - 0.10F * Math.min(3, overamp)));
     }
 
     @Override
@@ -109,7 +111,12 @@ public class DenseBatteryItem extends Item implements ICyberwareItem {
 
     @Override
     public int getMaxCyberwareDurability(ItemStack installedStack, CyberwareSlot slot) {
-        return 2500;
+        return 7500;
+    }
+
+    @Override
+    public int getBatteryWearIntervalMultiplier(ItemStack installedStack, CyberwareSlot slot) {
+        return 20;
     }
 
     @Override

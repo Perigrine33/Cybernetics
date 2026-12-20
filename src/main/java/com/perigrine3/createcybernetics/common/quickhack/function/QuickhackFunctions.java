@@ -113,6 +113,7 @@ public final class QuickhackFunctions {
         int fireTicks = settings.durationTicks(intensityScaledTicks);
 
         context.target().igniteForSeconds(fireTicks / 20.0F);
+        QuickhackRuntimeManager.trackBurnout(context, fireTicks);
 
         return QuickhackFunctionResult.success(List.of(Component.literal("THERMAL OVERLOAD: " + String.format("%.1f", fireTicks / 20.0F) + "s").withStyle(ChatFormatting.RED)));
     }
@@ -231,7 +232,7 @@ public final class QuickhackFunctions {
             if (stack == null || stack.isEmpty()) continue;
             if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
 
-            int baseline = Math.max(0, item.getHumanityCost());
+            int baseline = Math.max(0, item.getHumanityCost(stack));
             if (baseline <= 0) continue;
 
             penalty += Math.max(1, Mth.ceil(baseline * 0.25F * settings.intensityMultiplier()));

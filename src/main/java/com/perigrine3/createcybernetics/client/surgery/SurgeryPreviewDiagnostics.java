@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CerebralProcessingUnitItem;
 import com.perigrine3.createcybernetics.item.cyberware.organs.OregrinderItem;
 import com.perigrine3.createcybernetics.util.ModTags;
@@ -120,9 +121,9 @@ public final class SurgeryPreviewDiagnostics {
                 if (defaultStackAtPosition != null && !defaultStackAtPosition.isEmpty() && removedStack.getItem() == defaultStackAtPosition.getItem()) continue;
 
                 if (!(removedStack.getItem() instanceof ICyberwareItem cyberware)) continue;
-                if (!cyberware.replacesOrgan()) continue;
+                if (!cyberware.replacesOrgan(removedStack, slot)) continue;
 
-                Set<CyberwareSlot> replacedSlots = cyberware.getReplacedOrgans();
+                Set<CyberwareSlot> replacedSlots = cyberware.getReplacedOrgans(removedStack, slot);
                 if (replacedSlots == null || replacedSlots.isEmpty()) replacedSlots = Set.of(slot);
 
                 TagKey<Item> replacementTag = cyberware.getReplacedOrganItemTag(removedStack, slot);
@@ -172,12 +173,12 @@ public final class SurgeryPreviewDiagnostics {
 
             ItemStack candidate = entry.stack();
             if (candidate.getItem() == removedOrgan.getItem()) return true;
-            if (!(candidate.getItem() instanceof ICyberwareItem cyberware) || !cyberware.replacesOrgan()) continue;
+            if (!(candidate.getItem() instanceof ICyberwareItem cyberware) || !cyberware.replacesOrgan(candidate, entry.slot())) continue;
 
             TagKey<Item> replacementTag = cyberware.getReplacedOrganItemTag(candidate, entry.slot());
             if (replacementTag != null && removedOrgan.is(replacementTag)) return true;
 
-            Set<CyberwareSlot> replacedOrgans = cyberware.getReplacedOrgans();
+            Set<CyberwareSlot> replacedOrgans = cyberware.getReplacedOrgans(candidate, entry.slot());
             if (replacementTag == null && replacedOrgans != null && replacedOrgans.contains(removedSlot) && removedSlot != CyberwareSlot.ORGANS) return true;
         }
 
@@ -191,7 +192,7 @@ public final class SurgeryPreviewDiagnostics {
             ItemStack stack = entry.stack();
             if (!(stack.getItem() instanceof ICyberwareItem cyberware)) continue;
 
-            if (!cyberware.surgeryInstallable()) {
+            if (!cyberware.surgeryInstallable(stack)) {
                 warnings.add(Component.translatable("gui.createcybernetics.surgery.warning.not_installable", stack.getHoverName()).withStyle(ChatFormatting.RED));
             }
 
@@ -309,7 +310,7 @@ public final class SurgeryPreviewDiagnostics {
             int count = 0;
 
             for (Entry other : finalLoadout) {
-                if (other.slot() == entry.slot() && other.stack().getItem() == entry.stack().getItem()) count++;
+                if (other.slot() == entry.slot() && CustomCyberwareItem.isSameImplant(other.stack(), entry.stack())) count++;
             }
 
             if (count <= limit) continue;

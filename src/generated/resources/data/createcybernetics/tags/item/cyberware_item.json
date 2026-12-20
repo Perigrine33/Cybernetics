@@ -1,5 +1,6 @@
 {
   "values": [
+    "createcybernetics:custom_cyberware",
     "createcybernetics:basecyberware_rightleg_goldplated",
     "createcybernetics:basecyberware_leftleg_goldplated",
     "createcybernetics:basecyberware_rightarm_goldplated",
@@ -42,6 +43,7 @@
     "createcybernetics:armupgrades_ripperclaw",
     "createcybernetics:armupgrades_arccannon",
     "createcybernetics:armupgrades_heavyknuckles",
+    "createcybernetics:armupgrades_internallink",
     "createcybernetics:armupgrades_mantisblade_titanium",
     "createcybernetics:armupgrades_mantisblade_iron",
     "createcybernetics:armupgrades_mantisblade_gold",
@@ -62,6 +64,7 @@
     "createcybernetics:boneupgrades_spinalinjector",
     "createcybernetics:boneupgrades_sandevistan",
     "createcybernetics:boneupgrades_cyberskull",
+    "createcybernetics:boneupgrades_telescopicspine",
     "createcybernetics:brainupgrades_eyeofdefender",
     "createcybernetics:brainupgrades_enderjammer",
     "createcybernetics:brainupgrades_matrix",

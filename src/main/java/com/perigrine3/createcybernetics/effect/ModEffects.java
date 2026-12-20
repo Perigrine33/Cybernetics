@@ -24,6 +24,15 @@ public class ModEffects {
                 () -> new NeuropozyneEffect(MobEffectCategory.BENEFICIAL, 0xC4D925)
                         .addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "neuropozyne_speed"), 0.001D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
+        public static final Holder<MobEffect> YELLOW_ICE = MOB_EFFECTS.register("yellow_ice",
+                () -> new MobEffect(MobEffectCategory.HARMFUL, 0xFFDD00) {}
+                        .addAttributeModifier(com.perigrine3.createcybernetics.common.attributes.ModAttributes.HUMANITY,
+                                ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "yellow_ice"),
+                                -0.75D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
+        public static final Holder<MobEffect> RAM_DRAIN = MOB_EFFECTS.register("ram_drain",
+                () -> new MobEffect(MobEffectCategory.HARMFUL, 0x00BFFF) {});
+
         public static final Holder<MobEffect> EMP = MOB_EFFECTS.register("emp_effect",
                 () -> new EmpEffect()
                         .addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "emp_speed"), 0.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));

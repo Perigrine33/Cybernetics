@@ -1,0 +1,16 @@
+{
+  "values": [
+    "createcybernetics:armupgrades_armcannon",
+    "createcybernetics:armupgrades_arccannon",
+    "createcybernetics:armupgrades_firestarter",
+    "createcybernetics:brainupgrades_idem",
+    {
+      "id": "createcybernetics:boneupgrades_elytra",
+      "required": false
+    },
+    {
+      "id": "createcybernetics:skinupgrades_ultraviolent",
+      "required": false
+    }
+  ]
+}

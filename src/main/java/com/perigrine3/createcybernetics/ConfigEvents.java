@@ -61,6 +61,9 @@ public final class ConfigEvents {
     private static void bakeSpawnSettings() {
         ConfigValues.CYBERZOMBIE_SPAWN_WEIGHT = Config.CYBERZOMBIE_SPAWN_WEIGHT.get();
         ConfigValues.CYBERSKELETON_SPAWN_WEIGHT = Config.CYBERSKELETON_SPAWN_WEIGHT.get();
+        ConfigValues.CYBERPILLAGER_SPAWN_WEIGHT = Config.CYBERPILLAGER_SPAWN_WEIGHT.get();
+        ConfigValues.CYBERPILLAGER_RAID_MIN_WAVE = Config.CYBERPILLAGER_RAID_MIN_WAVE.get();
+        ConfigValues.CYBERPILLAGER_RAID_CHANCE = Config.CYBERPILLAGER_RAID_CHANCE.get();
 
         ConfigValues.HOGBOY_SPAWN_WEIGHT = Config.HOGBOY_SPAWN_WEIGHT.get();
         ConfigValues.HOGBOY_MIN_GROUP = Config.HOGBOY_MIN_GROUP.get();

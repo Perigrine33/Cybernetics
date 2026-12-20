@@ -9,6 +9,7 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
@@ -139,11 +140,11 @@ public class IDEMItem extends Item implements ICyberwareItem {
             if (!loc.stack.is(ModTags.Items.TOGGLEABLE_CYBERWARE)) return;
             if (!isEnabled(data, loc.slot, loc.index)) return;
 
-            if (!tryConsumeEnergy(data, ACTIVATION_COST)) return;
+            if (!tryConsumeEnergy(data, CyberwareEnchantments.activationCost(loc.stack, ACTIVATION_COST))) return;
 
             event.setCanceled(true);
 
-            setCooldownTicks(player, COOLDOWN_TICKS);
+            setCooldownTicks(player, CyberwareEnchantments.cooldown(loc.stack, COOLDOWN_TICKS));
 
             ResourceKey<Level> originDim = player.level().dimension();
             armReturn(player, originDim, RETURN_DELAY_TICKS);
@@ -251,7 +252,9 @@ public class IDEMItem extends Item implements ICyberwareItem {
         if (root == null) return;
         if (!root.getBoolean(NBT_ACTIVE)) return;
 
-        if (!stillHasIdemInstalled(player)) {
+        ICyberwareData data = getCyberwareData(player);
+        var loc = data == null ? null : Events.findInstalledIdem(data);
+        if (loc == null) {
             clearPending(player);
             return;
         }
@@ -262,10 +265,7 @@ public class IDEMItem extends Item implements ICyberwareItem {
             return;
         }
 
-        ICyberwareData data = getCyberwareData(player);
-        if (data == null) return;
-
-        if (!tryConsumeEnergy(data, ACTIVATION_COST)) {
+        if (!tryConsumeEnergy(data, CyberwareEnchantments.activationCost(loc.stack(), ACTIVATION_COST))) {
             root.putInt(NBT_RETURN_TICKS, 0);
             return;
         }
@@ -288,28 +288,6 @@ public class IDEMItem extends Item implements ICyberwareItem {
         }
 
         clearPending(player);
-    }
-
-    private static boolean stillHasIdemInstalled(LivingEntity entity) {
-        ICyberwareData data = getCyberwareData(entity);
-        if (data == null) return false;
-
-        InstalledCyberware[] arr = data.getAll().get(CyberwareSlot.BRAIN);
-        if (arr == null) return false;
-
-        Item idemItem = ModItems.BRAINUPGRADES_IDEM.get();
-        for (InstalledCyberware cw : arr) {
-            if (cw == null) continue;
-
-            ItemStack st = cw.getItem();
-            if (st == null || st.isEmpty()) continue;
-
-            if (st.getItem() == idemItem) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static void armReturn(ServerPlayer player, ResourceKey<Level> origin, int ticksFromNow) {

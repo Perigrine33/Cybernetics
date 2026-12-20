@@ -1,5 +1,7 @@
 package com.perigrine3.createcybernetics.common.surgery;
 
+import com.perigrine3.createcybernetics.compat.hemodynamics.HemodynamicsCompat;
+
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.block.entity.SurgeryTableBlockEntity;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
@@ -229,6 +231,7 @@ public final class PlayerSurgeryMinigameManager {
         private boolean resolve(boolean success, int damage) {
             resolvedThisRound = true;
 
+            HemodynamicsCompat.trySpatter(patient.serverLevel(), patient, roundIndex, ROUND_COUNT);
             applySurgeryDamage(damage);
 
             PacketDistributor.sendToPlayer(surgeon, new PlayerSurgeryResultPayload(

@@ -11,7 +11,7 @@ public final class MacroprogramRegistry {
 
     public static final MacroprogramDefinition BIT_CRUSHER = register("bit_crusher", MacroprogramCategory.COMBAT, 0, 0, 4);
     public static final MacroprogramDefinition STACK_OVERFLOW = register("stack_overflow", MacroprogramCategory.COMBAT, 0, 0, 8);
-    public static final MacroprogramDefinition ICEBREAKER = register("icebreaker", MacroprogramCategory.COMBAT, 0, 0, 12);
+    public static final MacroprogramDefinition ICEBREAKER = register("icebreaker", MacroprogramCategory.COMBAT, 0, 60 * 20, 12);
     public static final MacroprogramDefinition PING = register("ping", MacroprogramCategory.COMBAT, 0, 1200, 2);
     public static final MacroprogramDefinition DDOS = register("ddos", MacroprogramCategory.COMBAT, 0, 600, 12);
     public static final MacroprogramDefinition BANHAMMER = register("banhammer", MacroprogramCategory.COMBAT, 0, 12000, 18);

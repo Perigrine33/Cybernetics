@@ -84,6 +84,7 @@ public final class FullBorgHandler {
         if (isCopernicus(data)) return FullBorgModel.COPERNICUS;
         if (isGenos(data)) return FullBorgModel.GENOS;
         if (isKildare(data)) return FullBorgModel.KILDARE;
+        if (isWiseman(data)) return FullBorgModel.WISEMAN;
         if (ModCompats.isInstalled("irons_spellbooks") && isHexborg(data)) return FullBorgModel.HEXBORG;
         return FullBorgModel.NONE;
     }
@@ -222,6 +223,14 @@ public final class FullBorgHandler {
         } else {
             CyberwareAttributeHelper.removeModifier(player, "kildare_strength");
             CyberwareAttributeHelper.removeModifier(player, "kildare_speed");
+        }
+
+        if (model == FullBorgModel.WISEMAN) {
+            CyberwareAttributeHelper.applyModifier(player, "wiseman_ram");
+            CyberwareAttributeHelper.applyModifier(player, "wiseman_ram_regen");
+        } else {
+            CyberwareAttributeHelper.removeModifier(player, "wiseman_ram");
+            CyberwareAttributeHelper.removeModifier(player, "wiseman_ram_regen");
         }
 
         CyberwareAttributeHelper.removeModifier(player, "sculked_strength");
@@ -480,6 +489,26 @@ public final class FullBorgHandler {
                 && data.hasSpecificItem(ModItems.ARMUPGRADES_RIPPERCLAW.get(), CyberwareSlot.LARM, CyberwareSlot.RARM);
     }
 
+    public static boolean isWiseman(PlayerCyberwareData data) {
+        if (data == null) return false;
+        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
+                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
+                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
+                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
+                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
+                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
+                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
+                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
+                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
+                && data.hasSpecificItem(ModItems.EYEUPGRADES_HUDJACK.get(), CyberwareSlot.EYES)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_COAXIALPORT.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_ICEPROTOCOL.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CHIPWARESLOTS.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERBRAIN.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.ARMUPGRADES_INTERNALLINK.get(), CyberwareSlot.LARM, CyberwareSlot.RARM, CyberwareSlot.BRAIN);
+    }
+
     public static boolean isHexborg(PlayerCyberwareData data) {
         if (data == null) return false;
         if (ModItems.HEARTUPGRADES_ANOMALY != null && ModItems.SKINUPGRADES_MANASKIN != null && ModItems.ORGANSUPGRADES_MANABATTERY != null) {
@@ -537,6 +566,7 @@ public final class FullBorgHandler {
         if (isCopernicus(data)) return true;
         if (isGenos(data)) return true;
         if (isKildare(data)) return true;
+        if (isWiseman(data)) return true;
         if (ModCompats.isInstalled("irons_spellbooks") && isHexborg(data)) return true;
 
         return false;

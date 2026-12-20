@@ -1,4 +1,10 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
   "criteria": {
     "bones_and_all": {
       "trigger": "createcybernetics:bones_and_all"

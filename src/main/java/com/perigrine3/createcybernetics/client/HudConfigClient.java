@@ -226,6 +226,7 @@ public final class HudConfigClient {
     }
 
     public static final class HudConfig {
+        public boolean centerSpinner = true;
         public HudLayerLayout hudLayer;
 
         public ComponentLayout battery;
@@ -255,7 +256,9 @@ public final class HudConfigClient {
         }
 
         public HudConfig copy() {
-            return new HudConfig(hudLayer.copy(), battery.copy(), coords.copy(), toggleList.copy(), shards.copy(), target.copy(), minimap.copy(), ram.copy(), targetMode, batteryMode);
+            HudConfig copy = new HudConfig(hudLayer.copy(), battery.copy(), coords.copy(), toggleList.copy(), shards.copy(), target.copy(), minimap.copy(), ram.copy(), targetMode, batteryMode);
+            copy.centerSpinner = centerSpinner;
+            return copy;
         }
 
         public ComponentLayout layout(HudComponent component) {
@@ -389,6 +392,7 @@ public final class HudConfigClient {
             JsonObject root = new JsonObject();
 
             root.add("hudLayer", writeHudLayer(cfg.hudLayer));
+            root.addProperty("centerSpinner", cfg.centerSpinner);
 
             root.add("battery", writeLayout(cfg.battery));
             root.add("coords", writeLayout(cfg.coords));
@@ -419,6 +423,7 @@ public final class HudConfigClient {
             HudConfig cfg = defaultConfig();
 
             cfg.hudLayer = readHudLayer(obj, "hudLayer", cfg.hudLayer);
+            if (obj.has("centerSpinner")) cfg.centerSpinner = obj.get("centerSpinner").getAsBoolean();
 
             cfg.battery = readLayout(obj, "battery", cfg.battery);
             cfg.coords = readLayout(obj, "coords", cfg.coords);

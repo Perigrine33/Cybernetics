@@ -26,6 +26,9 @@
     },
     "T": {
       "item": "createcybernetics:titaniumsheet"
+    },
+    "W": {
+      "item": "createcybernetics:component_wiring"
     }
   },
 

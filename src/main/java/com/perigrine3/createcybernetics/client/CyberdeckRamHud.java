@@ -5,6 +5,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.screen.custom.cyberdeck.CyberdeckQuickhackWheelScreen;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -46,24 +47,29 @@ public final class CyberdeckRamHud {
 
         if (player == null) return;
         if (mc.options.hideGui) return;
-        if (!player.hasData(ModAttachments.CYBERWARE)) return;
-
-        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        PlayerCyberwareData data = getHudData(player);
         if (data == null) return;
-
-        boolean hasCyberdeck = data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN);
-        boolean inCyberspace = player.level().dimension().location().equals(CYBERSPACE_DIMENSION);
-
-        if (!hasCyberdeck && !inCyberspace) return;
 
         int maxRam = data.getMaxCyberdeckRam(player);
         if (maxRam <= 0) return;
 
         int currentRam = Mth.clamp(data.getCyberdeckRam(), 0, maxRam);
+        if (currentRam == maxRam && !CyberdeckQuickhackWheelScreen.isOpen()) return;
 
         HudConfigClient.HudConfig cfg = HudConfigClient.get(player.getUUID());
 
         renderRam(guiGraphics, mc, cfg.ram, currentRam, maxRam);
+    }
+
+    private static PlayerCyberwareData getHudData(Player player) {
+        if (player == null || !player.hasData(ModAttachments.CYBERWARE)) return null;
+
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        if (data == null) return null;
+
+        boolean hasCyberdeck = data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN);
+        boolean inCyberspace = player.level().dimension().location().equals(CYBERSPACE_DIMENSION);
+        return hasCyberdeck || inCyberspace ? data : null;
     }
 
     public static void renderPreview(GuiGraphics guiGraphics, HudConfigClient.HudConfig cfg) {
@@ -162,11 +168,5 @@ public final class CyberdeckRamHud {
         int clampedRows = Math.max(1, rows);
 
         return mc.font.lineHeight + TITLE_ICON_GAP + clampedRows * ICON_SIZE + Math.max(0, clampedRows - 1) * ICON_SPACING;
-    }
-
-    public static void show() {
-    }
-
-    public static void reset() {
     }
 }

@@ -1,0 +1,27 @@
+{
+  "parent": "createcybernetics:cyberware/ono_sendai_cyberspace_7",
+  "criteria": {
+    "all_the_meat_and_all_it_wants": {
+      "trigger": "createcybernetics:all_the_meat_and_all_it_wants"
+    }
+  },
+  "display": {
+    "background": "createcybernetics:textures/block/blankmachine.png",
+    "description": {
+      "translate": "advancement.all_the_meat_and_all_it_wants.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:cooked_beef"
+    },
+    "title": {
+      "translate": "advancement.all_the_meat_and_all_it_wants"
+    }
+  },
+  "requirements": [
+    [
+      "all_the_meat_and_all_it_wants"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

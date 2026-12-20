@@ -1,0 +1,27 @@
+{
+  "parent": "createcybernetics:cyberware/ono_sendai_cyberspace_7",
+  "criteria": {
+    "a_prison_of_flesh": {
+      "trigger": "createcybernetics:a_prison_of_flesh"
+    }
+  },
+  "display": {
+    "background": "createcybernetics:textures/block/blankmachine.png",
+    "description": {
+      "translate": "advancement.a_prison_of_flesh.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "minecraft:iron_bars"
+    },
+    "title": {
+      "translate": "advancement.a_prison_of_flesh"
+    }
+  },
+  "requirements": [
+    [
+      "a_prison_of_flesh"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,4 +1,54 @@
 {
+  "gui.createcybernetics.hud.center_spinner": "CENTER CIRCLE: %s",
+  "entity.createcybernetics.wyrm": "WYRM",
+  "boss.createcybernetics.wyrm": "%s",
+  "item.createcybernetics.wyrm_spawn_egg": "WYRM Spawn Egg",
+  "entity.createcybernetics.wthr": "WTHR",
+  "entity.createcybernetics.srphm": "SRPHM",
+  "entity.createcybernetics.spdr": "SPDR",
+  "entity.createcybernetics.zbmb": "ZBMB",
+  "entity.createcybernetics.s810": "S810",
+  "entity.createcybernetics.hellhound": "Hellhound",
+  "entity.createcybernetics.skunk": "Skunk",
+  "entity.createcybernetics.scorpion": "Scorpion",
+  "entity.createcybernetics.raven": "Raven",
+  "entity.createcybernetics.dragon": "Dragon",
+  "entity.createcybernetics.wisp": "Wisp",
+  "effect.createcybernetics.ram_drain": "RAMDrain",
+  "entity.createcybernetics.kraken": "Kraken",
+  "entity.createcybernetics.k1ng": "K1NG",
+  "entity.createcybernetics.k1ng_mimic": "K1NG",
+  "entity.createcybernetics.zbmb_tnt": "ZBMB TNT",
+  "item.createcybernetics.wthr_spawn_egg": "WTHR Spawn Egg",
+  "item.createcybernetics.srphm_spawn_egg": "SRPHM Spawn Egg",
+  "item.createcybernetics.spdr_spawn_egg": "SPDR Spawn Egg",
+  "item.createcybernetics.zbmb_spawn_egg": "ZBMB Spawn Egg",
+  "item.createcybernetics.s810_spawn_egg": "S810 Spawn Egg",
+  "item.createcybernetics.hellhound_spawn_egg": "Hellhound Spawn Egg",
+  "item.createcybernetics.skunk_spawn_egg": "Skunk Spawn Egg",
+  "item.createcybernetics.scorpion_spawn_egg": "Scorpion Spawn Egg",
+  "item.createcybernetics.raven_spawn_egg": "Raven Spawn Egg",
+  "item.createcybernetics.dragon_spawn_egg": "Dragon Spawn Egg",
+  "item.createcybernetics.wisp_spawn_egg": "Wisp Spawn Egg",
+  "item.createcybernetics.kraken_spawn_egg": "Kraken Spawn Egg",
+  "item.createcybernetics.k1ng_spawn_egg": "K1NG Spawn Egg",
+  "filled_map.createcybernetics.abandoned_laboratory": "Abandoned Laboratory Explorer Map",
+  "filled_map.createcybernetics.surface_netrunner_hideout": "Surface Netrunner Hideout Explorer Map",
+  "filled_map.createcybernetics.underground_netrunner_hideout": "Underground Netrunner Hideout Explorer Map",
+  "filled_map.createcybernetics.data_center": "Data Center Explorer Map",
+  "enchantment.createcybernetics.overamp": "Overamp",
+  "enchantment.createcybernetics.ion_recurrence": "Ion Recurrence",
+  "enchantment.createcybernetics.acceleration": "Acceleration",
+  "enchantment.createcybernetics.generation": "Generation",
+  "enchantment.createcybernetics.standby": "Standby",
+  "enchantment.createcybernetics.failover": "Failover",
+  "enchantment.createcybernetics.insulation": "Insulation",
+  "enchantment.createcybernetics.surge_recovery": "Surge Recovery",
+  "enchantment.createcybernetics.heat_sink": "Heat Sink",
+  "enchantment.createcybernetics.recycling": "Recycling",
+  "enchantment.createcybernetics.redundancy": "Redundancy",
+  "enchantment.createcybernetics.integration": "Integration",
+  "item.createcybernetics.custom_cyberware": "Custom Cyberware",
 
   "translation_authors": "Original translation. Translators, please write your name and contact in this line in your language file, e.g. \"Discord: roll_54\"",
 
@@ -215,19 +265,19 @@
   "macroprogram.createcybernetics.secure_shell.desc": "Materializes a specialized mining tool capable of breaching Digital Architecture. Can break up to 20 Digital Architecture blocks before entering a 3-minute cooldown.",
 
   "macroprogram.createcybernetics.bit_crusher.name": "Bit-Crusher",
-  "macroprogram.createcybernetics.bit_crusher.desc": "Materializes a high-damage melee weapon. Successful strikes temporarily stun the target.",
+  "macroprogram.createcybernetics.bit_crusher.desc": "Materializes a high-damage melee weapon.",
 
   "macroprogram.createcybernetics.stack_overflow.name": "Stack Overflow",
   "macroprogram.createcybernetics.stack_overflow.desc": "Materializes a heavy melee weapon that accumulates power through successive hits. Maintaining a successful combo eventually releases a sweeping knockback wave against nearby entities.",
 
   "macroprogram.createcybernetics.icebreaker.name": "ICEBreaker",
-  "macroprogram.createcybernetics.icebreaker.desc": "Materializes an intrusion tool with a 25% chance to breach a target's ICE for 15 seconds. Breached ICE leaves the target vulnerable to otherwise restricted attacks.",
+  "macroprogram.createcybernetics.icebreaker.desc": "Single-use intrusion tool. Only damages AI bosses. Subsequent attacks against the struck boss deal double damage for 15 seconds. 1-minute cooldown.",
 
   "macroprogram.createcybernetics.ping.name": "Ping",
   "macroprogram.createcybernetics.ping.desc": "Materializes a ranged weapon that deals light damage and reveals struck entities for approximately 1 minute. 60-second cooldown.",
 
   "macroprogram.createcybernetics.ddos.name": "DDoS",
-  "macroprogram.createcybernetics.ddos.desc": "Materializes a ranged weapon that deals light damage and applies a stacking slowdown to struck targets for 45 seconds. 30-second cooldown.",
+  "macroprogram.createcybernetics.ddos.desc": "Materializes a ranged weapon that deals light damage and applies a stacking slowdown to struck targets for 15 seconds. 30-second cooldown.",
 
   "macroprogram.createcybernetics.banhammer.name": "BanHammer",
   "macroprogram.createcybernetics.banhammer.desc": "Materializes an administrative melee weapon. Targets above half health lose half of their current health, while targets below half health are immediately terminated. 10-minute cooldown.",
@@ -236,7 +286,7 @@
   "macroprogram.createcybernetics.firewall.desc": "Materializes a defensive shield for 30 seconds. While raised, incoming attacks are deflected back toward their attacker. 1-minute cooldown.",
 
   "macroprogram.createcybernetics.recovery.name": "Recovery",
-  "macroprogram.createcybernetics.recovery.desc": "Restores 3 hearts of health. 25 second cooldown.",
+  "macroprogram.createcybernetics.recovery.desc": "Restores 6 hearts of health. 25 second cooldown.",
 
   "macroprogram.createcybernetics.basic_armor.name": "BASIC Armor",
   "macroprogram.createcybernetics.basic_armor.desc": "Deploys temporary protective armor for 1 minute 30 seconds, reducing incoming damage by 25%. The armor cannot be removed and disappears when the program ends. 2-minute cooldown.",
@@ -254,7 +304,7 @@
   "macroprogram.createcybernetics.packet_sniffer.desc": "Scans the surrounding network and reveals hidden caches, valuable resources, and concealed hostile programs through Cyberspace architecture.",
 
   "macroprogram.createcybernetics.vpn_shroud.name": "VPN Shroud",
-  "macroprogram.createcybernetics.vpn_shroud.desc": "Obscures the user's network presence for 2 minutes, hiding them from hostile system programs and rendering them invisible to other players. 4-minute cooldown.",
+  "macroprogram.createcybernetics.vpn_shroud.desc": "Hides the user from hostile system programs and other players for 2 minutes. Prevents all ICE Detection gains and reduces detection by 5% per minute. 4-minute cooldown.",
 
   "item.createcybernetics.materialized_data_miner": "Data Miner",
   "item.createcybernetics.materialized_secure_shell": "Secure Shell",
@@ -640,6 +690,7 @@
   "item.createcybernetics.data_shard_infolog_fbc_guide.copernicus": "§lCOPERNICUS MODEL§r\n§oFUNCTION: COMBAT/ENDURANCE \n§4ENERGY REQUIREMENTS: 80\n§6HUMANITY COST: 101\n§rSPECIAL TRAIT: Can store 3 days worth of oxygen\n§9BONUS STATS:\n+20,000% Oxygen Bonus§r\n§bSET: \n* Right Cyberarm\n* Left Cyberarm\n* Right Cyberleg\n* Left Cyberleg\n* Linear Frame\n* Monovision\n* Mechanical Heart\n* SynthLungs\n* Myomer Muscle\n* Metal Plating\n* Internal Oxygen Tank (x3)\n* Solar Skin \n* Isothermal Plating\n* Optic Zoom Module\n* Fine Manipulators",
   "item.createcybernetics.data_shard_infolog_fbc_guide.genos": "§lGENOS MODEL§r\n§oFUNCTION: COMBAT/MOBILITY \n§4ENERGY REQUIREMENTS: 103\n§6HUMANITY COST: 141\n§9BONUS STATS:\n+5% Sprint Speed\n+400% Attack Damage§r\n§bSET: \n* Right Cyberarm\n* Left Cyberarm\n* Right Cyberleg\n* Left Cyberleg\n* Linear Frame\n* Cybereyes\n* Mechanical Heart\n* Myomer Muscle\n* Bonelacing (x2)\n* Metal Plating\n* Subdermal Armor (x3)\n* Pneumatic Wrists (x2)\n* Pneumatic Calves (x2)\n* Ankle Bracers (x2)\n* Arm Cannon\n* Threat Matrix\n* Targeting Module \n* Hyperoxygenation Boost (x3)\n* HUDJack Module \n* Wired Reflexes",
   "item.createcybernetics.data_shard_infolog_fbc_guide.kildare": "§lKILDARE MODEL§r\n§oFUNCTION: SURGERY/BIOMONITORING \n§4ENERGY REQUIREMENTS: 75\n§6HUMANITY COST: 128\n§rSPECIAL TRAIT: Grants a wider margin of success when performing surgery on a Surgery Table\n§9BONUS STATS:\n+1% Movement Speed\n+100% Attack Damage§r\n§bSET: \n* Right Cyberarm\n* Left Cyberarm\n* Right Cyberleg\n* Left Cyberleg\n* Linear Frame\n* Cybereyes\n* Mechanical Heart\n* Myomer Muscle\n* Metal Plating\n* Biomonitor\n* Optic Zoom Module\n* HUDJack Module\n* Fine Manipulators\n* Ripper Claw",
+  "item.createcybernetics.data_shard_infolog_fbc_guide.wiseman": "§lWISEMAN MODEL§r\n§oFUNCTION: NETRUNNING\n§4ENERGY REQUIREMENTS: 79\n§6HUMANITY COST: 98\n§9BONUS STATS:\n+10 Maximum RAM\n+25% RAM Regeneration§r\n§bSET: \n* Right Cyberarm\n* Left Cyberarm\n* Right Cyberleg\n* Left Cyberleg\n* Linear Frame\n* Cybereyes\n* Mechanical Heart\n* Myomer Muscle\n* Metal Plating\n* Cerebral Processing Unit\n* Coaxial Brain Port\n* Cyberdeck\n* ICE Defense Protocol\n* Internal Link (either arm or brain)",
   "item.createcybernetics.data_shard_infolog_fbc_guide.hexborg": "§lHEXBORG MODEL§r\n§oFUNCTION: MAGIC \n§4ENERGY REQUIREMENTS: 0\n§6HUMANITY COST: 96\n§rSPECIAL TRAIT: Turns excess energy production into Mana \n§9BONUS STATS:§r\n\n§bSET: \n* Right Cyberarm\n* Left Cyberarm\n* Right Cyberleg\n* Left Cyberleg\n* Linear Frame\n* Cybereyes\n* Mechanical Heart\n* Myomer Muscle\n* Mana Assimilator\n* Fine Manipulators\n* HUDJack Module\n* Mana Capacitor (x3)\n* The Arcane Anomaly",
 
   "item.createcybernetics.data_shard_infolog_cyberbestiary": "The Cyberbestiary",
@@ -669,6 +720,14 @@
   "item.createcybernetics.data_shard_infolog_quickhack_tutorial": "So You Wanna Build a Quickhack?",
   "item.createcybernetics.data_shard_infolog_quickhack_tutorial.title": "So You Wanna Build a Quickhack?",
   "item.createcybernetics.data_shard_infolog_quickhack_tutorial.text": "§dSO YOU WANNA BUILD A QUICKHACK?§r\n§8Posted by: 0_cooler_than_you§r\n\nAlright, choom. If you're reading this, somebody finally trusted you with a Cyberdeck and enough access to open §aide.exe§r without setting the building on fire.\n\nCongratulations.\n\nNow forget everything you know about prepackaged Quickhacks. Around here, you build your own.\n\nA Quickhack program is made from three kinds of microprograms:\n\n§bTARGET§r — what you want to mess with.\n§aFUNCTION§r — what you want done to it.\n§dMODIFIER§r — how you want that function to behave.\n\nThat's the whole language.\n\n§eTARGETS§r\n\nA Target tells the program which part of the victim's cyberware you're talking about.\n\n§bCyberoptics§r might point at visual implants.\n§bArms§r points at arm cyberware.\n§bPower System§r concerns the target's energy hardware.\n§bSystem All§r goes broad and addresses the whole system.\n\nThere are also smarter selectors like §bActive Cyberware§r, §bHighest Draw§r, and §bRandom Implant§r. Those don't name one body part. They figure out what to hit when the hack actually runs.\n\nHere's the important bit: §fTargets stay selected until you choose another Target.§r\n\nSo this:\n\n§bCyberoptics§r > §aPing§r > §aTrace§r > §aReboot§r\n\nmeans:\n\n§7Ping the cyberoptics.§r\n§7Trace the cyberoptics.§r\n§7Reboot the cyberoptics.§r\n\nYou do §cnot§r need to repeat §bCyberoptics§r before every Function.\n\n§eFUNCTIONS§r\n\nFunctions are the part that actually does something.\n\nA Target without a Function is just you pointing dramatically at somebody's nervous system.\n\nFunctions can scan, interfere with, damage, drain, reboot, toggle, corrupt, desynchronize, or otherwise manipulate whatever Target is currently selected.\n\nDifferent Functions may behave differently depending on the Target.\n\n§aMalfunction§r on someone's arms is not necessarily the same experience as §aMalfunction§r on their optics.\n\nThat's intentional.\n\nThe Target says §fwhere§r.\nThe Function says §fwhat§r.\n\n§eMODIFIERS§r\n\nModifiers alter the §fone Function immediately before them§r.\n\nRead that again if you have to.\n\nThis:\n\n§bCyberoptics§r > §aReboot§r > §dDuration+§r > §dSilent§r\n\nmeans:\n\n§7Reboot the cyberoptics, make it last longer, and apply Silent to that Reboot.§r\n\nBut this:\n\n§bCyberoptics§r > §aReboot§r > §aTrace§r > §dSilent§r\n\nmeans:\n\n§7Reboot the cyberoptics normally.§r\n§7Trace the cyberoptics with Silent.§r\n\n§cSilent does not affect both Functions.§r\n\nModifiers do not drift backward through your program, and they do not carry forward to the next Function.\n\nIf you want two Functions modified the same way, you need to give each Function its own Modifier.\n\nFor example:\n\n§bCyberoptics§r > §aReboot§r > §dSilent§r > §aTrace§r > §dSilent§r\n\nNow both are Silent.\n\nSimple enough, right?\n\n§eREADING A PROGRAM§r\n\nHere's a bigger one:\n\n§bSystem All§r > §aPing§r > §dSilent§r > §bCyberoptics§r > §aReboot§r > §dDuration++§r > §bArms§r > §aMalfunction§r > §dIntensity+§r > §dContagion§r\n\nThat reads as:\n\n§71. Ping the entire cybernetic system silently.§r\n§72. Switch the Target to Cyberoptics and Reboot them for an extended duration.§r\n§73. Switch the Target to Arms and cause an intensified Malfunction.§r\n§74. Contagion tells that Malfunction to try spreading to nearby viable targets.§r\n\nThat's how you should think when building: not as one giant spell, but as a little list of instructions.\n\n§eWHAT MODIFIERS ACTUALLY MODIFY§r\n\nModifiers change settings used by the Function before them.\n\n§dDuration+§r and §dDuration++§r make time-based effects last longer.\n§dIntensity+§r increases the strength of Functions that actually use intensity.\n§dDelay§r postpones execution.\n§dRepeat§r causes additional executions.\n§dEfficiency§r reduces resource cost.\n§dSilent§r suppresses the usual signs associated with that instruction.\n§dContagion§r attempts to spread that instruction to nearby viable targets.\n\nAnd here's where people get themselves confused:\n\n§cA Modifier does not magically create behavior the Function doesn't support.§r\n\nIf a Function doesn't care about intensity, slapping §dIntensity+§r onto it will not make the universe invent a new effect for you.\n\nThe builder may let you attach the node. The Function still decides what that setting means.\n\n§eTARGET CHANGES§r\n\nChanging Target starts talking about a different part of the victim.\n\n§bCyberoptics§r > §aReboot§r > §bArms§r > §aMalfunction§r\n\nmeans exactly what it looks like:\n\n§7Reboot the optics.§r\n§7Then Malfunction the arms.§r\n\nThe new Target does not modify the old Function. It just changes where later Functions go.\n\n§ePROGRAM LIMITS§r\n\nYour compiled Quickhack can contain up to §f10 nodes§r.\n\nTargets count.\nFunctions count.\nModifiers count.\n\nSo don't waste half your program repeating Targets you already selected.\n\nEvery node also contributes to the program's §bRAM cost§r.\n\nThe IDE shows the total while you build. Some microprograms add RAM cost, while others can reduce it.\n\nIf your deck cannot afford the final program, congratulations: you have invented software your hardware cannot run. A proud tradition among programmers everywhere.\n\n§eWHAT YOU CANNOT DO§r\n\nThis is a linear instruction system, not a full programming language.\n\nYou cannot write:\n\n§8IF target has optics...§r\n§8ELSE...§r\n§8WHILE...§r\n§8AND...§r\n§8OR...§r\n\nThere are no variables, branches, jumps, or nested blocks.\n\nA Function named §aLoop§r is still just a Function with its own behavior. It is not a programming-language loop.\n\nYou also cannot directly specify something absurdly precise like §8left optical implant, slot three§r unless a Target exists for that selection. Targets operate on the categories and selectors available in the IDE, and the runtime figures out which installed cyberware actually matches.\n\n§eONE LAST RULE§r\n\nWhen something looks wrong, read your Quickhack from top to bottom and ask three questions:\n\n§bWhat is my current Target?§r\n§aWhat is this Function doing?§r\n§dWhich Modifiers belong to this Function?§r\n\nIf you can answer those three, you can read almost any Quickhack somebody puts in front of you.\n\nAnd if you can't?\n\n§8Well. That's why ICE exists.§r\n\n§d— 0_cooler_than_you§r\n§8'Professional Netrunner, and life coach.'§r",
+
+  "item.createcybernetics.data_shard_infolog_cyberspace_tutorial": "So You Wanna Be A Netrunner?",
+  "item.createcybernetics.data_shard_infolog_cyberspace_tutorial.title": "So You Wanna Be A Netrunner?",
+  "item.createcybernetics.data_shard_infolog_cyberspace_tutorial.text": "§dSO YOU WANNA BE A NETRUNNER?§r\n§8Posted by: 0_cooler_than_you§r\n\nSo you've compiled your first Quickhack, fried somebody's cyberoptics, and decided you're hot shit. Good for you. Unfortunately, there's a considerable difference between remotely disabling some corpo's artificial kneecaps and plugging your consciousness directly into a machine that has been specifically designed to kill you.\n\nWelcome to §bCyberspace.§r\n\nI've been meaning to write this guide for a while, mostly because I'm getting tired of reading obituaries that could have been prevented by reading a goddamn instruction manual. Let's get into it.\n\n§eGETTING CONNECTED§r\n\nBefore you go sticking cables into yourself, you're going to need a few things:\n\n§bA Cyberdeck.§r\n§bA Coaxial Port.§r\n§bA Link Cable or an installed Internal Link.§r\n§bA functioning Server Tower.§r\n\nPreferably a working brain, too, although some of you seem determined to prove that's optional.\n\nNot every Server Tower contains accessible architecture. You can't just assemble a rack of commercial server equipment in your apartment and expect to discover an entirely new digital frontier inside it. You're looking for a provisioned server. Data Centers and Netrunner Hideouts are good places to find one.\n\nThe tower needs power. Continuous power. And make sure your own cyberware has enough power while you're at it. Trust me, you do not want to discover what an interrupted neural connection feels like.\n\n§eKNOW WHAT YOU'RE BREAKING INTO§r\n\nIf you've got access to a Computer connected to your target server, open §aserver-stats.§r It'll tell you three things worth knowing:\n\n§bDefense Level§r — A rough indication of how much trouble you're getting yourself into, rated from one to five.\n§bICE Program§r — Which particular digital bastard is responsible for protecting the server from intruders like you.\n§bActive Daemons§r — How many Daemon Anchors you'll potentially have to deal with while mining up the goodies.\n\nI cannot stress enough how useful this information is. Walking into an unfamiliar server without checking its security is like breaking into somebody's house without checking whether they own a dog. Except the dog is immortal, breathes fire, and has administrative privileges over the room you're standing in.\n\n§eJACKING IN§r\n\nStand near your target Server Tower. Unless you have an §bInternal Link§r installed, hold your §bLink Cable§r in either hand. Look directly at the server and hold right-click to connect. It takes about ten seconds to fully synchronize. Don't disconnect halfway through, don't look away, and don't let the power cut out.\n\nOnce the connection is established, your consciousness will be transferred into the server's architecture. Congratulations. You're officially somewhere you probably shouldn't be.\n\n§eA QUICK WORD ABOUT YOUR CORPSE§r\n\nSorry. Your §obody.§r It's still sitting out there.\n\nContrary to what some particularly stupid action movies would have you believe, jacking into Cyberspace doesn't dematerialize your physical form. Your body remains exactly where you left it, along with all your meatspace equipment. It cannot defend itself, and anything that happens to it while you're connected is still happening to §cyou.§r\n\nIf possible, bring somebody you trust to watch over it. Otherwise, secure the area before establishing a connection. And for the love of God, don't jack into an unsecured server in the middle of an active firefight. I shouldn't have to write that, but I have had to write that.\n\n§eYOUR DIGITAL TOOLKIT§r\n\nYour meatspace equipment doesn't come with you. Cyberspace has its own inventory, which is stored in your Cyberdeck between sessions. That expensive rifle you bought last week? Sitting next to your unconscious body. Your fancy new armor? Same deal.\n\nIn here, we use §dMacroprograms.§r Unlike Microprograms, which are little pieces of instructions used to build Quickhacks, Macroprograms are complete executables that you can run directly inside Cyberspace. Your deck has ten slots for them.\n\nSome useful ones to keep around:\n\n§aData Miner§r — Lets you manipulate certain parts of the server architecture. Particularly useful for breaking Code Fragments and destroying Daemon Anchors. Your deck should provide one if you don't already have it. \n§aBit Crusher§r — Sometimes the solution to a complicated technical problem is hitting it. Very hard.\n§aFirewall§r — Materializes a defensive shield that can damage anything trying to damage you. \n§aRecovery§r — Restores your health. I generally recommend having this available before you actually need it.\n§aArmor§r — Comes in several grades, from Basic to Administrator Access. Better armor means better protection and, in some cases, improved combat performance.\n§aVPN Shroud§r — Quite possibly the best piece of software a Netrunner can own. More on that later.\n\nThere are plenty of other Macroprograms out there, so experiment with them. Just remember that executing software costs §bRAM.§r If you've spent all your available RAM materializing some enormous weapon, don't act surprised when your deck refuses to run Recovery five seconds later. Also, some programs have cooldowns. Plan accordingly.\n\n§eWHAT'S ACTUALLY IN HERE?§r\n\nMost server architecture consists of interconnected rooms, separated by security gates and populated by various defensive programs. You'll find a few things worth recognizing:\n\n§bAccess Nodes§r — Your way in and out. Remember where these are. \n§bDigital Gates§r — Security barriers. You'll need to breach them to proceed. \n§bData Caches§r — Exactly what you're here for, presumably. These contain useful software.\n§bCode Fragments§r — Crystalline concentrations of data. Mine them to acquire Microprograms.\n§cDaemon Anchors§r — Persistent sources of hostile programs. Destroy these whenever practical.\n\nServer architecture is persistent, by the way. You don't have to clear an entire server in one sitting. You can jack out, get your shit together, and return to the same architecture later. You can even bring another Netrunner along, assuming you have friends.\n\n§eDOWNLOADING SOFTWARE§r\n\nIf you're here to expand your Quickhack library, make sure you've installed a §bMicroprogram Development Library§r in your deck in Meatspace. Finding a Microprogram isn't the same thing as downloading it. When you acquire one, initiate a download by closign your fist around the fragment and maintain it for about five seconds. Your deck will upload the program into your §bMicroprogram Development Library§r, which can hold fourteen unique Microprograms. To get more, you'll need a new one. \n\nOnce you're back in meatspace, transfer the library into a Computer Tower and fire up §aide.exe.§r If you don't know what to do after that, go read my other guide. Yes, this is shameless cross-promotion.\n\n§eBREACH PROTOCOL§r\n\nDigital Gates aren't something you can just smash your way through. Interact with one and you'll be presented with a matrix of hexadecimal bytes and several possible breach sequences. The rules are fairly straightforward:\n\n§71. Start by selecting a byte from the top row.§r\n§72. Your next selection must come from the same column.§r\n§73. The next one must come from the same row.§r\n§74. Continue alternating between columns and rows.§r\n\nYou cannot select the same cell twice. Complete one of the listed sequences and the gate opens. Here's the part people somehow keep getting wrong:\n\n§cTHE TIMER DOES NOT START UNTIL YOU SELECT YOUR FIRST BYTE.§r\n\nYou have fifteen seconds once you begin, but you can spend as long as you like planning your sequence beforehand. So stop clicking random numbers and hoping for divine intervention. The ICE will Detect you, and you will be a very unhappy customer. \n\nLonger sequences are generally better for keeping a low profile.\n\n§73 bytes: §c+10% Detection§r\n§74 bytes: §c+5% Detection§r\n§75 bytes: §fNo change§r\n§76 bytes: §a-5% Detection§r\n§7Failed breach: §c+15% Detection§r\n\nPersonally, I go for six whenever I can. It's not particularly difficult once you've gotten the hang of it, and I prefer my security breaches without the accompanying attempted murder.\n\n§eICE IS WATCHING YOU§r\n\nEvery protected server has an AI responsible for maintaining its Intrusion Countermeasures Electronics. That's §bICE§r, for those of you who bought a Cyberdeck without reading the manual. Your §cICE DETECTION§r indicator represents how aware that AI is of your presence. The higher it gets, the closer you are to becoming the server administrator's favorite new doll.\n\nHere's what gives you away:\n\n§7Killing a hostile program: §c+10%§r\n§7Breaking a block: §c+2%§r\n§7Remaining connected to an active system, with a functional, anchored AI: §c+5% per minute§r\n§7Getting spotted by the AI itself: §c100%§r\n\nBreaching gates can also increase or decrease your detection, as explained above. Notice that third one? Even if you manage to sneak past absolutely everything, the server can still figure out you're there. You're an unauthorized process running inside somebody else's system. You're leaving grubby little code-based fingerprints everywhere. Eventually, somebody's going to notice.\n\n§eKEEPING A LOW PROFILE§r\n\nFirst of all, stop killing everything you see. You're a Netrunner, not an exterminator. If you can get past a room without fighting its inhabitants, do it. If you don't need to mine something, leave it alone. Every unnecessary action brings you closer to full detection.\n\nAnd if you've already made too much noise, leave. Your detection decreases by five percent for every minute you spend disconnected from that particular server. Detection is specific to both you and the server you're accessing. Getting yourself flagged in one system doesn't automatically make you public enemy number one in every other system. Go somewhere else for a while, get lunch, call your mother. I don't care. You don't have to go home, just don't stay there. \n\nAlternatively, there's my personal favorite:\n\n§dVPN SHROUD§r\n\nCosts twelve RAM, runs for two minutes, and has a four-minute cooldown. While it's active, hostile system programs have trouble finding you, other Netrunners can't see you, and the AI cannot increase your detection. It also gradually reduces your existing detection by five percent per minute. That means you can destroy anchors, mine fragments, breach gates, and fight hostile programs without further advertising your presence.\n\nNow, before somebody asks: §cActivating a VPN Shroud at 100% Detection does not immediately make your problems disappear.§r The AI already knows you're there. You need to get that detection back below one hundred percent before it stops initiating attacks against you. Use the damn thing before you need it.\n\n§eDAEMONS AND OTHER ANNOYANCES§r\n\nMost of the things trying to kill you originate from §cDaemon Anchors.§r An anchor maintains a group of hostile programs. When the entire group is destroyed, the anchor can generate another one. And another one. And another one. You see the problem here?\n\nIf you're planning to clear a room, destroy its anchors first whenever possible. Otherwise, you're going to spend a lot of RAM fighting the same disposable security software until something eventually gets you. Here are some of the more common programs you'll encounter.\n\n§cHELLHOUNDS§r\n\nAggressive little bastards that hunt in packs, leap at you, and set you on fire. They're immune to fire themselves. Whoever said \"fight fire with more fire\" has never been pinned by the gnashing teeth of a Hellhound. \n\n§cKRAKENS§r\n\nIf you remember nothing else from this section, remember this: §cDO NOT LET A KRAKEN GRAB YOU.§r They're large, surprisingly fast, and capable of holding you in place while everything else in the room takes turns beating the shit out of you.\n\nWhile grappled, you cannot safely jack out. You cannot emergency jack out, either. You have to kill the Kraken. If you're working with another Netrunner, prioritize getting these things off each other.\n\n§cSKUNKS§r\n\nThey run up to you, release a cloud of RAMDrain, and run away. RAMDrain eats one RAM every second and cuts your RAM regeneration in half. Not particularly dangerous on their own, but absolutely infuriating when you're trying to run defensive software during a fight. Stay out of the clouds. \n\n§cSCORPIONS§r\n\nFast, evasive, and capable of draining your health and slowing your movement. Their Slowness effect carries over into meatspace, too. Apparently whoever designed these things felt that ruining your afternoon in one reality wasn't sufficient.\n\n§cWISPS§r\n\nLittle flying programs that zap you and put your equipped Macroprograms on cooldown. Ever tried running Recovery only to discover that some airborne piece of garbage has decided you're not allowed to? You're going to love these.\n\n§cRAVENS§r\n\nAnother flying nuisance, except these can derezz active Macroprograms. That means they can terminate your armor, weapon, or defensive software before it's supposed to expire. Keep an eye on what's still running. Your armor might not be there when the next attack lands.\n\n§cDRAGONS§r\n\nBig flying serpents with a fire-breathing routine. Don't stand in front of one. Don't stand underneath one and assume that's any better. Generally speaking, try not to be wherever the Dragon wants you to be.\n\n§eOTHER NETRUNNERS§r\n\nNot everything in Cyberspace belongs to the server. Other people can jack into the same architecture you're exploring. Don't assume that just because something looks like a person, it's friendly. If it didn't come in with you, it's probably not your friend. \n\n§eTHE BIG GUYS§r\n\nSomewhere deep within the architecture is the AI responsible for protecting the whole thing. These aren't disposable Daemons. They're considerably more powerful, and each has its own particular approach to getting rid of intruders. These are the administrators I was talking about before. \n\nOnce your detection reaches one hundred percent, they can start interfering with you from elsewhere in the server. You don't necessarily have to be anywhere near them. Here's a little reference sheet for identifying exactly how screwed you are.\n\n§4RED ICE — S810§r\n\nThis thing likes to remove your defenses. Armor, Firewall, doesn't matter. It'll derezz them and do the same to any replacements you try to execute while fully detected. Yes, that includes Administrator Access Armor. Don't bother showing off your expensive defensive software to this one. It doesn't care.\n\n§6ORANGE ICE — WYRM§r\n\nMost AIs are content to wait for you to reach their part of the architecture. WYRM is not. If it fully detects you, it'll come directly to your location. Walls aren't particularly useful against something that can burrow through the architecture.\n\n§eYELLOW ICE — K1NG§r\n\nEver wonder what it's like to have a psychotic episode in the middle of a gunfight? K1NG would be delighted to demonstrate. Full detection can result in recurring episodes of Cyberpsychosis, interfering with your ability to control your own actions. I'd recommend not finding out what that feels like.\n\n§aGREEN ICE — ZBMB§r\n\nExplosives. Lots of explosives. At full detection, it'll start dropping bombs directly above you. The resulting Slowness makes getting away from the next one considerably more difficult. Keep moving.\n\n§9BLUE ICE — SRPHM§r\n\nPeriodically takes away your ability to move. Not slows you down. Stops you. Particularly unpleasant when you've got a pack of Hellhounds running toward you.\n\n§5PURPLE ICE — SPDR§r\n\nThrows you around the architecture at random. Be especially careful around elevated platforms, ledges, and groups of hostile programs. Gravity is still a problem in here. Believe me.\n\n§8§lBLACK ICE — WTHR§r\n\nIf you see BLACK ICE listed in the server statistics, you're looking at a Defense Level Five server. WTHR can generate sweeping laser attacks from seemingly arbitrary points in the architecture around you. You don't have to be fighting it. You don't even have to be in the same room.\n\nThere are easier ways to acquire software. If you're new to this, go find one.\n\n§eKILLING GOD§r\n\nSo you've decided to take down the AI itself. Alright. Every AI has its own Daemon Anchor, just like the smaller defensive programs. \n\n§cDESTROY THE ANCHOR.§r\n\nKilling the AI without destroying its anchor accomplishes very little in the long run. The server can simply instantiate another one. Destroying the anchor also stops the passive accumulation of ICE Detection, although the AI that's already running can still detect and attack you.\n\nDestroy both the anchor and the AI, and the server's ICE Detection system goes down permanently. The other defensive programs will still be there, but you won't have an omniscient administrator breathing down your neck while dealing with them.\n\nGood luck. I'm not paying for your funeral.\n\n§eGETTING THE HELL OUT§r\n\nRemember those §bAccess Nodes§r I told you about? Find one, look at it, and initiate a jackout by touching it. Maintain the connection for about ten seconds while your deck safely disconnects your consciousness from the architecture.\n\nYour digital inventory will be stored in your Cyberdeck, and you'll return to your body. Hopefully nobody has done anything unfortunate to it in the meantime. \n\n§cEMERGENCY JACKOUT§r\n\nIf you can't reach an Access Node, your deck can forcibly terminate the connection. Hold your emergency jackout control for ten seconds. This is not a pleasant experience. Forcibly disconnecting your consciousness without a proper termination procedure can result in §cSynapse Burnout.§r Expect approximately three minutes before you'll be able to establish another connection. Remember those old \"this is your brain on drugs\" ads? Well that may not actually happen on drugs, but it IS what actually happens when you get Synapse Burnout. \n\nStill, three minutes of neurological misery is preferable to whatever was about to happen to you in there. Unless you're being grappled by a Kraken, in which case I refer you to the large red letters earlier in this article.\n\n§eON DYING§r\n\nGetting flatlined in Cyberspace isn't necessarily the same as getting flatlined in meatspace. Your Cyberdeck can forcibly eject you back into your physical body, although you're going to have a nasty case of Synapse Burnout afterward. I wouldn't recommend using this as your primary method of transportation.\n\nAnd remember: if your actual body gets killed while you're connected, that's a very different problem. There's no emergency protocol for being a corpse in meatspace.\n\n§eSOME PARTING ADVICE§r\n\nA good Netrunner isn't the one who kills the most Daemons, runs the biggest programs, or clears the most heavily defended servers. It's the one who comes home with something worth having.\n\nCheck your target's security, protect your body, keep some RAM available, and know where your nearest Access Node is. Don't fight things you don't need to fight, and don't let your ego convince you to stay connected when every available metric is telling you to leave. \n\nCyberspace isn't going anywhere. You, on the other hand, are considerably more disposable. \n\n§d— 0_cooler_than_you§r\n§8'Professional Netrunner, and still demonstrably alive.'§r",
+
+  "item.createcybernetics.data_shard_infolog_skl_137": "SKL-137 — Project Archive",
+  "item.createcybernetics.data_shard_infolog_skl_137.title": "SKL-137 — Project Archive",
+  "item.createcybernetics.data_shard_infolog_skl_137.text": "(Report 01)\n\nExperiment SKL-105 has resulted in the development of a sculk-based virus, which SKL-112 has demonstrated to be capable of overtaking severed limbs and organs.\nThis experiment observes the effects of implanting these \"sculked\" organs, as well as the effects of direct sculk infusions, on living specimens.\n\n**Test Subject 1**\n- This subject has been implanted with a sculked arm.\n- Few initial signs of rejection are visible.\n\n**Test Subject 2**\n- This subject has been implanted with a sculked liver.\n- No initial signs of rejection are visible.\n\n**Test Subject 3**\n- This subject has received grafts of sculked skin.\n- No initial signs of rejection are visible.\n\n**Test Subject 4**\n- This subject has been directly injected with sculk virus strain Omega.\n- Initial effects include slight blue discoloration of the skin around the injection site.\n\n___________________________________\n\n(Report 02)\n\nObserving the effects of sculk implantation after one day. No concerns have been identified at this time.\n\n**Test Subject 1**\n- Typical symptoms of wetware rejection, including mild fever and inflammation of the implantation site, have been observed.\n- Additional blue tendrils can be seen extending from the arm.\n- Continuing to monitor.\n\n**Test Subject 2**\n- The subject has exhibited a slightly higher fever than Test Subject 1, as well as greater weakness than expected.\n- Continuing to monitor.\n\n**Test Subject 3**\n- No symptoms of rejection are visible.\n- The sculked sections of skin are spreading.\n- The edges of the graft sites first extend a network of tendrils before filling the spaces between them with sculk.\n- Continuing to monitor.\n\n**Test Subject 4**\n- Typical symptoms of illness were observed for three hours.\n- No symptoms were present during the fourth hour or the beginning of the fifth.\n- A second injection with a higher viral load was administered during the fifth hour.\n\n___________________________________\n\n(Report 03)\n\nObserving the effects of sculk implantation after two days. No concerns have been identified at this time.\n\n**Test Subject 1**\n- Symptoms of rejection have intensified, but the implant remains viable.\n- The tendrils have continued to spread and have begun forming new sculk in a manner similar to that observed in Test Subject 3.\n- Continuing to monitor.\n\n**Test Subject 2**\n- The subject is experiencing extreme hunger but is hindered from eating by severe nausea.\n- The subject claims that hunger abates somewhat when brought into contact with external samples of sculk.\n- Contact between sculk and Test Subject 2 will be regulated following this revelation.\n- Continuing to monitor.\n\n**Test Subject 3**\n- The sculk has continued to spread.\n- Physical weakness has been observed but diminishes when the subject is brought into contact with external sculk.\n- Continuing to monitor.\n\n**Test Subject 4**\n- Discoloration around the injection site has not abated.\n- Symptoms of fever persisted for six hours, after which they gradually subsided.\n- Sculk veins are visible throughout the subject's body, though they remain most concentrated around the injection site.\n- Continuing to monitor.\n\n___________________________________\n\n(Report 04)\n\nObserving the effects of sculk implantation after three days. Contact with sculk is to be carefully regulated for all subjects. No concerns have been identified at this time.\n\n**Test Subject 1**\n- Symptoms of rejection have gradually diminished and eventually ceased entirely.\n- The torso has become largely engulfed in sculk.\n- Feeding abnormalities similar to those observed in Test Subject 2 have emerged.\n- A sculk-based \"diet\" has also been adopted for this subject.\n- Continuing to monitor.\n\n**Test Subject 2**\n- The subject is now being fed solely through contact with sculk.\n- Tendrils similar to those found in Test Subject 4 have been observed throughout the body.\n- Staff claim to hear a heartbeat when in the presence of this subject, but these reports have been dismissed.\n- Continuing to monitor.\n\n**Test Subject 3**\n- The subject is now fully covered in sculk.\n- The skin has begun to recede around the center of the chest, leaving a visible depression.\n- Physical weakness has worsened when contact with sculk is withheld.\n- Despite this, physical strength exceeding that expected of unmodified specimens has been observed when contact with sculk is permitted.\n- Continuing to monitor.\n\n**Test Subject 4**\n- The entirety of the subject's skin has acquired a bluish tint, and tendril density remains constant.\n- Symptoms of psychosis have progressed.\n- The subject's mental state changes when brought into contact with sculk.\n- The subject appears considerably less distressed when contact is permitted but behaves as though communicating with something.\n- Continuing to monitor.\n\n___________________________________\n\n(Report 05)\n\nObserving the effects of sculk implantation after four days. The subjects' symptoms appear to be converging, suggesting progression towards a common physiological form.\n\nContact with sculk is to remain carefully regulated for all subjects. The project will continue despite concerns regarding a potential uprising among the subjects.\n\n**Test Subject 1**\n- The torso is fully engulfed in sculk, and the remaining limbs have begun undergoing conversion.\n- Fluctuations in physical strength similar to those observed in Test Subject 3 have been documented.\n- The skin along the center of the subject's implanted arm has begun to recede to the point of exposing the underlying bone.\n- This bone is significantly thicker than would be expected in a typical specimen.\n- Continuing to monitor.\n\n**Test Subject 2**\n- Reports of an audible heartbeat have been corroborated by additional staff members and are increasing in frequency.\n- Several staff members have also reported a darkening of their vision while in the presence of this subject.\n- Signs of psychosis, as well as fluctuations in physical strength, have been observed, consistent with symptoms documented in the other subjects.\n- Conversion of the skin is progressing.\n- Continuing to monitor.\n\n**Test Subject 3**\n- The subject remains fully covered in sculk.\n- The depression in the chest has expanded and has begun to expose the ribcage.\n- Similar depressions are forming along the arms and head.\n- Continuing to monitor.\n\n**Test Subject 4**\n- Symptoms previously documented in the other subjects are now being observed in this specimen.\n- No developments unique to this subject have been observed.\n- Continuing to monitor.\n\n___________________________________\n\n(Report 06)\n\nFinal Report\n\nObserving the effects of sculk implantation after five days. Contact with sculk is to be carefully regulated to prevent further deterioration or an uprising among the subjects.\n\nThe project is being terminated due to the apparent stagnation of symptoms and the increasing risk of an uprising. The project may be resumed at a later date.\n\n**All Test Subjects**\n- Symptoms have converged.\n- Sculk has completely subsumed the body, leaving no visible trace of the original organic material.\n- The skin has receded considerably, exposing the ribcage, portions of the arms, and a section of the skull.\n- The subjects appear capable of communicating with one another when in contact with sculk, despite being held in isolation.\n- Feeding times are now staggered to prevent this.\n- The subjects require regular contact with sculk, both to satisfy their nutritional requirements and to maintain their sanity.\n- All subjects now exhibit the \"Sculk Guardian's Heartbeat\" effect.\n\n**Test Subjects 2 and 4**\n- Vivisection of these subjects has revealed nearly identical internal anatomy, despite the differing methods of infection.\n- The limbs and organs are remarkably similar to those infected postmortem in previous experiments.\n- The hearts bear a greater resemblance to that of a Sculk Guardian (see document SKL-033) than is typical of specimens infected under laboratory conditions.\n- This leads me to believe that the implantation of organs harvested from Sculk Guardians may be possible.\n\n**Conclusion**\n\nThe sculk virus is capable of infecting living specimens, producing results similar to those observed when infecting corpses. Full physiological conversion of living specimens takes approximately five to ten days under experimental conditions.\nThe implantation of organs harvested from sculk-based creatures may be possible. Should the project resume, further testing will be required.",
 
 
 
@@ -855,6 +914,18 @@
 
 
   "attribute.createcybernetics.humanity": "Humanity",
+  "attribute.createcybernetics.ram": "RAM",
+  "attribute.createcybernetics.ram_regen": "RAM Regeneration",
+  "attribute.createcybernetics.xp_gain_multiplier": "XP Gain Multiplier",
+  "attribute.createcybernetics.ore_drop_multiplier": "Ore Drop Multiplier",
+  "attribute.createcybernetics.haggling": "Haggling",
+  "attribute.createcybernetics.ender_pearl_damage": "Ender Pearl Damage",
+  "attribute.createcybernetics.arrow_inaccuracy": "Arrow Inaccuracy",
+  "attribute.createcybernetics.breeding_multiplier": "Breeding Multiplier",
+  "attribute.createcybernetics.crop_multiplier": "Crop Multiplier",
+  "attribute.createcybernetics.elytra_speed": "Elytra Speed",
+  "attribute.createcybernetics.elytra_handling": "Elytra Handling",
+  "attribute.createcybernetics.insomnia": "Insomnia",
 
 
 
@@ -881,7 +952,7 @@
   "item.createcybernetics.faceplate": "Faceplate",
   "item.createcybernetics.emp_grenade": "EMP Grenade",
   "item.createcybernetics.link_cable": "Link Cable",
-  "tooltip.createcybernetics.link_cable": "Allows the user to jack into server systems with a Coaxial Port installed (WIP)",
+  "tooltip.createcybernetics.link_cable": "Hold in either hand to jack into a Server Tower with a Coaxial Port installed.",
   "item.createcybernetics.netherite_qpu": "Netherite Quantum Processor",
   "tooltip.createcybernetics.qpu_loc": "Found in Nether Fortresses and Bastions",
   "item.createcybernetics.tar": "Tar",
@@ -931,15 +1002,22 @@
   "item.createcybernetics.music_disc_shotgun.desc": "Shotgun - Panda Beats",
 
 
+  "item.createcybernetics.human_flesh": "Human Flesh",
+  "item.createcybernetics.cooked_human_flesh": "Cooked Human Flesh",
   "item.createcybernetics.cooked_brain": "Cooked Brain",
   "item.createcybernetics.cooked_heart": "Cooked Heart",
   "item.createcybernetics.cooked_liver": "Cooked Liver",
+  "item.createcybernetics.raw_bone_marrow": "Raw Bone Marrow",
   "item.createcybernetics.bone_marrow": "Bone Marrow",
   "item.createcybernetics.andouille_sausage": "Andouille Sausage",
   "item.createcybernetics.roasted_andouille": "Roasted Andouille",
   "item.createcybernetics.ground_offal": "Ground Offal",
   "item.createcybernetics.brain_stew": "Brain Stew",
 
+
+  "item.createcybernetics.data_shard.desc": "Requires Chipware Slots implant (when installed, slots appear in inventory)",
+  "item.createcybernetics.data_shard_microprogram.desc": "Requires Cyberdeck implant (when installed, can be slotted in Cyberdeck UI slots)",
+  "item.createcybernetics.data_shard_computer.desc": "Requires Cyberdeck implant (when installed, can be slotted in Cyberdeck UI slots)",
 
   "item.createcybernetics.data_shard_red": "Data Shard",
   "item.createcybernetics.data_shard_red.title": "Combat",
@@ -982,10 +1060,12 @@
 
   "item.createcybernetics.data_shard_infolog": "§bInfolog Data Shard",
   "item.createcybernetics.data_shard_infolog.desc": "Stores information that can be read with Chipware Slots",
-  "item.createcybernetics.data_shard_infolog.desc2": "§7Press %s §7to open while slotted",
+  "item.createcybernetics.data_shard_infolog.desc2": "§7Press [%s] §7to open while slotted",
 
   "item.createcybernetics.data_shard_infolog.saved": "Saved Record",
   "item.createcybernetics.data_shard_infolog.editable": "Editable Draft",
+
+  "item.createcybernetics.data_shard_nav.desc": "Stores Navigation Module map data and can be shared, or duplicated to link 2 maps together",
 
 
   "item.createcybernetics.quickhack_shard": "§bQuickhack Program",
@@ -996,6 +1076,7 @@
 
 
   "item.createcybernetics.cyberzombie_spawn_egg": "Cyberzombie Spawn Egg",
+  "item.createcybernetics.cyberpillager_spawn_egg": "Cyberpillager Spawn Egg",
   "item.createcybernetics.cyberskeleton_spawn_egg": "Cyberskeleton Spawn Egg",
   "item.createcybernetics.smasher_spawn_egg": "Smasher Spawn Egg",
   "item.createcybernetics.ripper_spawn_egg": "Ripper Spawn Egg",
@@ -1105,6 +1186,7 @@
   "item.createcybernetics.armupgrades_ripperclaw": "Ripper Claw",
   "item.createcybernetics.armupgrades_arccannon": "Electric Arc Cannon",
   "item.createcybernetics.armupgrades_heavyknuckles": "Heavy Knuckles",
+  "item.createcybernetics.armupgrades_internallink": "Internal Link",
   "item.createcybernetics.armupgrades_mantisblade_iron": "Iron Mantis Blade",
   "item.createcybernetics.armupgrades_mantisblade_copper": "Copper Mantis Blade",
   "item.createcybernetics.armupgrades_mantisblade_titanium": "Titanium Mantis Blade",
@@ -1128,6 +1210,7 @@
   "item.createcybernetics.boneupgrades_spinalinjector": "Spinal Injector",
   "item.createcybernetics.boneupgrades_sandevistan": "Sandevistan",
   "item.createcybernetics.boneupgrades_cyberskull": "Titanium Skull",
+  "item.createcybernetics.boneupgrades_telescopicspine": "Telescopic Spine",
 
   "item.createcybernetics.brainupgrades_cyberbrain": "Cerebral Processing Unit",
   "item.createcybernetics.brainupgrades_eyeofdefender": "Eye of Defender",
@@ -1141,6 +1224,27 @@
   "item.createcybernetics.brainupgrades_chipwareslots": "Chipware Slots",
   "item.createcybernetics.brainupgrades_neuralprocessor": "Neural Processor",
   "item.createcybernetics.brainupgrades_iceprotocol": "ICE Defense Protocol",
+  "item.createcybernetics.black_ice": "Black ICE Module Installer",
+  "tooltip.createcybernetics.black_ice": "Intercepts 80% of Quickhacks. Interception inflicts Synapse Burnout on the attacker for 3 minutes.",
+  "item.createcybernetics.red_ice": "Red ICE Module Installer",
+  "tooltip.createcybernetics.red_ice": "Intercepts 60% of Quickhacks. A successful interception raises the chance to 100% for 3 minutes.",
+  "item.createcybernetics.orange_ice": "Orange ICE Module Installer",
+  "tooltip.createcybernetics.orange_ice": "Intercepts 60% of Quickhacks. A failed interception hides you from that Cyberdeck for 2 minutes.",
+  "item.createcybernetics.yellow_ice": "Yellow ICE Module Installer",
+  "tooltip.createcybernetics.yellow_ice": "Intercepts 25% of Quickhacks. Interception reduces the attacker’s Humanity by 75% for 30 seconds.",
+  "item.createcybernetics.green_ice": "Green ICE Module Installer",
+  "tooltip.createcybernetics.green_ice": "Intercepts 50% of Quickhacks. Returns intercepted Quickhacks and ignites the attacker for 20 seconds.",
+  "item.createcybernetics.blue_ice": "Blue ICE Module Installer",
+  "tooltip.createcybernetics.blue_ice": "Intercepts 50% of Quickhacks. A failed interception highlights the attacker for 90 seconds.",
+  "item.createcybernetics.purple_ice": "Purple ICE Module Installer",
+  "tooltip.createcybernetics.purple_ice": "Intercepts 15% of Quickhacks. A failed interception doubles the RAM cost up to all remaining RAM and slows the attacker for 30 seconds.",
+  "effect.createcybernetics.yellow_ice": "Yellow ICE",
+  "message.createcybernetics.ice.missing": "No ICE Defense Protocol Detected",
+  "message.createcybernetics.ice.installed": "Installed %s ICE",
+  "message.createcybernetics.ice.same": "%s ICE is already installed",
+  "message.createcybernetics.ice.cyberspace": "ICE modules can only be downloaded in Cyberspace",
+  "tooltip.createcybernetics.ice.download": "Hold Use in Cyberspace to replace the module on your installed ICE Defense Protocol.",
+  "tooltip.createcybernetics.ice.module": "Installed module: %s ICE",
   "item.createcybernetics.brainupgrades_coaxialport": "Coaxial Brain Port",
   "item.createcybernetics.brainupgrades_kerenzikov": "Kerenzikov",
   "item.createcybernetics.brainupgrades_berserk": "Berserk",
@@ -1241,6 +1345,7 @@
   "item.createcybernetics.scavenged_pneumaticwrist": "Pneumatic Wrist",
   "item.createcybernetics.scavenged_reinforcedknuckles": "Reinforced Knuckles",
   "item.createcybernetics.scavenged_arccannon": "Electric Arc Cannon",
+  "item.createcybernetics.scavenged_internallink": "Internal Link",
   "item.createcybernetics.scavenged_mantisblade_iron": "Iron Mantis Blade",
   "item.createcybernetics.scavenged_mantisblade_copper": "Copper Mantis Blade",
   "item.createcybernetics.scavenged_mantisblade_titanium": "Titanium Mantis Blade",
@@ -1377,10 +1482,11 @@
 
 
   "message.createcybernetics.cyberspace.requires_coaxial_port": "§cJACK-IN FAILED: Coaxial Port required",
-  "message.createcybernetics.cyberspace.requires_link_cable": "§cJACK-IN FAILED: Link Cable required",
+  "message.createcybernetics.cyberspace.requires_link_cable": "§cJACK-IN FAILED: Hold a Link Cable or install an Internal Link",
   "message.createcybernetics.cyberspace.missing_power": "§cJACK-IN FAILED: Server Tower is Unpowered",
   "message.createcybernetics.cyberspace.jacking_in": "§2ESTABLISHING CONNECTION... %s%%",
   "message.createcybernetics.cyberspace.jack_in_complete": "§2CYBERSPACE CONNECTION ESTABLISHED...",
+  "message.createcybernetics.cyberspace.physical_body_damage": "WARNING: PHYSICAL BODY HAS INCURRED DAMAGE",
   "message.createcybernetics.cyberspace.unavailable": "§cJACK-IN FAILED: Cyberspace Unreachable",
   "message.createcybernetics.cyberspace.synapse_burnout": "§cJACK-IN FAILED: Neural Desynchronization detected",
   "message.createcybernetics.cyberspace.connection_power_lost": "CYBERSPACE CONNECTION LOST: Power Failure",
@@ -1410,6 +1516,9 @@
 
   "entity.createcybernetics.smasher": "Smasher",
   "entity.createcybernetics.cyberzombie": "Cyberzombie",
+  "entity.createcybernetics.cyberpillager": "Cyberpillager",
+  "entity.createcybernetics.technomancer": "Technomancer",
+  "item.createcybernetics.technomancer_spawn_egg": "Technomancer Spawn Egg",
   "entity.createcybernetics.cyberskeleton": "Cyberskeleton",
 
   "entity.createcybernetics.punklin": "Punklin",
@@ -1435,6 +1544,7 @@
   "key.createcybernetics.rippergui.trade_input_desc":  "Fresh/Scavenged Cyberware",
   "key.createcybernetics.rippergui.refurbish_input1_desc":  "Scavenged Cyberware",
   "key.createcybernetics.rippergui.refurbish_input2_desc":  "20x Emeralds",
+  "key.createcybernetics.rippergui.payment_tip": "+%s Tip",
 
 
   "advancement.cybernetics": "Cybernetics",
@@ -1445,6 +1555,14 @@
   "advancement.first_cyberware.desc": "Obtained Cyberware",
   "advancement.first_ripperdoc_visit": "I Want This Fused Here",
   "advancement.first_ripperdoc_visit.desc": "Installed Cyberware",
+  "advancement.ono_sendai_cyberspace_7": "Ono-Sendai Cyberspace 7",
+  "advancement.ono_sendai_cyberspace_7.desc": "Installed A Cyberdeck And A Coaxial Brain Port",
+  "advancement.the_body_was_meat": "The Body Was Meat",
+  "advancement.the_body_was_meat.desc": "Jacked Into Cyberspace And Left The Meatspace For The First Time",
+  "advancement.all_the_meat_and_all_it_wants": "All The Meat, And All It Wants",
+  "advancement.all_the_meat_and_all_it_wants.desc": "Ate Or Slept After Returning To Meatspace",
+  "advancement.a_prison_of_flesh": "A Prison Of Flesh",
+  "advancement.a_prison_of_flesh.desc": "Tried To Jack In With Synapse Burnout",
   "advancement.cyberpsychosis": "Best Lift Ya Pedal Off The Metal, Choom!",
   "advancement.cyberpsychosis.desc": "Incurred Cyberware Rejection",
   "advancement.chrome_junkie": "Chrome Junkie",
@@ -1488,7 +1606,7 @@
   "advancement.thoughts_not_found": "404: Thoughts Not Found",
   "advancement.thoughts_not_found.desc": "Experienced systemwide failure due to being unable to power your brain",
   "advancement.bones_and_all": "Bones And All",
-  "advancement.bones_and_all.desc": "Consumed Bones",
+  "advancement.bones_and_all.desc": "Consumed Bone Marrow",
   "advancement.pretty_in_pink": "Pretty In Pink",
   "advancement.pretty_in_pink.desc": "Dyed A Full Body Conversion Pink",
   "advancement.lets_dance": "Let's Dance",
@@ -1529,6 +1647,8 @@
   "item.createcybernetics.neuropozyne_autoinjector.duration": "Neuropozyne (20:00)",
   "item.createcybernetics.neuropozyne_autoinjector.desc": "Injection Extends Duration to a Full Day",
 
+  "item.createcybernetics.bone_saw": "Bone Saw",
+  "item.createcybernetics.bone_saw.desc": "Use a Cutting Board to recover bones from limbs and raw marrow from bones.",
   "item.createcybernetics.empty_autoinjector": "Empty Autoinjector",
 
   "item.createcybernetics.potion_autoinjector": "Potion Autoinjector",
@@ -1561,6 +1681,8 @@
   "painting.createcybernetics.the_punk_in_the_cyber.author": "Perigrine3",
   "painting.createcybernetics.cyberpsycho.title": "Cyberpsycho",
   "painting.createcybernetics.cyberpsycho.author": "Perigrine3",
+  "painting.createcybernetics.the_creation_of_adam.title": "The Creation of Adam",
+  "painting.createcybernetics.the_creation_of_adam.author": "Perigrine3",
 
 
 
@@ -1575,6 +1697,9 @@
   "tooltip.createcybernetics.neuropozyne.tooltip": "§6Temporarily reduces §eCyberware Rejection§6 symptoms",
 
                       "tooltip.createcybernetics.humanity": "Humanity Cost: %s",
+  "tooltip.createcybernetics.custom_cyberware.energy_capacity": "Stores %s Energy",
+  "tooltip.createcybernetics.custom_cyberware.energy_generated_per_tick": "Generates %s Energy per tick",
+  "tooltip.createcybernetics.custom_cyberware.energy_per_tick": "Costs %s Energy per tick",
 
                       "tooltip.createcybernetics.basiccomponent_tooltip": "§8§oBASIC COMPONENT",
                       "tooltip.createcybernetics.legendarycomponent_tooltip": "§e§oLEGENDARY COMPONENT",
@@ -1595,6 +1720,7 @@
                       "tooltip.createcybernetics.wetwareupgrades_tooltip": "§4§lWETWARE UPGRADES",
 
                       "tooltip.createcybernetics.organsupgrades_heartupgrades_tooltip": "§9§lORGANS UPGRADES & §9§lHEART UPGRADES",
+                      "tooltip.createcybernetics.armupgrades_brainupgrades_tooltip": "§9§lARM UPGRADES & §9§lBRAIN UPGRADES",
 
 
                       "tooltip.createcybernetics.scavenged_tooltip": "§6§oSCAVENGED CYBERWARE",
@@ -1657,8 +1783,8 @@
 
       "tooltip.createcybernetics.armupgrades_armcannon.tooltip1": "§7Can launch various items and projectiles",
       "tooltip.createcybernetics.armupgrades_armcannon.tooltip2": "§3Hard Cooldown (Varies Between Ammo)",
-  "tooltip.createcybernetics.armupgrades_armcannon.desc": "§7Press %s §7to open loading GUI while installed",
-      "tooltip.createcybernetics.armupgrades_armcannon.desc2": "§7Press %s §7to open ammo wheel while installed",
+  "tooltip.createcybernetics.armupgrades_armcannon.desc": "§7Press [%s] §7to open loading GUI while installed",
+      "tooltip.createcybernetics.armupgrades_armcannon.desc2": "§7Press [%s] §7to open ammo wheel while installed",
           "tooltip.createcybernetics.armupgrades_armcannon.energy": "Costs 25 Energy per shot",
   "tooltip.createcybernetics.armupgrades_flywheel.tooltip1": "§7Rapidly draws bows and crossbows",
           "tooltip.createcybernetics.armupgrades_flywheel.tooltip2": "§7Requires §9Cyberarm",
@@ -1684,7 +1810,9 @@
       "tooltip.createcybernetics.armupgrades_arccannon.tooltip2": "§35s Hard Cooldown",
           "tooltip.createcybernetics.armupgrades_arccannon.energy": "Costs 10 Energy ambiently, and 180,000 Energy per shot",
       "tooltip.createcybernetics.armupgrades_heavyknuckles.tooltip1": "§7Allows the user to perform a smash attack that scales with fall distance, as well as better unarmed attacks, but greatly decreases attack speed",
-      "tooltip.createcybernetics.armupgrades_heavyknuckles.tooltip2": "§7Requires §9Cyberarm",
+          "tooltip.createcybernetics.armupgrades_heavyknuckles.tooltip2": "§7Requires §9Cyberarm",
+      "tooltip.createcybernetics.armupgrades_internallink.tooltip1": "§7Allows the user to interface without needing to hold a Link Cable",
+          "tooltip.createcybernetics.armupgrades_internallink.tooltip2": "§7Install in either arm or the brain. Jacking in still requires a Coaxial Port.",
 
   "tooltip.createcybernetics.armupgrades_mantisblade.tooltip1": "§7Increases unarmed melee damage when active",
           "tooltip.createcybernetics.armupgrades_mantisblade.tooltip2": "§7Requires §9Cyberarm",
@@ -1732,6 +1860,8 @@
       "tooltip.createcybernetics.legupgrades_ocelotpaws.tooltip1": "§7Makes player footsteps and jumps silent if installed into both legs",
           "tooltip.createcybernetics.legupgrades_ocelotpaws.tooltip2": "§7Requires §9Cyberleg",
 
+  "tooltip.createcybernetics.basecyberware_linearframe.tooltip1": "§7Adds 4 hearts of health to the user",
+          "tooltip.createcybernetics.basecyberware_linearframe.energy": "Costs 10 Energy",
       "tooltip.createcybernetics.boneupgrades_bonebattery.tooltip1": "§7Stores energy",
           "tooltip.createcybernetics.boneupgrades_bonebattery.tooltip2": "§3Stacks up to 3x",
           "tooltip.createcybernetics.boneupgrades_bonebattery.energy": "Stores 120k Energy",
@@ -1747,13 +1877,15 @@
           "tooltip.createcybernetics.boneupgrades_piezo.tooltip2": "§3Stacks up to 3x",
           "tooltip.createcybernetics.boneupgrades_piezo.energy": "Adds 2 Energy While Moving",
       "tooltip.createcybernetics.boneupgrades_spinalinjector.tooltip1": "§7Allows the user to store and use up to 16 potions or 64 autoinjectors",
-      "tooltip.createcybernetics.boneupgrades_spinalinjector.desc": "§7Press %s §7to open while installed",
+      "tooltip.createcybernetics.boneupgrades_spinalinjector.desc": "§7Press [%s] §7to open while installed",
           "tooltip.createcybernetics.boneupgrades_spinalinjector.tooltip2": "§7Requires §9Linear Frame",
       "tooltip.createcybernetics.boneupgrades_sandevistan.tooltip1": "§7Grants the user immense speed for a short time",
       "tooltip.createcybernetics.boneupgrades_sandevistan.tooltip2": "§33s Hard Cooldown",
       "tooltip.createcybernetics.boneupgrades_sandevistan.tooltip3": "§32m30s Soft Cooldown (damage risk)",
       "tooltip.createcybernetics.boneupgrades_cyberskull.tooltip1": "§7Negates elytra momentum damage",
           "tooltip.createcybernetics.boneupgrades_cyberskull.tooltip2": "§7Requires §9Linear Frame",
+      "tooltip.createcybernetics.boneupgrades_telescopicspine.tooltip1": "§7Toggle in the radial menu to shrink to half your normal size",
+      "tooltip.createcybernetics.boneupgrades_telescopicspine.energy": "Costs 10 Energy per tick while active",
 
 
   "tooltip.createcybernetics.brainupgrades_cyberbrain.tooltip1": "§7Grants the user 3x experience, and prevents insomnia for 6 days",
@@ -1785,8 +1917,8 @@
           "tooltip.createcybernetics.brainupgrades_cyberdeck.tooltip2": "§7Requires §cBrain §7or §9Cerebral Processing Unit",
           "tooltip.createcybernetics.brainupgrades_cyberdeck.ram": "§b+15 RAM",
           "tooltip.createcybernetics.brainupgrades_cyberdeck.energy": "Costs 10 Energy to launch a Quickhack Program",
-              "tooltip.createcybernetics.brainupgrades_cyberdeck.desc1": "§7Press %s §7to open cyberdeck slots",
-              "tooltip.createcybernetics.brainupgrades_cyberdeck.desc2": "§7Press %s §7to open cyberdeck wheel",
+              "tooltip.createcybernetics.brainupgrades_cyberdeck.desc1": "§7Press [%s] §7to open cyberdeck slots",
+              "tooltip.createcybernetics.brainupgrades_cyberdeck.desc2": "§7Press [%s] §7to open cyberdeck wheel",
       "tooltip.createcybernetics.brainupgrades_idem.tooltip1": "§7(InterDimensional Escape Module) Allows the user to escape to another dimension for 15 seconds",
           "tooltip.createcybernetics.brainupgrades_idem.tooltip2": "§7Requires §cBrain §7or §9Cerebral Processing Unit",
           "tooltip.createcybernetics.brainupgrades_idem.tooltip3": "15 Second Cooldown",
@@ -1861,7 +1993,7 @@
           "tooltip.createcybernetics.lungsupgrades_synthlungs.energy": "Costs 3 Energy",
   "tooltip.createcybernetics.lungsupgrades_vampyres.tooltip1": "§7Allows users to store two injectable compounds and inject them into a target while dealing bite damage",
           "tooltip.createcybernetics.lungsupgrades_vampyres.energy": "Costs 10 Energy dormantly, and 75 Energy to inject",
-          "tooltip.createcybernetics.lungsupgrades_vampyres.desc": "§7Hold Right-Click for 2 seconds while targeting an entity to inject",
+          "tooltip.createcybernetics.lungsupgrades_vampyres.desc": "§7Hold [Right-Click] for 2 seconds while targeting an entity to inject",
 
       "tooltip.createcybernetics.organsupgrades_adrenaline.tooltip1": "§7Grants the user Speed and Strength when attacked",
       "tooltip.createcybernetics.organsupgrades_adrenaline.energy": "Costs 10 Energy",
@@ -1884,7 +2016,7 @@
       "tooltip.createcybernetics.organsupgrade_creativebattery.tooltip1": "§7Generates 5 million energy per tick",
       "tooltip.createcybernetics.organsupgrade_creativebattery.energy": "Energy: Yes",
       "tooltip.createcybernetics.organsupgrades_heatengine.tooltip1": "§7Generates energy from burning fuels",
-      "tooltip.createcybernetics.organsupgrades_heatengine.desc": "§7Press %s §7to open while installed",
+      "tooltip.createcybernetics.organsupgrades_heatengine.desc": "§7Press [%s] §7to open while installed",
           "tooltip.createcybernetics.organsupgrades_heatengine.energy": "Adds 50 energy from fuel",
       "tooltip.createcybernetics.organsupgrades_manabattery.tooltip1": "§7Stores extra pools of mana",
           "tooltip.createcybernetics.organsupgrades_manabattery.tooltip2": "§3Stacks up to 3x",
@@ -1898,7 +2030,7 @@
           "tooltip.createcybernetics.skinupgrades_arterialturbine.tooltip2": "§3Stacks up to 3x",
           "tooltip.createcybernetics.skinupgrades_arterialturbine.energy": "Adds 3/10/25/50 Energy From Blood Pressure",
       "tooltip.createcybernetics.skinupgrades_chromatophores.tooltip1": "§7Allows the user to camoflauge perfectly in any environment",
-      "tooltip.createcybernetics.skinupgrades_chromatophores.energy": "Costs 5,000 Energy",
+      "tooltip.createcybernetics.skinupgrades_chromatophores.energy": "Costs 750 Energy/t when in use",
       "tooltip.createcybernetics.skinupgrades_synthskin.tooltip1": "§7Hides §9Cyberlimbs",
       "tooltip.createcybernetics.skinupgrades_immuno.tooltip1": "§7Reduces Cybernetic rejection, but makes the user weak against negative status effects",
       "tooltip.createcybernetics.skinupgrades_faceplate.tooltip1": "§7Allows the user to wear different faces to change the displayed username",
@@ -1932,24 +2064,24 @@
 
       "tooltip.createcybernetics.wetware_blubber.tooltip1": "§cInsulates the user against the cold",
       "tooltip.createcybernetics.wetware_firebreathinglungs.tooltip1": "§cAllows the user to shoot Dragon Fireballs",
-      "tooltip.createcybernetics.wetware_firebreathinglungs.desc": "§7Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_firebreathinglungs.desc": "§7[Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_waterbreathinglungs.tooltip1": "§cAllows the user to breathe underwater",
       "tooltip.createcybernetics.wetware_guardianeye.tooltip1": "§cAllows the user to shoot Guardian Lasers",
-      "tooltip.createcybernetics.wetware_guardianeye.desc": "§7Hold Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_guardianeye.desc": "§7Hold [Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_polarbearfur.tooltip1": "§cNegates the freezing status effect",
       "tooltip.createcybernetics.wetware_ravagertendons.tooltip1": "§cProvides strength and durability to the user, as well as a massive increase in size",
       "tooltip.createcybernetics.wetware_sculklungs.tooltip1": "§cAllows the user to emit a sonic shriek attack",
-      "tooltip.createcybernetics.wetware_sculklungs.desc": "§7Hold Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_sculklungs.desc": "§7Hold [Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_tacticalinksac.tooltip1": "§cUser inflicts blindness on attackers",
       "tooltip.createcybernetics.wetware_aerostasisgyrobladder.tooltip1": "§cUser gains some flight abilities",
       "tooltip.createcybernetics.wetware_aerostasisgyrobladder.desc": "§7Double tap Spacebar to use",
       "tooltip.createcybernetics.wetware_grassfedstomach.tooltip1": "§cUser gains the ability to eat grass and wheat",
       "tooltip.createcybernetics.wetware_webshootingintestines.tooltip1": "§cUser gains the ability to shoot webbing to ensnare prey",
-      "tooltip.createcybernetics.wetware_webshootingintestines.desc": "§7Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_webshootingintestines.desc": "§7[Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_webshooting_leftarm.tooltip1": "§cUser gains the ability to shoot webbing to ensnare prey",
-      "tooltip.createcybernetics.wetware_webshooting_leftarm.desc": "§7Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_webshooting_leftarm.desc": "§7[Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_webshooting_rightarm.tooltip1": "§cUser gains the ability to shoot webbing to ensnare prey",
-      "tooltip.createcybernetics.wetware_webshooting_rightarm.desc": "§7Shift + Right-Click to use",
+      "tooltip.createcybernetics.wetware_webshooting_rightarm.desc": "§7[Shift-Right-Click] to use",
       "tooltip.createcybernetics.wetware_spidereyes.tooltip1": "§cUser gains The visual abilities of a spider",
       "tooltip.createcybernetics.wetware_blastemaskeleton.tooltip1": "§cGrants regeneration to users, working better with fewer cybernetics",
       "tooltip.createcybernetics.wetware_blastemaskeleton.desc": "§7Any more than 8 implants prevents regeneration",
@@ -1969,7 +2101,7 @@
       "tooltip.createcybernetics.robosurgeon.energy": "RF/FE Requirement: 100/tick while in use",
 
       "tooltip.createcybernetics.surgery_table": "Allows players and Rippers to perform surgery on players",
-      "tooltip.createcybernetics.surgery_table.using": "§oRight-Click§r to open the UI\n§oShift-Right-Click (while unoccupied)§r to enter the bed\n§oShift-Right-Click (while occupied)§r to begin surgery on a patient",
+      "tooltip.createcybernetics.surgery_table.using": "§o[Right-Click]§r to open the UI\n§o[Shift-Right-Click] (while unoccupied)§r to enter the bed\n§o[Shift-Right-Click] (while occupied)§r to begin surgery on a patient",
 
       "tooltip.createcybernetics.engineering_table": "Used to craft and deconstruct cyberware implants",
 

@@ -3,6 +3,8 @@ package com.perigrine3.createcybernetics.screen.custom.surgery.robosurgeon;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
+import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -53,8 +55,13 @@ public class RobosurgeonSlotItemHandler extends SlotItemHandler {
             return true;
         }
 
+        if (stack.getItem() instanceof CustomCyberwareItem custom) {
+            int index = getSlotIndex() - RobosurgeonSlotMap.toInventoryIndex(slotType, 0);
+            return custom.canInstallAt(stack, getItem(), slotType, index);
+        }
+
         if (stack.getItem() instanceof ICyberwareItem cyberware) {
-            return cyberware.supportsSlot(slotType);
+            return cyberware.supportsSlot(stack, slotType);
         }
 
         return false;

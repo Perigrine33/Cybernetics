@@ -7,6 +7,7 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
@@ -29,7 +30,7 @@ import java.util.Set;
 public class SyntheticChromatophoresItem extends Item implements ICyberwareItem {
     private final int humanityCost;
 
-    private static final int ENERGY_PER_TICK_ACTIVE = 5000;
+    private static final int ENERGY_PER_TICK_ACTIVE = 750;
 
     public SyntheticChromatophoresItem(Properties props, int humanityCost) {
         super(props);
@@ -81,6 +82,24 @@ public class SyntheticChromatophoresItem extends Item implements ICyberwareItem 
     @Override
     public int maxStacksPerSlotType(ItemStack stack, CyberwareSlot slotType) {
         return 1;
+    }
+
+    public static boolean isPlayerCamouflaged(Player player) {
+        if (!player.hasData(ModAttachments.CYBERWARE)) return false;
+        if (!(ModItems.SKINUPGRADES_CHROMATOPHORES.get() instanceof SyntheticChromatophoresItem implant)) return false;
+
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        int index = implant.findEnabledIndex(data, CyberwareSlot.SKIN);
+        if (index < 0) return false;
+        InstalledCyberware installed = data.get(CyberwareSlot.SKIN, index);
+        return installed != null && installed.isPowered() && CyberwareDurabilityManager.isFunctional(player, installed);
+    }
+
+    public boolean isMobCamouflaged(LivingEntity entity) {
+        if (entity instanceof Player || !entity.isInvisible() || !entity.hasData(ModMobAttachments.CYBERENTITY_CYBERWARE)) return false;
+        EntityCyberwareData data = entity.getData(ModMobAttachments.CYBERENTITY_CYBERWARE);
+        int index = findEnabledIndex(data, CyberwareSlot.SKIN);
+        return index >= 0 && data.get(CyberwareSlot.SKIN, index).isPowered();
     }
 
     private int findEnabledIndex(PlayerCyberwareData data, CyberwareSlot slot) {
@@ -143,59 +162,23 @@ public class SyntheticChromatophoresItem extends Item implements ICyberwareItem 
 
     @Override
     public void onTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot, int index) {
-        if (entity.level().isClientSide) return;
+        // Players use their synced implant state for rendering. Only mobs use the status effect.
+        if (entity.level().isClientSide || entity instanceof Player) return;
 
-        if (slot != CyberwareSlot.SKIN) {
-            entity.removeEffect(MobEffects.INVISIBILITY);
-            return;
-        }
-
-        boolean enabled;
-        InstalledCyberware cw;
-
-        if (entity instanceof Player player) {
-            if (!player.hasData(ModAttachments.CYBERWARE)) {
-                entity.removeEffect(MobEffects.INVISIBILITY);
-                return;
-            }
-
-            PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-            if (data == null) {
-                entity.removeEffect(MobEffects.INVISIBILITY);
-                return;
-            }
-
-            enabled = data.isEnabled(slot, index);
-            cw = data.get(slot, index);
-        } else {
-            if (!entity.hasData(ModMobAttachments.CYBERENTITY_CYBERWARE)) {
-                entity.removeEffect(MobEffects.INVISIBILITY);
-                return;
-            }
-
+        if (slot == CyberwareSlot.SKIN && entity.hasData(ModMobAttachments.CYBERENTITY_CYBERWARE)) {
             EntityCyberwareData data = entity.getData(ModMobAttachments.CYBERENTITY_CYBERWARE);
-            if (data == null) {
-                entity.removeEffect(MobEffects.INVISIBILITY);
+            InstalledCyberware installed = data.get(slot, index);
+            if (installed != null && data.isEnabled(slot, index) && installed.isPowered()) {
+                entity.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 220, 0, false, false, false));
                 return;
             }
-
-            enabled = data.isEnabled(slot, index);
-            cw = data.get(slot, index);
         }
-
-        boolean powered = cw != null && cw.isPowered();
-
-        if (!enabled || !powered) {
-            entity.removeEffect(MobEffects.INVISIBILITY);
-            return;
-        }
-
-        entity.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 220, 0, false, false, false));
+        entity.removeEffect(MobEffects.INVISIBILITY);
     }
 
     @Override
     public void onRemoved(LivingEntity entity) {
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide && !(entity instanceof Player)) {
             entity.removeEffect(MobEffects.INVISIBILITY);
         }
     }

@@ -1,119 +1,62 @@
 package com.perigrine3.createcybernetics.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.perigrine3.createcybernetics.CreateCybernetics;
-import net.minecraft.client.model.Model;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimations;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import org.joml.Vector3f;
 
-import java.util.function.Function;
-
-public final class MantisBladeAttachmentModel extends Model {
-
+public final class MantisBladeAttachmentModel extends HierarchicalModel<LivingEntity> {
     public static final ModelLayerLocation LAYER =
-            new ModelLayerLocation(
-                    ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "mantis_blade"),
-                    "main"
-            );
+            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "mantis_blade"), "main");
 
-    private static final float BLADE_THICKNESS = 0.0005F;
-    private static final float BLADE_HALF_THICKNESS = BLADE_THICKNESS / 2.0F;
-
-    private final ModelPart handle;
-    private final ModelPart blade;
-
-    private boolean bladeVisible = true;
+    private final ModelPart root;
+    private final Vector3f animationVector = new Vector3f();
 
     public MantisBladeAttachmentModel(ModelPart root) {
-        super((Function<ResourceLocation, RenderType>) RenderType::entityCutoutNoCull);
-
-        this.handle = root.getChild("handle");
-        this.blade = root.getChild("blade");
-    }
-
-    public void setBladeVisible(boolean bladeVisible) {
-        this.bladeVisible = bladeVisible;
-    }
-
-    public static LayerDefinition createLayer() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-
-        root.addOrReplaceChild(
-                "handle",
-                CubeListBuilder.create()
-                        .texOffs(10, 1)
-                        .addBox(
-                                -8.5F,
-                                6.5F,
-                                -1.0F,
-                                2.0F,
-                                5.0F,
-                                2.0F,
-                                new CubeDeformation(0.0F)
-                        ),
-                PartPose.ZERO
-        );
-
-        root.addOrReplaceChild(
-                "blade",
-                CubeListBuilder.create()
-                        .texOffs(2, 1)
-                        .addBox(
-                                -4.0F,
-                                -8.0F,
-                                -BLADE_HALF_THICKNESS,
-                                4.0F,
-                                15.0F,
-                                BLADE_THICKNESS,
-                                new CubeDeformation(0.0F)
-                        ),
-                PartPose.offsetAndRotation(
-                        -8.0F,
-                        12.5F,
-                        0.0F,
-                        0.0F,
-                        0.0F,
-                        -0.0873F
-                )
-        );
-
-        return LayerDefinition.create(mesh, 18, 18);
+        this.root = root;
     }
 
     @Override
-    public void renderToBuffer(
-            PoseStack poseStack,
-            VertexConsumer vertexConsumer,
-            int packedLight,
-            int packedOverlay,
-            int color
-    ) {
-        this.handle.render(
-                poseStack,
-                vertexConsumer,
-                packedLight,
-                packedOverlay,
-                color
-        );
+    public ModelPart root() {
+        return root;
+    }
 
-        if (this.bladeVisible) {
-            this.blade.render(
-                    poseStack,
-                    vertexConsumer,
-                    packedLight,
-                    packedOverlay,
-                    color
-            );
-        }
+    @Override
+    public void setupAnim(LivingEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks,
+                          float netHeadYaw, float headPitch) {}
+
+    void applyPose(AnimationDefinition animation, long elapsedMillis) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        KeyframeAnimations.animate(this, animation, elapsedMillis, 1.0F, animationVector);
+    }
+
+    public static LayerDefinition createLayer() {
+        var mesh = new MeshDefinition();
+        // The export uses player coordinates. Subtract the left arm's (5, 2, 0) pivot for the attachment.
+        var housing = mesh.getRoot().addOrReplaceChild("mantis_blade",
+                CubeListBuilder.create().texOffs(10, 7).addBox(0.8033F, -5.0655F, -0.5F, 1, 1, 1),
+                PartPose.offsetAndRotation(3, 8, 0, 0, 0, 0.2618F));
+        housing.addOrReplaceChild("cube_r1",
+                CubeListBuilder.create().texOffs(0, 7).addBox(0, -4, -1, 1, 4, 2),
+                PartPose.offsetAndRotation(-0.7717F, 0.0845F, 0, 0, 0, 0.4363F));
+        housing.addOrReplaceChild("cube_r2",
+                CubeListBuilder.create().texOffs(6, 7).addBox(0, -4, -0.5F, 1, 4, 1),
+                PartPose.offsetAndRotation(-0.7717F, -0.9155F, 0, 0, 0, 0.4363F));
+        var blade = housing.addOrReplaceChild("blade",
+                CubeListBuilder.create().texOffs(0, 4).addBox(-0.5F, -2.5F, -0.5F, 4, 2, 1),
+                PartPose.offsetAndRotation(1.3033F, -4.5655F, 0, 0, 0, 1.5272F));
+        blade.addOrReplaceChild("bone",
+                CubeListBuilder.create().texOffs(0, 0).addBox(-0.5F, -2.35F, 0, 12, 4, 0),
+                PartPose.offset(0.1967F, 0, 0));
+        return LayerDefinition.create(mesh, 32, 32);
     }
 }

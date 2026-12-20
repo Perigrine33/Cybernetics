@@ -50,14 +50,12 @@ public class JackedInPlayerBodyRenderer extends LivingEntityRenderer<JackedInPla
 
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
 
-        renderTether(entity, partialTick, poseStack, buffer, packedLight);
+        renderTether(entity, entity.getTetherPos(), entity.getTetherFacing(), partialTick, poseStack, buffer, packedLight);
     }
 
-    private void renderTether(JackedInPlayerBodyEntity entity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        BlockPos tetherPos = entity.getTetherPos();
+    static void renderTether(net.minecraft.world.entity.LivingEntity entity, BlockPos tetherPos, Direction facing,
+                             float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         if (tetherPos == null) return;
-
-        Direction facing = entity.getTetherFacing();
 
         Vec3 entityPos = entity.getPosition(partialTick);
         Vec3 start = entity.getEyePosition(partialTick).add(0.0D, -TETHER_HEAD_OFFSET, 0.0D);

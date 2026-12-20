@@ -28,7 +28,9 @@ public final class CyberspaceProgressHud {
 
     public static void handle(CyberspaceProgressPayload payload) {
         if (!payload.active()) {
-            clear();
+            if (payload.mode() == CyberspaceProgressPayload.ALL_MODES || payload.mode() == mode) {
+                clear();
+            }
             return;
         }
 

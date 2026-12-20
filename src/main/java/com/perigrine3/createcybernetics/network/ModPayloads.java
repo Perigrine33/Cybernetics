@@ -29,6 +29,11 @@ public final class ModPayloads {
     }
 
     public static void register(PayloadRegistrar r) {
+        r.playToClient(ArmClawAttackAnimationPayload.TYPE, ArmClawAttackAnimationPayload.STREAM_CODEC,
+                ArmClawAttackAnimationPayload::handle);
+        r.playToClient(QuickhackOutlinePayload.TYPE, QuickhackOutlinePayload.STREAM_CODEC,
+                QuickhackOutlinePayload::handle);
+
         r.playToServer(
                 SculkLungsEffect.SonicUseHeldPayload.TYPE,
                 SculkLungsEffect.SonicUseHeldPayload.STREAM_CODEC,

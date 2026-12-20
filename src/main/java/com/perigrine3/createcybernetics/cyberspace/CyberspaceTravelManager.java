@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.cyberspace;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.advancement.ModCriteria;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.block.ModBlocks;
@@ -13,14 +14,15 @@ import com.perigrine3.createcybernetics.common.toggle.CyberwareToggleController;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.custom.JackedInPlayerBodyEntity;
+import com.perigrine3.createcybernetics.entity.custom.KrakenEntity;
 import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.item.cyberware.arm.InternalLinkCableItem;
 import com.perigrine3.createcybernetics.network.payload.CyberspaceProgressPayload;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -31,7 +33,6 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
@@ -69,15 +70,11 @@ public final class CyberspaceTravelManager {
     private static final String NBT_SERVER_TOWER_Z = "ServerTowerZ";
 
     private static final String CYBERDECK_CYBERSPACE_INVENTORY = "CreateCyberneticsCyberspaceInventory";
-    private static final String NBT_INVENTORY_ITEMS = "Items";
-    private static final String NBT_INVENTORY_SLOT = "Slot";
-    private static final String NBT_INVENTORY_STACK = "Stack";
-    private static final String NBT_SELECTED_SLOT = "SelectedSlot";
 
     private static final int JACK_IN_TICKS = 200;
     private static final int JACK_OUT_TICKS = 200;
     private static final int UNSAFE_JACK_OUT_TICKS = 200;
-    private static final int PACKET_GAP_TOLERANCE = 2;
+    private static final int HOLD_TIMEOUT_TICKS = 10;
 
     public static final int SYNAPSE_BURNOUT_DURATION = 20 * 60 * 3;
 
@@ -94,16 +91,25 @@ public final class CyberspaceTravelManager {
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        PENDING_EXITS.remove(event.getEntity().getUUID());
+        UUID playerId = event.getEntity().getUUID();
+        JACK_IN_PROGRESS.remove(playerId);
+        JACK_OUT_PROGRESS.remove(playerId);
+        UNSAFE_JACK_OUT_PROGRESS.remove(playerId);
+        PENDING_EXITS.remove(playerId);
     }
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        expireProgress(player);
         if (!player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL) || !hasReturnPoint(player)) {
             PENDING_EXITS.remove(player.getUUID());
+            IceDetectionManager.endSession(player);
             return;
         }
+
+        UUID connected = connectedTower(player);
+        if (connected != null) IceDetectionManager.tick(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
 
         // Refresh a short-lived ticket so the physical body remains loaded.
         // Entity loading after a reconnect is asynchronous, so retry pending exits on later ticks.
@@ -111,7 +117,10 @@ public final class CyberspaceTravelManager {
         if (body == null) return;
 
         PendingExit pending = PENDING_EXITS.remove(player.getUUID());
-        if (pending == null) return;
+        if (pending == null) {
+            if (connected != null) TechnomancerIncursions.tickSession(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
+            return;
+        }
         switch (pending) {
             case SAFE -> safeJackOut(player);
             case UNSAFE -> unsafeJackOut(player);
@@ -130,18 +139,9 @@ public final class CyberspaceTravelManager {
             return;
         }
 
-        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) {
-            interruptJackIn(player);
-            player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.synapse_burnout"), true);
-            return;
-        }
-
         BlockPos towerPos = getLookedAtServerTower(player);
 
-        if (towerPos == null) {
-            interruptJackIn(player);
-            return;
-        }
+        if (towerPos == null) return;
 
         if (!(player.level().getBlockEntity(towerPos) instanceof ServerTowerBlockEntity tower)) {
             interruptJackIn(player);
@@ -166,16 +166,24 @@ public final class CyberspaceTravelManager {
             return;
         }
 
-        if (!hasLinkCableInHand(player)) {
+        if (!InternalLinkCableItem.hasLinkCableAccess(player)) {
             interruptJackIn(player);
             player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.requires_link_cable"), true);
+            return;
+        }
+
+        // A tower interaction only counts as a blocked jack-in after the other requirements pass.
+        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) {
+            interruptJackIn(player);
+            ModCriteria.A_PRISON_OF_FLESH.get().trigger(player);
+            player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.synapse_burnout"), true);
             return;
         }
 
         long gameTime = player.level().getGameTime();
         JackInProgress progress = JACK_IN_PROGRESS.get(player.getUUID());
 
-        if (progress == null || gameTime - progress.lastTick > PACKET_GAP_TOLERANCE || !progress.towerPos.equals(towerPos)) {
+        if (progress == null || gameTime - progress.lastTick > HOLD_TIMEOUT_TICKS || !progress.towerPos.equals(towerPos)) {
             progress = new JackInProgress(towerPos);
             JACK_IN_PROGRESS.put(player.getUUID(), progress);
         }
@@ -192,7 +200,7 @@ public final class CyberspaceTravelManager {
 
         if (progress.ticks >= JACK_IN_TICKS) {
             JACK_IN_PROGRESS.remove(player.getUUID());
-            clearProgressDisplay(player);
+            clearProgressDisplay(player, CyberspaceProgressPayload.JACK_IN);
             enterCyberspace(player, tower);
         }
     }
@@ -234,10 +242,6 @@ public final class CyberspaceTravelManager {
         return data != null && data.hasSpecificItem(ModItems.BRAINUPGRADES_COAXIALPORT.get(), CyberwareSlot.BRAIN);
     }
 
-    private static boolean hasLinkCableInHand(ServerPlayer player) {
-        return player.getMainHandItem().is(ModItems.LINK_CABLE.get()) || player.getOffhandItem().is(ModItems.LINK_CABLE.get());
-    }
-
     private static boolean enterCyberspace(ServerPlayer player, ServerTowerBlockEntity tower) {
         if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) {
             player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.synapse_burnout"), true);
@@ -272,6 +276,7 @@ public final class CyberspaceTravelManager {
             return false;
         }
 
+        CyberspaceInventory.closeMenus(player);
         recordReturnPoint(player);
 
         JackedInPlayerBodyEntity body = getStandInBody(player);
@@ -303,17 +308,43 @@ public final class CyberspaceTravelManager {
         returnTag.putInt(NBT_SERVER_TOWER_Z, towerPos.getZ());
         player.getPersistentData().put(NBT_RETURN, returnTag);
 
-        clearPlayerInventory(player);
-        loadSavedCyberspaceInventory(player);
-
         BlockPos spawn = dungeon.entryPos();
 
         player.teleportTo(cyberspace, spawn.getX() + 0.5D, spawn.getY(), spawn.getZ() + 0.5D, player.getYRot(), player.getXRot());
+        if (player.level() != cyberspace) {
+            restoreBodyEffects(player, body);
+            body.discard();
+            player.getPersistentData().remove(NBT_RETURN);
+            return false;
+        }
+        loadSavedCyberspaceInventory(player);
+        installDataMinerIfMissing(player);
+        IceDetectionManager.tick(player, towerId, returnTag);
         player.fallDistance = 0.0F;
 
+        ModCriteria.THE_BODY_WAS_MEAT.get().trigger(player);
         player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.jack_in_complete"), true);
 
         return true;
+    }
+
+    private static void installDataMinerIfMissing(ServerPlayer player) {
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        int firstEmpty = -1;
+        for (int slot = PlayerCyberwareData.CYBERDECK_MACROPROGRAM_SLOT_START;
+             slot < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; slot++) {
+            ItemStack installed = data.getCyberdeckStack(slot);
+            if (installed.is(ModItems.MACROPROGRAM_DATA_MINER.get())) {
+                return;
+            }
+            if (installed.isEmpty() && firstEmpty < 0) {
+                firstEmpty = slot;
+            }
+        }
+        if (firstEmpty >= 0) {
+            data.setCyberdeckStack(firstEmpty, new ItemStack(ModItems.MACROPROGRAM_DATA_MINER.get()));
+            player.syncData(ModAttachments.CYBERWARE);
+        }
     }
 
     public static void recordReturnPoint(ServerPlayer player) {
@@ -334,6 +365,11 @@ public final class CyberspaceTravelManager {
         createStandInBody(player);
     }
 
+    static UUID connectedTower(ServerPlayer player) {
+        CompoundTag session = player.getPersistentData().getCompound(NBT_RETURN);
+        return session.hasUUID(NBT_SERVER_TOWER_ID) ? session.getUUID(NBT_SERVER_TOWER_ID) : null;
+    }
+
     public static boolean hasReturnPoint(ServerPlayer player) {
         return player.getPersistentData().contains(NBT_RETURN);
     }
@@ -342,23 +378,50 @@ public final class CyberspaceTravelManager {
         PacketDistributor.sendToPlayer(player, new CyberspaceProgressPayload(mode, Math.max(0, Math.min(100, percent)), true));
     }
 
-    private static void clearProgressDisplay(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new CyberspaceProgressPayload(0, 0, false));
+    private static void clearProgressDisplay(ServerPlayer player, int mode) {
+        PacketDistributor.sendToPlayer(player, new CyberspaceProgressPayload(mode, 0, false));
+    }
+
+    private static void expireProgress(ServerPlayer player) {
+        UUID playerId = player.getUUID();
+        long gameTime = player.level().getGameTime();
+        JackInProgress jackIn = JACK_IN_PROGRESS.get(playerId);
+        if (jackIn != null && gameTime - jackIn.lastTick > HOLD_TIMEOUT_TICKS) {
+            interruptJackIn(player);
+        }
+        JackOutProgress jackOut = JACK_OUT_PROGRESS.get(playerId);
+        if (jackOut != null && gameTime - jackOut.lastTick > HOLD_TIMEOUT_TICKS) {
+            interruptJackOut(player);
+        }
+        JackOutProgress unsafeJackOut = UNSAFE_JACK_OUT_PROGRESS.get(playerId);
+        if (unsafeJackOut != null && gameTime - unsafeJackOut.lastTick > HOLD_TIMEOUT_TICKS) {
+            interruptUnsafeJackOut(player);
+        }
     }
 
     private static void interruptJackIn(ServerPlayer player) {
-        JACK_IN_PROGRESS.remove(player.getUUID());
-        clearProgressDisplay(player);
+        if (JACK_IN_PROGRESS.remove(player.getUUID()) != null) {
+            clearProgressDisplay(player, CyberspaceProgressPayload.JACK_IN);
+        }
+    }
+
+    public static void cancelJackOut(ServerPlayer player) {
+        interruptJackOut(player);
+        interruptUnsafeJackOut(player);
+        PENDING_EXITS.remove(player.getUUID(), PendingExit.SAFE);
+        PENDING_EXITS.remove(player.getUUID(), PendingExit.UNSAFE);
     }
 
     private static void interruptJackOut(ServerPlayer player) {
-        JACK_OUT_PROGRESS.remove(player.getUUID());
-        clearProgressDisplay(player);
+        if (JACK_OUT_PROGRESS.remove(player.getUUID()) != null) {
+            clearProgressDisplay(player, CyberspaceProgressPayload.SAFE_JACK_OUT);
+        }
     }
 
     private static void interruptUnsafeJackOut(ServerPlayer player) {
-        UNSAFE_JACK_OUT_PROGRESS.remove(player.getUUID());
-        clearProgressDisplay(player);
+        if (UNSAFE_JACK_OUT_PROGRESS.remove(player.getUUID()) != null) {
+            clearProgressDisplay(player, CyberspaceProgressPayload.UNSAFE_JACK_OUT);
+        }
     }
 
     public static void handleJackOutHold(ServerPlayer player, boolean held) {
@@ -372,20 +435,17 @@ public final class CyberspaceTravelManager {
             return;
         }
 
-        if (!held) {
+        if (!held || KrakenEntity.isGrappling(player)) {
             interruptJackOut(player);
             return;
         }
 
-        if (!isLookingAtAccessNode(player)) {
-            interruptJackOut(player);
-            return;
-        }
+        if (!isLookingAtAccessNode(player)) return;
 
         long gameTime = player.level().getGameTime();
         JackOutProgress progress = JACK_OUT_PROGRESS.get(player.getUUID());
 
-        if (progress == null || gameTime - progress.lastTick > PACKET_GAP_TOLERANCE) {
+        if (progress == null || gameTime - progress.lastTick > HOLD_TIMEOUT_TICKS) {
             progress = new JackOutProgress();
             JACK_OUT_PROGRESS.put(player.getUUID(), progress);
         }
@@ -402,12 +462,13 @@ public final class CyberspaceTravelManager {
 
         if (progress.ticks >= JACK_OUT_TICKS) {
             JACK_OUT_PROGRESS.remove(player.getUUID());
-            clearProgressDisplay(player);
+            clearProgressDisplay(player, CyberspaceProgressPayload.SAFE_JACK_OUT);
             safeJackOut(player);
         }
     }
 
     public static boolean safeJackOut(ServerPlayer player) {
+        if (KrakenEntity.isGrappling(player)) return false;
         CompoundTag persistentData = player.getPersistentData();
 
         if (!persistentData.contains(NBT_RETURN)) {
@@ -451,16 +512,13 @@ public final class CyberspaceTravelManager {
             bodyHealth = body.getHealth();
         }
 
-        saveCurrentCyberspaceInventory(player);
-        clearPlayerInventory(player);
-
-        if (body != null) {
-            body.restoreMeatspaceInventory(player);
-        }
-
-        clearProgress(player);
-
+        CyberspaceInventory.closeMenus(player);
         player.teleportTo(returnLevel, x, y, z, yaw, pitch);
+        if (player.level() != returnLevel) return false;
+
+        saveCurrentCyberspaceInventory(player);
+        body.restoreMeatspaceInventory(player);
+        clearProgress(player);
         player.fallDistance = 0.0F;
         restoreBodyEffects(player, body);
         player.setHealth(Math.min(player.getMaxHealth(), bodyHealth));
@@ -488,7 +546,7 @@ public final class CyberspaceTravelManager {
             return;
         }
 
-        if (!held) {
+        if (!held || KrakenEntity.isGrappling(player)) {
             interruptUnsafeJackOut(player);
             return;
         }
@@ -496,7 +554,7 @@ public final class CyberspaceTravelManager {
         long gameTime = player.level().getGameTime();
         JackOutProgress progress = UNSAFE_JACK_OUT_PROGRESS.get(player.getUUID());
 
-        if (progress == null || gameTime - progress.lastTick > PACKET_GAP_TOLERANCE) {
+        if (progress == null || gameTime - progress.lastTick > HOLD_TIMEOUT_TICKS) {
             progress = new JackOutProgress();
             UNSAFE_JACK_OUT_PROGRESS.put(player.getUUID(), progress);
         }
@@ -513,12 +571,13 @@ public final class CyberspaceTravelManager {
 
         if (progress.ticks >= UNSAFE_JACK_OUT_TICKS) {
             UNSAFE_JACK_OUT_PROGRESS.remove(player.getUUID());
-            clearProgressDisplay(player);
+            clearProgressDisplay(player, CyberspaceProgressPayload.UNSAFE_JACK_OUT);
             unsafeJackOut(player);
         }
     }
 
     public static boolean unsafeJackOut(ServerPlayer player) {
+        if (KrakenEntity.isGrappling(player)) return false;
         CompoundTag persistentData = player.getPersistentData();
 
         if (!persistentData.contains(NBT_RETURN)) {
@@ -562,15 +621,12 @@ public final class CyberspaceTravelManager {
             bodyHealth = body.getHealth();
         }
 
-        clearPlayerInventory(player);
-
-        if (body != null) {
-            body.restoreMeatspaceInventory(player);
-        }
-
-        clearProgress(player);
-
+        CyberspaceInventory.closeMenus(player);
         player.teleportTo(returnLevel, x, y, z, yaw, pitch);
+        if (player.level() != returnLevel) return false;
+
+        body.restoreMeatspaceInventory(player);
+        clearProgress(player);
         player.fallDistance = 0.0F;
         restoreBodyEffects(player, body);
         player.setHealth(Math.min(player.getMaxHealth(), bodyHealth));
@@ -642,15 +698,16 @@ public final class CyberspaceTravelManager {
             bodyHealth = body.getHealth();
         }
 
-        clearPlayerInventory(player);
-
-        if (body != null) {
-            body.restoreMeatspaceInventory(player);
+        CyberspaceInventory.closeMenus(player);
+        player.teleportTo(returnLevel, x, y, z, yaw, pitch);
+        if (player.level() != returnLevel) {
+            PENDING_EXITS.put(player.getUUID(), PendingExit.DEATH);
+            player.setHealth(1.0F);
+            return true;
         }
 
+        body.restoreMeatspaceInventory(player);
         clearProgress(player);
-
-        player.teleportTo(returnLevel, x, y, z, yaw, pitch);
         player.fallDistance = 0.0F;
         restoreBodyEffects(player, body);
         player.setHealth(Math.max(1.0F, Math.min(player.getMaxHealth(), bodyHealth)));
@@ -700,7 +757,8 @@ public final class CyberspaceTravelManager {
         float yaw = body != null ? body.getYRot() : returnTag.getFloat(NBT_YAW);
         float pitch = body != null ? body.getXRot() : returnTag.getFloat(NBT_PITCH);
 
-        clearPlayerInventory(player);
+        CyberspaceInventory.closeMenus(player);
+        CyberspaceInventory.clear(player);
         clearProgress(player);
 
         if (body != null) {
@@ -822,7 +880,7 @@ public final class CyberspaceTravelManager {
         ItemStack cyberdeck = findInstalledCyberdeck(player);
 
         if (cyberdeck.isEmpty()) {
-            clearPlayerInventory(player);
+            CyberspaceInventory.clear(player);
             return;
         }
 
@@ -830,11 +888,11 @@ public final class CyberspaceTravelManager {
         CompoundTag all = customData.copyTag();
 
         if (!all.contains(CYBERDECK_CYBERSPACE_INVENTORY, Tag.TAG_COMPOUND)) {
-            clearPlayerInventory(player);
+            CyberspaceInventory.clear(player);
             return;
         }
 
-        deserializeInventory(player, all.getCompound(CYBERDECK_CYBERSPACE_INVENTORY));
+        CyberspaceInventory.restore(player, all.getCompound(CYBERDECK_CYBERSPACE_INVENTORY));
     }
 
     private static void saveCurrentCyberspaceInventory(ServerPlayer player) {
@@ -844,7 +902,7 @@ public final class CyberspaceTravelManager {
             return;
         }
 
-        CompoundTag inventoryTag = serializeInventory(player);
+        CompoundTag inventoryTag = CyberspaceInventory.save(player);
 
         CustomData customData = cyberdeck.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag all = customData.copyTag();
@@ -894,69 +952,11 @@ public final class CyberspaceTravelManager {
         return ItemStack.EMPTY;
     }
 
-    private static CompoundTag serializeInventory(ServerPlayer player) {
-        CompoundTag root = new CompoundTag();
-        ListTag items = new ListTag();
-        Inventory inventory = player.getInventory();
-
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (stack.isEmpty()) continue;
-
-            CompoundTag entry = new CompoundTag();
-            entry.putInt(NBT_INVENTORY_SLOT, slot);
-            entry.put(NBT_INVENTORY_STACK, stack.save(player.registryAccess()));
-            items.add(entry);
-        }
-
-        root.put(NBT_INVENTORY_ITEMS, items);
-        root.putInt(NBT_SELECTED_SLOT, inventory.selected);
-
-        return root;
-    }
-
-    private static void deserializeInventory(ServerPlayer player, CompoundTag root) {
-        Inventory inventory = player.getInventory();
-        inventory.clearContent();
-
-        if (root.contains(NBT_INVENTORY_ITEMS, Tag.TAG_LIST)) {
-            ListTag items = root.getList(NBT_INVENTORY_ITEMS, Tag.TAG_COMPOUND);
-
-            for (int i = 0; i < items.size(); i++) {
-                CompoundTag entry = items.getCompound(i);
-                int slot = entry.getInt(NBT_INVENTORY_SLOT);
-
-                if (slot < 0 || slot >= inventory.getContainerSize()) continue;
-                if (!entry.contains(NBT_INVENTORY_STACK, Tag.TAG_COMPOUND)) continue;
-
-                ItemStack stack = ItemStack.parseOptional(player.registryAccess(), entry.getCompound(NBT_INVENTORY_STACK));
-                inventory.setItem(slot, stack);
-            }
-        }
-
-        if (root.contains(NBT_SELECTED_SLOT, Tag.TAG_INT)) {
-            inventory.selected = Math.max(0, Math.min(8, root.getInt(NBT_SELECTED_SLOT)));
-        }
-
-        syncInventory(player);
-    }
-
-    private static void clearPlayerInventory(ServerPlayer player) {
-        player.getInventory().clearContent();
-        syncInventory(player);
-    }
-
-    private static void syncInventory(ServerPlayer player) {
-        player.getInventory().setChanged();
-        player.inventoryMenu.broadcastChanges();
-        player.containerMenu.broadcastChanges();
-    }
-
     private static void clearProgress(ServerPlayer player) {
         JACK_IN_PROGRESS.remove(player.getUUID());
         JACK_OUT_PROGRESS.remove(player.getUUID());
         UNSAFE_JACK_OUT_PROGRESS.remove(player.getUUID());
-        clearProgressDisplay(player);
+        clearProgressDisplay(player, CyberspaceProgressPayload.ALL_MODES);
         IceDetectionManager.endSession(player);
     }
 

@@ -9,7 +9,7 @@ import com.perigrine3.createcybernetics.common.damage.ModDamageSources;
 import com.perigrine3.createcybernetics.common.energy.ConditionalBlockPower;
 import com.perigrine3.createcybernetics.sound.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
+import com.perigrine3.createcybernetics.compat.hemodynamics.HemodynamicsCompat;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.ResourceKey;
@@ -22,7 +22,6 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -39,8 +38,6 @@ public final class SurgeryChamberSurgeryHandler {
     private static final float CANCEL_DAMAGE = 0.0F;
     private static final double SOUND_STOP_RANGE = 32.0D;
     private static final double SOUND_STOP_RANGE_SQR = SOUND_STOP_RANGE * SOUND_STOP_RANGE;
-
-    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.75f, 0.05f, 0.05f), 1.25f);
 
     private static final class ActiveSurgery {
         final UUID playerId;
@@ -321,7 +318,7 @@ public final class SurgeryChamberSurgeryHandler {
     private static void tickBloodParticles(ServerLevel level, ServerPlayer player, ActiveSurgery active) {
         active.particleTick++;
         if ((active.particleTick % 20) == 0) {
-            level.sendParticles(BLOOD, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.2D, 0.35D, 0.2D, 1.0D);
+            HemodynamicsCompat.surgeryPulse(level, player, active.particleTick / 20 - 1, DURATION_TICKS / 20);
         }
     }
 

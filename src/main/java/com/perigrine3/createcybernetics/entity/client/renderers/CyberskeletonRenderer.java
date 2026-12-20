@@ -3,6 +3,7 @@ package com.perigrine3.createcybernetics.entity.client.renderers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.client.model.CyberentityAttachmentLayer;
+import com.perigrine3.createcybernetics.client.skin.CyberskeletonBoneOverlayLayer;
 import com.perigrine3.createcybernetics.entity.client.highlights.CyberskeletonHighlightLayer;
 import com.perigrine3.createcybernetics.entity.client.models.CyberskeletonModel;
 import com.perigrine3.createcybernetics.entity.custom.CyberskeletonEntity;
@@ -19,6 +20,7 @@ public class CyberskeletonRenderer extends MobRenderer<CyberskeletonEntity, Cybe
         super(context, new CyberskeletonModel<>(context.bakeLayer(CyberskeletonModel.LAYER_LOCATION)), 0.5f);
         this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
         this.addLayer(new CyberskeletonHighlightLayer(this));
+        this.addLayer(new CyberskeletonBoneOverlayLayer(this));
         this.addLayer(new CyberentityAttachmentLayer<>(this, context));
     }
 

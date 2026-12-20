@@ -173,7 +173,7 @@ public record GraftingTableRecipe(
         if (!(stack.getItem() instanceof ICyberwareItem cyberwareItem)) return null;
 
         for (CyberwareSlot slot : CyberwareSlot.values()) {
-            if (!cyberwareItem.supportsSlot(slot)) continue;
+            if (!cyberwareItem.supportsSlot(stack, slot)) continue;
             if (!CyberwareDurabilityData.supportsDurability(stack, slot)) continue;
 
             return slot;

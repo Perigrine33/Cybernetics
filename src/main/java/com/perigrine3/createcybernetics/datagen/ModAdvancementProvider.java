@@ -8,21 +8,50 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.CachedOutput;
+import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
+import net.neoforged.neoforge.common.conditions.WithConditions;
 import net.neoforged.neoforge.common.data.AdvancementProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public final class ModAdvancementProvider extends AdvancementProvider {
+    private final PackOutput.PathProvider advancementPath;
+    private final CompletableFuture<HolderLookup.Provider> registries;
 
     public ModAdvancementProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, ExistingFileHelper existingFileHelper) {
         super(output, lookupProvider, existingFileHelper, List.of(new AdvancementsProvider()));
+        advancementPath = output.createRegistryElementsPathProvider(Registries.ADVANCEMENT);
+        registries = lookupProvider;
+    }
+
+    @Override
+    public CompletableFuture<?> run(CachedOutput output) {
+        // The standard advancement saver doesn't encode NeoForge load conditions.
+        var marrow = registries.thenCompose(lookup -> {
+            var id = ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/bones_and_all");
+            var advancement = Advancement.Builder.advancement().display(ModItems.BONE_MARROW.get(),
+                            Component.translatable("advancement.bones_and_all"),
+                            Component.translatable("advancement.bones_and_all.desc"),
+                            AdvancementsProvider.RAW_TITANIUM_BG, AdvancementType.TASK, true, false, false)
+                    .addCriterion("bones_and_all", BonesAndAllTrigger.Instance.any())
+                    .build(id);
+            var conditional = new WithConditions<>(advancement.value(), new ModLoadedCondition("farmersdelight"));
+            return DataProvider.saveStable(output, lookup, Advancement.CONDITIONAL_CODEC,
+                    Optional.of(conditional), advancementPath.json(id));
+        });
+        return CompletableFuture.allOf(super.run(output), marrow);
     }
 
     private static final class AdvancementsProvider implements AdvancementProvider.AdvancementGenerator {
@@ -65,6 +94,34 @@ public final class ModAdvancementProvider extends AdvancementProvider {
                             MACHINE_BG, AdvancementType.TASK, true, true, false)
                     .addCriterion("first_ripperdoc_visit", FirstRipperdocVisitTrigger.Instance.any())
                     .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/first_ripperdoc_visit"), existingFileHelper);
+
+            AdvancementHolder onoSendaiCyberspace7 = Advancement.Builder.advancement().parent(firstRipperdocVisit).display(ModItems.BRAINUPGRADES_CYBERDECK.get(),
+                            Component.translatable("advancement.ono_sendai_cyberspace_7"),
+                            Component.translatable("advancement.ono_sendai_cyberspace_7.desc"),
+                            MACHINE_BG, AdvancementType.TASK, true, true, false)
+                    .addCriterion("ono_sendai_cyberspace_7", OnoSendaiCyberspace7Trigger.Instance.any())
+                    .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/ono_sendai_cyberspace_7"), existingFileHelper);
+
+            AdvancementHolder theBodyWasMeat = Advancement.Builder.advancement().parent(onoSendaiCyberspace7).display(ModItems.LINK_CABLE.get(),
+                            Component.translatable("advancement.the_body_was_meat"),
+                            Component.translatable("advancement.the_body_was_meat.desc"),
+                            MACHINE_BG, AdvancementType.TASK, true, true, false)
+                    .addCriterion("the_body_was_meat", TheBodyWasMeatTrigger.Instance.any())
+                    .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/the_body_was_meat"), existingFileHelper);
+
+            AdvancementHolder allTheMeatAndAllItWants = Advancement.Builder.advancement().parent(onoSendaiCyberspace7).display(Items.COOKED_BEEF,
+                            Component.translatable("advancement.all_the_meat_and_all_it_wants"),
+                            Component.translatable("advancement.all_the_meat_and_all_it_wants.desc"),
+                            MACHINE_BG, AdvancementType.TASK, true, true, false)
+                    .addCriterion("all_the_meat_and_all_it_wants", AllTheMeatAndAllItWantsTrigger.Instance.any())
+                    .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/all_the_meat_and_all_it_wants"), existingFileHelper);
+
+            AdvancementHolder aPrisonOfFlesh = Advancement.Builder.advancement().parent(onoSendaiCyberspace7).display(Items.IRON_BARS,
+                            Component.translatable("advancement.a_prison_of_flesh"),
+                            Component.translatable("advancement.a_prison_of_flesh.desc"),
+                            MACHINE_BG, AdvancementType.TASK, true, true, false)
+                    .addCriterion("a_prison_of_flesh", APrisonOfFleshTrigger.Instance.any())
+                    .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/a_prison_of_flesh"), existingFileHelper);
 
             AdvancementHolder goingPsycho = Advancement.Builder.advancement().parent(firstRipperdocVisit).display(ModItems.ARMUPGRADES_CRAFTHANDS.get(),
                             Component.translatable("advancement.cyberpsychosis"),
@@ -254,18 +311,6 @@ public final class ModAdvancementProvider extends AdvancementProvider {
                             TITANIUM_BG, AdvancementType.TASK, true, true, false)
                         .addCriterion("destroyer_of_worlds", RightBehindYouTrigger.Instance.any())
                     .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/right_behind_you"), existingFileHelper);
-
-
-
-
-            AdvancementHolder boneMarrow = Advancement.Builder.advancement().display(ModItems.BONE_MARROW.get(),
-                            Component.translatable("advancement.bones_and_all"),
-                            Component.translatable("advancement.bones_and_all.desc"),
-                            RAW_TITANIUM_BG, AdvancementType.TASK, true, false, false)
-                        .addCriterion("bones_and_all", BonesAndAllTrigger.Instance.any())
-                    .save(saver, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cyberware/bones_and_all"), existingFileHelper);
-
-
         }
     }
 }

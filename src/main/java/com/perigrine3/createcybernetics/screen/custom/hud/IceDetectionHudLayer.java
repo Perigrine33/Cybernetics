@@ -2,6 +2,10 @@ package com.perigrine3.createcybernetics.screen.custom.hud;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.client.IceDetectionClientState;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,7 +27,22 @@ public final class IceDetectionHudLayer {
     private static final int BAR_INNER_WIDTH = BAR_WIDTH - 2;
     private static final int BAR_INNER_HEIGHT = BAR_HEIGHT - 2;
 
-    private static final int BAR_OFFSET_Y = 55;
+    private static final int TOP = 15;
+    private static int nextY = TOP;
+
+    @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT)
+    public static final class OverlayEvents {
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
+            nextY = Math.max(nextY, event.getY() + event.getIncrement() + 3);
+        }
+
+        @SubscribeEvent
+        public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+            IceDetectionClientState.clear();
+            nextY = TOP;
+        }
+    }
 
     private static final int BACKGROUND_COLOR = 0xCC000000;
     private static final int BORDER_COLOR = 0xFFFFFFFF;
@@ -39,23 +58,22 @@ public final class IceDetectionHudLayer {
 
     @SubscribeEvent
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.HOTBAR, LAYER, IceDetectionHudLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, LAYER, IceDetectionHudLayer::render);
     }
 
     private static void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.player == null) return;
+        int barY = nextY;
+        nextY = TOP;
+        if (minecraft.player == null || !minecraft.player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
         if (minecraft.options.hideGui) return;
         if (!IceDetectionClientState.isActive()) return;
 
         int detection = IceDetectionClientState.getDetection();
 
         int screenWidth = minecraft.getWindow().getGuiScaledWidth();
-        int screenHeight = minecraft.getWindow().getGuiScaledHeight();
-
         int barX = (screenWidth - BAR_WIDTH) / 2;
-        int barY = screenHeight - BAR_OFFSET_Y;
 
         int fillWidth = Math.round(BAR_INNER_WIDTH * detection / 100.0F);
         int fillColor = getDetectionColor(detection);

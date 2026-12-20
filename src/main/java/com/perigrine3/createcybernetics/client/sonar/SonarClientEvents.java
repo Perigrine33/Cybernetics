@@ -10,11 +10,8 @@ import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.client.renderer.PostChain;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
@@ -26,7 +23,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
@@ -191,11 +187,6 @@ public final class SonarClientEvents {
             return;
         }
 
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            renderDetectedEntityOutlines(mc, event);
-            return;
-        }
-
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             if (sonarActive) {
                 SculkOutlineRenderer.render(event);
@@ -227,10 +218,7 @@ public final class SonarClientEvents {
         processSonarPass(mc);
     }
 
-    @SubscribeEvent
-    public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
-        Minecraft mc = Minecraft.getInstance();
-
+    public static void renderFirstPersonSonar(Minecraft mc) {
         if (!canRenderSonar(mc)) {
             return;
         }
@@ -248,71 +236,13 @@ public final class SonarClientEvents {
         processSonarPass(mc);
     }
 
-    private static void renderDetectedEntityOutlines(Minecraft mc, RenderLevelStageEvent event) {
-        if (mc.player == null || mc.level == null) {
-            return;
-        }
-
-        List<SonarEntityTracker.TrackedSnapshot> tracked = SonarEntityTracker.snapshot();
-
-        if (tracked.isEmpty()) {
-            return;
-        }
-
-        Camera camera = event.getCamera();
-        Vec3 cameraPos = camera.getPosition();
-
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-
-        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-        OutlineBufferSource outlineBuffer = mc.renderBuffers().outlineBufferSource();
-
-        dispatcher.setRenderShadow(false);
-
-        try {
-            for (SonarEntityTracker.TrackedSnapshot snapshot : tracked) {
-                LivingEntity entity = snapshot.entity();
-
-                if (entity == mc.player || entity.isRemoved() || !entity.isAlive()) {
-                    continue;
-                }
-
-                float strength = Mth.clamp(snapshot.strength(), 0.0F, 1.0F);
-                float fade = strength * strength * (3.0F - 2.0F * strength);
-
-                int alpha = Mth.clamp((int) (fade * 255.0F), 0, 255);
-
-                if (alpha <= 0) {
-                    continue;
-                }
-
-                outlineBuffer.setColor(OUTLINE_RED, OUTLINE_GREEN, OUTLINE_BLUE, alpha);
-
-                double renderX = Mth.lerp(partialTick, entity.xOld, entity.getX()) - cameraPos.x;
-                double renderY = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cameraPos.y;
-                double renderZ = Mth.lerp(partialTick, entity.zOld, entity.getZ()) - cameraPos.z;
-
-                event.getPoseStack().pushPose();
-
-                dispatcher.render(
-                        entity,
-                        renderX,
-                        renderY,
-                        renderZ,
-                        Mth.lerp(partialTick, entity.yRotO, entity.getYRot()),
-                        partialTick,
-                        event.getPoseStack(),
-                        outlineBuffer,
-                        0x00F000F0
-                );
-
-                event.getPoseStack().popPose();
-            }
-
-            outlineBuffer.endOutlineBatch();
-        } finally {
-            dispatcher.setRenderShadow(true);
-        }
+    public static int outlineColor(LivingEntity entity) {
+        float strength = SonarEntityTracker.strength(entity);
+        int alpha = (int) (strength * strength * (3.0F - 2.0F * strength) * 255.0F);
+        if (alpha == 0) return 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (!canRenderSonar(mc) && !isSculkConversionActive(mc)) return 0;
+        return alpha << 24 | OUTLINE_RED << 16 | OUTLINE_GREEN << 8 | OUTLINE_BLUE;
     }
 
     private static void detectEntitiesTouchedByWaves(Minecraft mc) {

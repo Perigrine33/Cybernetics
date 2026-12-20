@@ -2,6 +2,8 @@ package com.perigrine3.createcybernetics.common.capabilities;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.custom.CyberpillagerEntity;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,11 +22,15 @@ public final class CyberentitySpawnEvents {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getEntity() instanceof Mob mob)) return;
         if (!shouldRollCyberware(mob)) return;
+        if (mob instanceof TechnomancerEntity tech && tech.isProjection()) return;
         if (mob.getPersistentData().getBoolean(NBT_CYBERWARE_ROLLED)) return;
 
         EntityCyberwareData data = mob.getData(ModMobAttachments.CYBERENTITY_CYBERWARE);
 
         CyberentityRolls.generateRandomCyberware(mob, data, mob.getRandom());
+        if (mob instanceof CyberpillagerEntity pillager) {
+            pillager.applySpawnLoadout(data);
+        }
 
         mob.setHealth(mob.getMaxHealth());
 
@@ -40,6 +46,8 @@ public final class CyberentitySpawnEvents {
 
         return type == ModEntities.CYBERZOMBIE.get()
                 || type == ModEntities.CYBERSKELETON.get()
+                || type == ModEntities.CYBERPILLAGER.get()
+                || type == ModEntities.TECHNOMANCER.get()
                 || type == ModEntities.SMASHER.get()
                 || type == ModEntities.HOGBOY.get()
                 || type == ModEntities.PUNKLIN.get()

@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.Set;
 
 public class CoaxialPortItem extends Item implements ICyberwareItem {
-    public static final int JACKED_IN_ENERGY_COST = 10;
-
     private final int humanityCost;
 
     public CoaxialPortItem(Properties props, int humanityCost) {
@@ -34,7 +32,6 @@ public class CoaxialPortItem extends Item implements ICyberwareItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (Screen.hasShiftDown()) {
             tooltip.add(Component.translatable("tooltip.createcybernetics.humanity", humanityCost).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("tooltip.createcybernetics.brainupgrades_coaxialport.energy").withStyle(ChatFormatting.RED));
         }
     }
 
@@ -83,18 +80,6 @@ public class CoaxialPortItem extends Item implements ICyberwareItem {
         if (!player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
         if (!CyberspaceTravelManager.hasReturnPoint(player)) return;
         if (!player.hasData(ModAttachments.CYBERWARE)) {
-            CyberspaceTravelManager.unsafeJackOut(player);
-            return;
-        }
-
-        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        if (data == null) {
-            CyberspaceTravelManager.unsafeJackOut(player);
-            return;
-        }
-
-        if (!data.tryConsumeEnergy(player, JACKED_IN_ENERGY_COST)) {
-            player.displayClientMessage(Component.translatable("message.createcybernetics.cyberspace.connection_power_lost").withStyle(ChatFormatting.RED), true);
             CyberspaceTravelManager.unsafeJackOut(player);
             return;
         }

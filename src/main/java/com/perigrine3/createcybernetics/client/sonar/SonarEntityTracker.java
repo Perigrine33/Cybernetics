@@ -3,10 +3,8 @@ package com.perigrine3.createcybernetics.client.sonar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 
 public final class SonarEntityTracker {
@@ -62,43 +60,16 @@ public final class SonarEntityTracker {
         }
     }
 
-    public static List<TrackedSnapshot> snapshot() {
-        Minecraft mc = Minecraft.getInstance();
+    static float strength(LivingEntity entity) {
+        TrackedEntity tracked = TRACKED.get(entity.getId());
+        if (tracked == null || tracked.entity != entity) return 0.0F;
 
-        if (mc.level == null) {
-            return List.of();
-        }
-
-        long now = mc.level.getGameTime();
-
-        ArrayList<TrackedSnapshot> entities = new ArrayList<>(TRACKED.size());
-
-        for (TrackedEntity tracked : TRACKED.values()) {
-            LivingEntity entity = tracked.entity;
-
-            if (entity == null || entity.isRemoved() || !entity.isAlive()) {
-                continue;
-            }
-
-            long remainingTicks = tracked.expiresAt - now;
-
-            if (remainingTicks <= 0L) {
-                continue;
-            }
-
-            float strength = Math.min(1.0F, remainingTicks / (float) REVEAL_TICKS);
-
-            entities.add(new TrackedSnapshot(entity, strength));
-        }
-
-        return entities;
+        long remaining = tracked.expiresAt - entity.level().getGameTime();
+        return Math.clamp(remaining / (float) REVEAL_TICKS, 0.0F, 1.0F);
     }
 
     public static void clear() {
         TRACKED.clear();
-    }
-
-    public record TrackedSnapshot(LivingEntity entity, float strength) {
     }
 
     private static final class TrackedEntity {

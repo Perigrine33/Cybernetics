@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/template_spawn_egg",
+  "textures": {
+    "layer2": "createcybernetics:item/cyberspawnegg_mask"
+  }
+}

@@ -1,12 +1,16 @@
 package com.perigrine3.createcybernetics.common.capabilities;
 
+import com.perigrine3.createcybernetics.common.energy.EnergyFailover;
+import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.api.*;
 import com.perigrine3.createcybernetics.client.TrimColorPresets;
 import com.perigrine3.createcybernetics.common.attributes.ModAttributes;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
+import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager.BatteryChargeSource;
 import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.arm.ArmCannonItem;
 import com.perigrine3.createcybernetics.item.cyberware.bone.SpinalInjectorItem;
 import com.perigrine3.createcybernetics.item.cyberware.brain.ChipwareSlotsItem;
@@ -136,11 +140,18 @@ public class PlayerCyberwareData implements ICyberwareData {
     private int integrityBedTicks = 0;
 
     private int energyStored = 0;
+    private int surgeReserve;
+    private int surgeTicksRemaining;
+    private int surgeFraction;
     private int cyberdeckRam = -1;
+    private CompoundTag iceHiddenTargets = new CompoundTag();
     private int cyberdeckRamRegenTicks = 0;
+    private int ramDrainTicks;
     private int cyberdeckMaxRam = -1;
 
     private int loadoutVersion = 1;
+    private boolean useClientVisualDefaults;
+    private PlayerCyberwareData clientVisualDefaults;
     private int chipwareVersion = 1;
     private transient com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile cachedProfile;
     private transient com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile lastDispatchedProfile;
@@ -195,6 +206,27 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     public PlayerCyberwareData() {
+        this(false);
+    }
+
+    public static PlayerCyberwareData forMobSkin(EntityCyberwareData source) {
+        PlayerCyberwareData data = new PlayerCyberwareData();
+        for (var entry : source.getAll().entrySet()) {
+            CyberwareSlot slot = entry.getKey();
+            InstalledCyberware[] installed = entry.getValue();
+            System.arraycopy(installed, 0, data.slots.get(slot), 0, installed.length);
+            for (int i = 0; i < installed.length; i++) {
+                data.enabled.get(slot)[i] = source.isEnabled(slot, i);
+            }
+        }
+        for (int i = 0; i < data.chipwareInv.length; i++) {
+            data.chipwareInv[i] = source.getChipwareStack(i);
+        }
+        return data;
+    }
+
+    PlayerCyberwareData(boolean useClientVisualDefaults) {
+        this.useClientVisualDefaults = useClientVisualDefaults;
         for (CyberwareSlot slot : CyberwareSlot.values()) {
             slots.put(slot, new InstalledCyberware[slot.size]);
 
@@ -515,7 +547,7 @@ public class PlayerCyberwareData implements ICyberwareData {
                 if (stack == null || stack.isEmpty()) continue;
 
                 if (stack.getItem() instanceof ICyberwareItem item) {
-                    base -= item.getHumanityCost();
+                    base -= item.getHumanityCost(stack);
                 }
             }
         }
@@ -856,7 +888,7 @@ public class PlayerCyberwareData implements ICyberwareData {
 
         for (InstalledCyberware cw : arr) {
             if (cw != null && !cw.getItem().isEmpty() && cw.getItem().getItem() instanceof ICyberwareItem item) {
-                if (item.replacesOrgan() && item.getReplacedOrgans().contains(slot)) {
+                if (item.replacesOrgan(cw.getItem(), slot) && item.getReplacedOrgans(cw.getItem(), slot).contains(slot)) {
                     return true;
                 }
             }
@@ -887,10 +919,15 @@ public class PlayerCyberwareData implements ICyberwareData {
                 ItemStack stack = cw.getItem();
                 if (stack.isEmpty()) continue;
 
-                if (stack.is(tag)) return true;
+                if (matchesInstalledTag(stack, slot, tag)) return true;
             }
         }
         return false;
+    }
+
+    private static boolean matchesInstalledTag(ItemStack stack, CyberwareSlot slot, TagKey<Item> tag) {
+        return stack.is(tag) || (tag != null && stack.getItem() instanceof CustomCyberwareItem custom
+                && tag.equals(custom.getReplacedOrganItemTag(stack, slot)));
     }
 
     public boolean hasSpecificItem(Item item, CyberwareSlot... slotsToCheck) {
@@ -1317,7 +1354,7 @@ public class PlayerCyberwareData implements ICyberwareData {
 
                 ItemStack stack = installed.getItem();
                 if (stack == null || stack.isEmpty()) continue;
-                if (!stack.is(tag)) continue;
+                if (!matchesInstalledTag(stack, slot, tag)) continue;
                 if (!CyberwareDurabilityManager.isFunctional(player, installed)) continue;
 
                 return true;
@@ -1354,8 +1391,8 @@ public class PlayerCyberwareData implements ICyberwareData {
             ItemStack stack = installed.getItem();
             if (stack == null || stack.isEmpty()) continue;
             if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
-            if (!item.replacesOrgan()) continue;
-            if (!item.getReplacedOrgans().contains(slot)) continue;
+            if (!item.replacesOrgan(stack, slot)) continue;
+            if (!item.getReplacedOrgans(stack, slot).contains(slot)) continue;
             if (!CyberwareDurabilityManager.isFunctional(player, installed)) continue;
 
             return true;
@@ -1482,6 +1519,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         integrityBedTicks = 0;
 
         energyStored = 0;
+        clearSurgeReserve();
         cyberdeckRam = -1;
         cyberdeckRamRegenTicks = 0;
         neuropozyneApplyCount = 0;
@@ -1862,7 +1900,7 @@ public class PlayerCyberwareData implements ICyberwareData {
                 int humanityCost = 0;
 
                 if (def.getItem() instanceof ICyberwareItem cyberwareItem) {
-                    humanityCost = cyberwareItem.getHumanityCost();
+                    humanityCost = cyberwareItem.getHumanityCost(def);
                 }
 
                 arr[i] = new InstalledCyberware(def, slot, i, humanityCost);
@@ -1877,6 +1915,10 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     /* ---------------- CYBERDECK RAM ---------------- */
+
+    public CompoundTag iceHiddenTargets() {
+        return iceHiddenTargets;
+    }
 
     public int getCyberdeckRam() {
         return Math.max(0, cyberdeckRam);
@@ -1932,6 +1974,7 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     public boolean tryConsumeCyberdeckRam(Player player, int amount) {
+        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) return false;
         if (amount <= 0) return true;
 
         int maxRam = getMaxCyberdeckRam(player);
@@ -1958,6 +2001,7 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     public int receiveCyberdeckRam(Player player, int amount) {
+        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) return 0;
         if (amount <= 0) return 0;
 
         int maxRam = getMaxCyberdeckRam(player);
@@ -1988,6 +2032,7 @@ public class PlayerCyberwareData implements ICyberwareData {
 
         if (maxRam <= 0) {
             boolean changed = cyberdeckRam != -1 || cyberdeckMaxRam != 0;
+            ramDrainTicks = 0;
 
             cyberdeckRam = -1;
             cyberdeckMaxRam = 0;
@@ -1997,6 +2042,15 @@ public class PlayerCyberwareData implements ICyberwareData {
                 dirty = true;
             }
 
+            return changed;
+        }
+
+        if (player.hasEffect(ModEffects.SYNAPSE_BURNOUT)) {
+            boolean changed = cyberdeckRam != 0 || cyberdeckMaxRam != maxRam || cyberdeckRamRegenTicks != 0;
+            cyberdeckRam = 0;
+            cyberdeckMaxRam = maxRam;
+            cyberdeckRamRegenTicks = 0;
+            if (changed) dirty = true;
             return changed;
         }
 
@@ -2037,21 +2091,31 @@ public class PlayerCyberwareData implements ICyberwareData {
             return true;
         }
 
+        // Refreshing a cloud must not reset the drain clock or the deck's regen progress.
+        boolean draining = player.hasEffect(ModEffects.RAM_DRAIN);
+        ramDrainTicks = draining ? (ramDrainTicks + 1) % 20 : 0;
+        boolean drained = draining && ramDrainTicks == 0 && cyberdeckRam > 0;
+        if (drained) {
+            cyberdeckRam--;
+            dirty = true;
+        }
+
         if (cyberdeckRam >= maxRam) {
             cyberdeckRamRegenTicks = 0;
             return false;
         }
 
-        cyberdeckRamRegenTicks++;
+        // Half speed preserves fractional progress even for a deck regenerating only one RAM.
+        if (ramDrainTicks % 2 == 0) cyberdeckRamRegenTicks++;
 
         if (cyberdeckRamRegenTicks < 100) {
-            return false;
+            return drained;
         }
 
         cyberdeckRamRegenTicks = 0;
 
         int regenAmount = getCyberdeckRamRegen(player);
-        if (regenAmount <= 0) return false;
+        if (regenAmount <= 0) return drained;
 
         int oldRam = cyberdeckRam;
         cyberdeckRam = Math.min(maxRam, cyberdeckRam + regenAmount);
@@ -2127,6 +2191,10 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     public int receiveEnergy(Player player, int amount) {
+        return receiveEnergy(player, amount, BatteryChargeSource.SHARED);
+    }
+
+    public int receiveEnergy(Player player, int amount, BatteryChargeSource source) {
         if (amount <= 0) return 0;
 
         int cap = getTotalEnergyCapacity(player);
@@ -2138,12 +2206,13 @@ public class PlayerCyberwareData implements ICyberwareData {
         if (after != before) {
             energyStored = after;
             dirty = true;
+            EnergyFailover.onRecharge(slots, before, after, cap);
         }
 
         int received = after - before;
 
         if (received > 0 && player != null && !player.level().isClientSide) {
-            CyberwareDurabilityManager.recordBatteryEnergyReceived(player, this, received);
+            CyberwareDurabilityManager.recordBatteryEnergyReceived(player, this, received, source);
         }
 
         return received;
@@ -2175,13 +2244,21 @@ public class PlayerCyberwareData implements ICyberwareData {
 
     public boolean tryConsumeEnergy(Player player, int amount) {
         if (amount <= 0) return true;
-        if (energyStored < amount) return false;
 
-        energyStored -= amount;
+        int fromSurge = Math.min(surgeReserve, amount);
+        int fromBattery = amount - fromSurge;
+        int released = 0;
+        if (fromBattery > energyStored) {
+            released = EnergyFailover.release(slots, player, fromBattery - energyStored, true);
+            if (released == 0) return false;
+        }
+
+        surgeReserve -= fromSurge;
+        energyStored = (int) ((long) energyStored + released - fromBattery);
         dirty = true;
 
-        if (player != null && !player.level().isClientSide) {
-            CyberwareDurabilityManager.recordBatteryEnergyExtracted(player, this, amount);
+        if (fromBattery > 0 && player != null && !player.level().isClientSide) {
+            CyberwareDurabilityManager.recordBatteryEnergyExtracted(player, this, fromBattery);
         }
 
         return true;
@@ -2189,6 +2266,29 @@ public class PlayerCyberwareData implements ICyberwareData {
 
     public boolean tryConsumeEnergy(int amount) {
         return tryConsumeEnergy(null, amount);
+    }
+
+    public boolean canConsumeEnergy(Player player, int amount) {
+        int shortage = amount - Math.min(amount, surgeReserve) - energyStored;
+        return shortage <= 0 || EnergyFailover.release(slots, player, shortage, false) > 0;
+    }
+
+    public void captureSurge(long hundredths) {
+        if (hundredths <= 0) return;
+        long total = hundredths + surgeFraction;
+        surgeFraction = (int) (total % 100);
+        surgeReserve = (int) Math.min(Integer.MAX_VALUE, surgeReserve + total / 100);
+        if (surgeTicksRemaining == 0) surgeTicksRemaining = 100;
+    }
+
+    public void tickSurgeReserve() {
+        if (surgeTicksRemaining > 0 && --surgeTicksRemaining == 0) clearSurgeReserve();
+    }
+
+    public void clearSurgeReserve() {
+        surgeReserve = 0;
+        surgeTicksRemaining = 0;
+        surgeFraction = 0;
     }
 
     public void clampEnergyToCapacity(Player player) {
@@ -2253,6 +2353,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         tag.putInt(NBT_HUMANITY_BONUS, legacyHumanityBonus);
         tag.putInt(NBT_ENERGY, energyStored);
         tag.putInt(NBT_CYBERDECK_RAM, cyberdeckRam);
+        if (!iceHiddenTargets.isEmpty()) tag.put("IceHiddenTargets", iceHiddenTargets.copy());
         tag.putInt(NBT_CYBERDECK_MAX_RAM, cyberdeckMaxRam);
         tag.putInt(NBT_CYBERDECK_RAM_REGEN_TICKS, cyberdeckRamRegenTicks);
         tag.putDouble(NBT_DATA_INTEGRITY, dataIntegrity);
@@ -2391,6 +2492,8 @@ public class PlayerCyberwareData implements ICyberwareData {
     }
 
     public void deserializeNBT(CompoundTag tag, HolderLookup.Provider provider) {
+        useClientVisualDefaults = false;
+        clientVisualDefaults = null;
         clear();
 
         ListTag list = tag.getList(NBT_CYBERWARE, Tag.TAG_COMPOUND);
@@ -2426,6 +2529,7 @@ public class PlayerCyberwareData implements ICyberwareData {
 
         energyStored = tag.contains(NBT_ENERGY, Tag.TAG_INT) ? tag.getInt(NBT_ENERGY) : 0;
         cyberdeckRam = tag.contains(NBT_CYBERDECK_RAM, Tag.TAG_INT) ? tag.getInt(NBT_CYBERDECK_RAM) : -1;
+        iceHiddenTargets = tag.getCompound("IceHiddenTargets").copy();
         cyberdeckMaxRam = tag.contains(NBT_CYBERDECK_MAX_RAM, Tag.TAG_INT) ? tag.getInt(NBT_CYBERDECK_MAX_RAM) : -1;
         cyberdeckRamRegenTicks = tag.contains(NBT_CYBERDECK_RAM_REGEN_TICKS, Tag.TAG_INT) ? Mth.clamp(tag.getInt(NBT_CYBERDECK_RAM_REGEN_TICKS), 0, 99) : 0;
 
@@ -2643,13 +2747,18 @@ public class PlayerCyberwareData implements ICyberwareData {
         InstallTarget target = findInstallTargetForCommand(installStack, cw);
         if (target == null) return false;
 
-        if (cw.replacesOrgan()) {
+        if (CustomCyberwareItem.getReplacement(installStack, target.slot) != null) {
+            InstalledCyberware removed = remove(target.slot, target.index);
+            if (removed != null && removed.getItem().getItem() instanceof ICyberwareItem replaced) {
+                replaced.onRemoved(player, removed.getItem());
+            }
+        } else if (cw.replacesOrgan()) {
             for (CyberwareSlot replaced : cw.getReplacedOrgans()) {
                 removeFirstNonEmptyInSlotGroup(player, replaced);
             }
         }
 
-        int humanityCost = cw.getHumanityCost();
+        int humanityCost = cw.getHumanityCost(installStack);
         InstalledCyberware installed = new InstalledCyberware(installStack, target.slot, target.index, humanityCost);
         installed.setPowered(true);
 
@@ -2751,7 +2860,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         }
 
         for (CyberwareSlot slot : CyberwareSlot.values()) {
-            if (!cw.supportsSlot(slot)) continue;
+            if (!cw.supportsSlot(stack, slot)) continue;
 
             InstallTarget t = findFirstValidSpaceInSlotGroup(stack, cw, slot);
             if (t != null) return t;
@@ -2765,6 +2874,14 @@ public class PlayerCyberwareData implements ICyberwareData {
         if (arr == null) return null;
         if (incoming == null || incoming.isEmpty()) return null;
 
+        if (cw instanceof CustomCyberwareItem custom) {
+            var replacement = CustomCyberwareItem.getReplacement(incoming, slot);
+            if (replacement != null) {
+                int index = custom.findReplacementPosition(incoming, arr, replacement);
+                return index < 0 ? null : new InstallTarget(slot, index);
+            }
+        }
+
         int max = Math.max(1, cw.maxStacksPerSlotType(incoming, slot));
         int already = 0;
 
@@ -2774,7 +2891,7 @@ public class PlayerCyberwareData implements ICyberwareData {
             ItemStack st = installed.getItem();
             if (st == null || st.isEmpty()) continue;
 
-            if (st.is(incoming.getItem())) {
+            if (CustomCyberwareItem.isSameImplant(st, incoming)) {
                 already++;
             }
         }
@@ -2846,6 +2963,20 @@ public class PlayerCyberwareData implements ICyberwareData {
             return fromSnapshotTag(snap, provider);
         }
 
-        return player.getData(ModAttachments.CYBERWARE);
+        return player.getData(ModAttachments.CYBERWARE).withClientVisualDefaults();
+    }
+
+    private PlayerCyberwareData withClientVisualDefaults() {
+        if (!useClientVisualDefaults) return this;
+
+        for (CyberwareSlot slot : slots.keySet()) {
+            if (hasAnyInSlots(slot)) return this;
+        }
+
+        if (clientVisualDefaults == null) {
+            clientVisualDefaults = new PlayerCyberwareData();
+            clientVisualDefaults.resetToDefaultOrgans();
+        }
+        return clientVisualDefaults;
     }
 }

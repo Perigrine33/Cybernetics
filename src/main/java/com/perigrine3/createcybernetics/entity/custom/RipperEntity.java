@@ -46,7 +46,7 @@ public class RipperEntity extends AbstractIllager {
     private static final String NBT_LAST_DECAY_DAY = "cc_ripper_last_decay_day";
 
     private static final int DEFAULT_TRUSTWORTHINESS = 50;
-    private static final int MAX_TRUSTWORTHINESS = 100;
+    public static final int MAX_TRUSTWORTHINESS = 100;
     private static final int MIN_TRUSTWORTHINESS = 0;
 
     private static final int TABLE_SEARCH_RADIUS = 16;
@@ -164,7 +164,9 @@ public class RipperEntity extends AbstractIllager {
     }
 
     public int getTrustworthiness() {
-        return trustworthiness;
+        SurgeryTableBlockEntity table = getHomeTableEntity();
+        int bonus = table == null ? 0 : table.getTimedSurgeryTrustBonus(getUUID());
+        return Math.min(MAX_TRUSTWORTHINESS, trustworthiness + bonus);
     }
 
     public void setTrustworthiness(int value) {

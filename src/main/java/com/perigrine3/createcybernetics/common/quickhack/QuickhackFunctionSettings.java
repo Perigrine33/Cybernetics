@@ -31,6 +31,11 @@ public final class QuickhackFunctionSettings {
         return durationMultiplier;
     }
 
+    // Caster scaling is independent of the one duration modifier allowed on a shard.
+    void scaleCasterDuration(float multiplier) {
+        durationMultiplier *= multiplier;
+    }
+
     public void multiplyDuration(float multiplier) {
         if (durationModifierApplied) return;
 

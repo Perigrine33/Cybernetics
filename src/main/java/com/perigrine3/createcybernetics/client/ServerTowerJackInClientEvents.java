@@ -38,9 +38,10 @@ public final class ServerTowerJackInClientEvents {
             return;
         }
 
-        boolean holding = false;
+        boolean useDown = mc.screen == null && mc.options.keyUse.isDown();
+        boolean holding = useDown && wasHolding;
 
-        if (mc.screen == null && mc.options.keyUse.isDown() && mc.hitResult instanceof BlockHitResult blockHitResult) {
+        if (useDown && !holding && mc.hitResult instanceof BlockHitResult blockHitResult) {
             BlockPos pos = blockHitResult.getBlockPos();
             BlockState state = mc.level.getBlockState(pos);
 

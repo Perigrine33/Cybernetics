@@ -4,6 +4,7 @@ import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
 import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -22,28 +23,31 @@ public final class FirewallDamageEvent {
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();
 
-        if (!(target instanceof ServerPlayer player)) return;
-        if (!MacroprogramExecutionManager.isActive(player, MacroprogramRegistry.FIREWALL.id())) return;
-        if (!player.isUsingItem()) return;
-        if (!player.getUseItem().is(ModItems.MATERIALIZED_FIREWALL.get())) return;
-        if (player.getPersistentData().getBoolean(REFLECTED_DAMAGE_FLAG)) return;
+        if (target instanceof ServerPlayer player) {
+            if (!MacroprogramExecutionManager.isActive(player, MacroprogramRegistry.FIREWALL.id())) return;
+        } else if (!(target instanceof TechnomancerEntity tech && tech.reflecting())) {
+            return;
+        }
+        if (!target.isUsingItem() || !target.getUseItem().is(ModItems.MATERIALIZED_FIREWALL.get())) return;
+        if (target.getPersistentData().getBoolean(REFLECTED_DAMAGE_FLAG)) return;
 
         Entity sourceEntity = event.getSource().getEntity();
 
         if (!(sourceEntity instanceof LivingEntity attacker)) return;
-        if (attacker == player) return;
+        if (attacker == target || attacker.getPersistentData().getBoolean(REFLECTED_DAMAGE_FLAG)) return;
 
         float reflectedDamage = event.getAmount();
 
         event.setCanceled(true);
 
-        player.getPersistentData().putBoolean(REFLECTED_DAMAGE_FLAG, true);
+        target.getPersistentData().putBoolean(REFLECTED_DAMAGE_FLAG, true);
 
         try {
-            DamageSource reflectedSource = player.damageSources().playerAttack(player);
+            DamageSource reflectedSource = target instanceof ServerPlayer player
+                    ? player.damageSources().playerAttack(player) : target.damageSources().mobAttack(target);
             attacker.hurt(reflectedSource, reflectedDamage);
         } finally {
-            player.getPersistentData().remove(REFLECTED_DAMAGE_FLAG);
+            target.getPersistentData().remove(REFLECTED_DAMAGE_FLAG);
         }
     }
 }

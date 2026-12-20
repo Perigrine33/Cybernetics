@@ -2,6 +2,7 @@ package com.perigrine3.createcybernetics.block;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.item.RobosurgeonBlockItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.*;
@@ -76,7 +77,10 @@ public class ModBlocks {
                     .noOcclusion().sound(SoundType.METAL)), false);
     public static final DeferredBlock<Block> ROBOSURGEON = registerBlock("robosurgeon",
             () -> new RobosurgeonBlock(BlockBehaviour.Properties.of().strength(6, 8)
-                    .noOcclusion().sound(SoundType.METAL)), true);
+                    .noOcclusion().sound(SoundType.METAL)), false);
+    static {
+        ModItems.ITEMS.register("robosurgeon", () -> new RobosurgeonBlockItem(ROBOSURGEON.get(), new Item.Properties()));
+    }
     public static final DeferredBlock<Block> CHARGING_BLOCK = registerBlock("charging_block",
             () -> new ChargingBlock(BlockBehaviour.Properties.of().strength(6, 8)
                     .noOcclusion().sound(SoundType.METAL)), true);
@@ -115,9 +119,9 @@ public class ModBlocks {
     public static final DeferredBlock<Block> DIGITAL_ARCHITECTURE = registerBlock("digital_architecture",
             () -> new DigitalArchitectureBlock(BlockBehaviour.Properties.of()
                     .strength(-1.0F, 3600000.0F).sound(SoundType.METAL)), true);
-    public static final DeferredBlock<Block> DAEMON_ANCHOR = registerBlock("daemon_anchor",
-            () -> new Block(BlockBehaviour.Properties.of()
-                    .strength(-1.0F, 3600000.0F).sound(SoundType.METAL)), true);
+    public static final DeferredBlock<DaemonAnchorBlock> DAEMON_ANCHOR = registerBlock("daemon_anchor",
+            () -> new DaemonAnchorBlock(BlockBehaviour.Properties.of()
+                    .strength(1.5F, 3600000.0F).noOcclusion().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL)), true);
     public static final DeferredBlock<DataCacheBlock> DATA_CACHE = registerBlock("data_cache",
             () -> new DataCacheBlock(BlockBehaviour.Properties.of()
                     .strength(-1.0F, 3600000.0F).sound(SoundType.METAL)), true);

@@ -476,19 +476,22 @@ public class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
         renderScaledText(guiGraphics, Component.literal("NET ARCHITECTURE"), panelX + 8, panelY + 9, 0.7F, NEON_GREEN, false);
 
         renderScaledText(guiGraphics, Component.literal("DEFENSE LEVEL"), panelX + 8, panelY + 31, 0.6F, NEON_GREEN_DIM, false);
-        renderScaledText(guiGraphics, Component.literal("NOT AVAILABLE"), panelX + 108, panelY + 31, 0.6F, NEON_GREEN, false);
+        renderScaledText(guiGraphics, Component.literal(menu.getDefenseLevel() == 0 ? "NOT AVAILABLE" : menu.getDefenseLevel() + " / 5"), panelX + 108, panelY + 31, 0.6F, NEON_GREEN, false);
 
         renderScaledText(guiGraphics, Component.literal("ICE PROGRAM"), panelX + 8, panelY + 50, 0.6F, NEON_GREEN_DIM, false);
-        renderScaledText(guiGraphics, Component.literal("NOT AVAILABLE"), panelX + 108, panelY + 50, 0.6F, NEON_GREEN, false);
+        renderScaledText(guiGraphics, Component.literal(menu.getIceProgram()), panelX + 108, panelY + 50, 0.6F, NEON_GREEN, false);
 
         renderScaledText(guiGraphics, Component.literal("ARCHITECTURE SIZE"), panelX + 8, panelY + 69, 0.6F, NEON_GREEN_DIM, false);
-        renderScaledText(guiGraphics, Component.literal("NOT AVAILABLE"), panelX + 108, panelY + 69, 0.6F, NEON_GREEN, false);
+        int rooms = menu.getDungeonRoomCount();
+        String architectureSize = rooms == 0 ? "NOT AVAILABLE" : Integer.toString(rooms);
+        renderScaledText(guiGraphics, Component.literal(architectureSize), panelX + 108, panelY + 69, 0.6F, NEON_GREEN, false);
 
         renderScaledText(guiGraphics, Component.literal("ACTIVE DAEMONS"), panelX + 8, panelY + 88, 0.6F, NEON_GREEN_DIM, false);
-        renderScaledText(guiGraphics, Component.literal("NOT AVAILABLE"), panelX + 108, panelY + 88, 0.6F, NEON_GREEN, false);
+        renderScaledText(guiGraphics, Component.literal(rooms == 0 ? "NOT AVAILABLE" : Integer.toString(menu.getDungeonAnchorCount())), panelX + 108, panelY + 88, 0.6F, NEON_GREEN, false);
 
         renderScaledText(guiGraphics, Component.literal("ACCESS NODES"), panelX + 8, panelY + 107, 0.6F, NEON_GREEN_DIM, false);
-        renderScaledText(guiGraphics, Component.literal("NOT AVAILABLE"), panelX + 108, panelY + 107, 0.6F, NEON_GREEN, false);
+        String accessNodes = rooms == 0 ? "NOT AVAILABLE" : Integer.toString(menu.getDungeonAccessNodeCount());
+        renderScaledText(guiGraphics, Component.literal(accessNodes), panelX + 108, panelY + 107, 0.6F, NEON_GREEN, false);
     }
 
     private void renderChatSpace(GuiGraphics guiGraphics, int mouseX, int mouseY) {

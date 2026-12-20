@@ -1,14 +1,15 @@
 package com.perigrine3.createcybernetics.datagen;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -16,11 +17,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 public final class FarmersDelightCompatRecipeProvider implements DataProvider {
-    private final PackOutput output;
     private final PackOutput.PathProvider recipePath;
 
     public FarmersDelightCompatRecipeProvider(PackOutput output) {
-        this.output = output;
         this.recipePath = output.createPathProvider(PackOutput.Target.DATA_PACK, "recipe");
     }
 
@@ -67,18 +66,27 @@ public final class FarmersDelightCompatRecipeProvider implements DataProvider {
 
 
 // CUTTING BOARD
-        {// GROUND OFFAL
-            ResourceLocation id = cc("compat/farmersdelight/ground_offal_cuttingboard");
-            JsonArray ingredients = new JsonArray();
-            ingredients.add(tag("createcybernetics:offal"));
-            JsonObject tool = tag("c:tools/knives");
+        JsonObject knives = tag(ModTags.Items.FD_KNIVES.location().toString());
+        cuttingBoard(out, "ground_offal_cuttingboard", ModTags.Items.OFFAL, knives,
+                result("createcybernetics:ground_offal", 1, 1.0));
 
-            JsonArray results = new JsonArray();
-            results.add(result("createcybernetics:ground_offal", 1, 1.0));
+        JsonObject saw = item("createcybernetics:bone_saw");
+        cuttingBoard(out, "raw_bone_marrow", item("minecraft:bone"), saw,
+                result("createcybernetics:raw_bone_marrow", 1, 1.0));
 
-            JsonObject recipe = cuttingBoard(ingredients, tool, results, "farmersdelight:block.cutting_board.knife");
-            out.put(id, withModLoaded(recipe, "farmersdelight"));
-        }
+        // The Bone Saw is also a knife. Keep the two limb recipes mutually exclusive.
+        JsonObject otherKnives = new JsonObject();
+        otherKnives.addProperty("type", "neoforge:difference");
+        otherKnives.add("base", knives);
+        otherKnives.add("subtracted", saw);
+        cuttingBoard(out, "human_flesh_from_arms", ModTags.Items.MEAT_ARMS, otherKnives,
+                result("createcybernetics:human_flesh", 1, 1.0));
+        cuttingBoard(out, "human_flesh_from_legs", ModTags.Items.MEAT_LEGS, otherKnives,
+                result("createcybernetics:human_flesh", 2, 1.0));
+        cuttingBoard(out, "human_flesh_from_arms_with_bone_saw", ModTags.Items.MEAT_ARMS, saw,
+                result("createcybernetics:human_flesh", 1, 1.0), result("minecraft:bone", 1, 1.0));
+        cuttingBoard(out, "human_flesh_from_legs_with_bone_saw", ModTags.Items.MEAT_LEGS, saw,
+                result("createcybernetics:human_flesh", 2, 1.0), result("minecraft:bone", 1, 1.0));
     }
 
 
@@ -120,14 +128,24 @@ public final class FarmersDelightCompatRecipeProvider implements DataProvider {
         return root;
     }
 
-    private static JsonObject cuttingBoard(JsonArray ingredients, JsonObject tool, JsonArray results, String sound) {
+    private static void cuttingBoard(Map<ResourceLocation, JsonObject> out, String name, TagKey<Item> ingredient,
+                                     JsonObject tool, JsonObject... outputs) {
+        cuttingBoard(out, name, tag(ingredient.location().toString()), tool, outputs);
+    }
+
+    private static void cuttingBoard(Map<ResourceLocation, JsonObject> out, String name, JsonObject ingredient,
+                                     JsonObject tool, JsonObject... outputs) {
+        JsonArray ingredients = new JsonArray();
+        ingredients.add(ingredient);
+        JsonArray results = new JsonArray();
+        for (JsonObject output : outputs) results.add(output);
+
         JsonObject root = new JsonObject();
         root.addProperty("type", "farmersdelight:cutting");
         root.add("ingredients", ingredients);
         root.add("tool", tool);
         root.add("result", results);
-        root.addProperty("sound", sound);
-        return root;
+        out.put(cc("compat/farmersdelight/" + name), withModLoaded(root, "farmersdelight"));
     }
 
     private static JsonObject item(String id) {
@@ -151,8 +169,7 @@ public final class FarmersDelightCompatRecipeProvider implements DataProvider {
 
     private static JsonObject result(String id, int count, double chance) {
         JsonObject o = new JsonObject();
-        o.addProperty("item", id);
-        o.addProperty("count", count);
+        o.add("item", stack(id, count));
         if (chance < 1.0) o.addProperty("chance", chance);
         return o;
     }

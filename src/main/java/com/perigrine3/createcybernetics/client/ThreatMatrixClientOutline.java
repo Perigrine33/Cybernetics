@@ -11,25 +11,19 @@ import com.perigrine3.createcybernetics.util.ModTags;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.OutlineBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class ThreatMatrixClientOutline {
@@ -86,52 +80,19 @@ public final class ThreatMatrixClientOutline {
         }
     }
 
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-        if (!active || TARGET_IDS.isEmpty()) return;
-
+    public static int outlineColor(Entity entity) {
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        ClientLevel level = mc.level;
+        if (!active || mc.level == null || entity.level() != mc.level || !TARGET_IDS.contains(entity.getId())) return 0;
+        return 0xFF000000 | pulseRed(mc.level.getGameTime(), mc.getTimer().getGameTimeDeltaPartialTick(true)) << 16;
+    }
 
-        if (player == null || level == null) return;
-
-        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-        Vec3 cameraPosition = mc.gameRenderer.getMainCamera().getPosition();
-
-        OutlineBufferSource outlines = mc.renderBuffers().outlineBufferSource();
-        long gameTime = level.getGameTime();
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-
+    private static int pulseRed(long gameTime, float partialTick) {
         double periodTicks = falseActivation ? 18.0D : 40.0D;
         double phase = ((gameTime + partialTick) / periodTicks) * (Math.PI * 2.0D);
         double pulse = (Math.sin(phase) + 1.0D) * 0.5D;
-
         int minimumRed = falseActivation ? 190 : 160;
         int maximumRed = falseActivation ? 255 : 220;
-        int red = (int) Math.round(minimumRed + (maximumRed - minimumRed) * pulse);
-
-        outlines.setColor(red, 0, 0, 255);
-
-        var poseStack = event.getPoseStack();
-
-        for (int id : TARGET_IDS) {
-            var entity = level.getEntity(id);
-
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (!living.isAlive()) continue;
-
-            double x = living.getX() - cameraPosition.x;
-            double y = living.getY() - cameraPosition.y;
-            double z = living.getZ() - cameraPosition.z;
-
-            dispatcher.render(living, x, y, z, living.getYRot(), partialTick, poseStack, outlines, 0x00F000F0);
-        }
-
-        outlines.endOutlineBatch();
-
-        if (!falseActivation) renderNames(event, red);
+        return (int) Math.round(minimumRed + (maximumRed - minimumRed) * pulse);
     }
 
     private static boolean shouldFalselyActivate(LocalPlayer player) {
@@ -140,52 +101,6 @@ public final class ThreatMatrixClientOutline {
         if (CyberpsychosisPlayerShadowController.shouldAppearAsShadowToLocalPlayer()) return true;
 
         return CyberpsychosisMobHallucinationController.hasActiveHallucinations();
-    }
-
-    private static void renderNames(RenderLevelStageEvent event, int red) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        ClientLevel level = mc.level;
-
-        if (player == null || level == null) return;
-
-        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-        Font font = mc.font;
-        Vec3 cameraPosition = mc.gameRenderer.getMainCamera().getPosition();
-
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        var poseStack = event.getPoseStack();
-
-        for (int id : TARGET_IDS) {
-            var entity = level.getEntity(id);
-
-            if (!(entity instanceof LivingEntity living)) continue;
-            if (!living.isAlive()) continue;
-
-            Component name = living.getDisplayName();
-
-            double x = living.getX() - cameraPosition.x;
-            double y = living.getY() + living.getBbHeight() + 0.35D - cameraPosition.y;
-            double z = living.getZ() - cameraPosition.z;
-
-            poseStack.pushPose();
-            poseStack.translate(x, y, z);
-            poseStack.mulPose(dispatcher.cameraOrientation());
-            poseStack.scale(0.025F, -0.025F, 0.025F);
-
-            int packedColor = 0xFF000000 | (red & 0xFF) << 16;
-            float backgroundOpacity = mc.options.getBackgroundOpacity(0.25F);
-            int background = (int) (backgroundOpacity * 255.0F) << 24;
-            float width = font.width(name);
-
-            poseStack.translate(-width / 2.0F, 0.0F, 0.0F);
-
-            font.drawInBatch(name, 0.0F, 0.0F, packedColor, false, poseStack.last().pose(), buffers, Font.DisplayMode.SEE_THROUGH, background, 0x00F000F0);
-
-            poseStack.popPose();
-        }
-
-        buffers.endBatch();
     }
 
     private static InstalledLoc findInstalledMatrix(PlayerCyberwareData data) {

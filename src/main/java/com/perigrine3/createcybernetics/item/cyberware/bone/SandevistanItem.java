@@ -5,6 +5,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.damage.ModDamageSources;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.sound.ModSounds;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
@@ -145,8 +146,8 @@ public class SandevistanItem extends Item implements ICyberwareItem {
                 setInt(pd, TAG_ACTIVE_TICKS, 0);
                 removeAll(player);
 
-                setInt(pd, TAG_FORCED_TICKS, FORCED_COOLDOWN_TICKS_TOTAL);
-                setInt(pd, TAG_COOLDOWN_TICKS, COOLDOWN_TICKS_TOTAL);
+                setInt(pd, TAG_FORCED_TICKS, enchantCooldown(player, FORCED_COOLDOWN_TICKS_TOTAL));
+                setInt(pd, TAG_COOLDOWN_TICKS, enchantCooldown(player, COOLDOWN_TICKS_TOTAL));
             }
             return;
         }
@@ -160,7 +161,7 @@ public class SandevistanItem extends Item implements ICyberwareItem {
 
         if (cooldownTicks > 0) {
             tryOverclockBacklash(player, cooldownTicks);
-            setInt(pd, TAG_COOLDOWN_TICKS, COOLDOWN_TICKS_TOTAL);
+            setInt(pd, TAG_COOLDOWN_TICKS, enchantCooldown(player, COOLDOWN_TICKS_TOTAL));
         }
 
         player.level().playSound(
@@ -179,10 +180,13 @@ public class SandevistanItem extends Item implements ICyberwareItem {
     }
 
     private void tryOverclockBacklash(Player player, int cooldownTicksRemaining) {
-        float progress = Mth.clamp(cooldownTicksRemaining / (float) COOLDOWN_TICKS_TOTAL, 0.0f, 1.0f);
+        float progress = Mth.clamp(cooldownTicksRemaining / (float) enchantCooldown(player, COOLDOWN_TICKS_TOTAL), 0.0f, 1.0f);
         progress = progress * progress;
 
         float chance = OVERCLOCK_MIN_CHANCE + (OVERCLOCK_MAX_CHANCE - OVERCLOCK_MIN_CHANCE) * progress;
+        ItemStack stack = CyberwareEnchantments.installedStack(player, CyberwareSlot.BONE, this);
+        int heatSink = Math.min(2, CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.HEAT_SINK));
+        chance *= 1.0F - 0.10F * heatSink;
 
         if (player.getRandom().nextFloat() < chance) {
             player.hurt(ModDamageSources.davidsDemise(player.level(), player, null), OVERCLOCK_DAMAGE);
@@ -204,6 +208,10 @@ public class SandevistanItem extends Item implements ICyberwareItem {
         CyberwareAttributeHelper.removeModifier(player, "sandevistan_jump");
     }
 
+    private int enchantCooldown(Player player, int ticks) {
+        return CyberwareEnchantments.cooldown(player, CyberwareSlot.BONE, this, ticks);
+    }
+
     private void forceStopAndStartCooldown(Player player) {
         if (player.level().isClientSide()) return;
 
@@ -213,10 +221,10 @@ public class SandevistanItem extends Item implements ICyberwareItem {
             setInt(pd, TAG_ACTIVE_TICKS, 0);
             removeAll(player);
 
-            setInt(pd, TAG_FORCED_TICKS, FORCED_COOLDOWN_TICKS_TOTAL);
+            setInt(pd, TAG_FORCED_TICKS, enchantCooldown(player, FORCED_COOLDOWN_TICKS_TOTAL));
 
             int curCd = getInt(pd, TAG_COOLDOWN_TICKS);
-            setInt(pd, TAG_COOLDOWN_TICKS, Math.max(curCd, COOLDOWN_TICKS_TOTAL));
+            setInt(pd, TAG_COOLDOWN_TICKS, Math.max(curCd, enchantCooldown(player, COOLDOWN_TICKS_TOTAL)));
         }
     }
 

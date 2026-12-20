@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.screen.custom.surgery.robosurgeon;
 
+import com.perigrine3.createcybernetics.RobosurgeonClientConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
@@ -161,8 +162,8 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
 
         this.topPos -= 10;
         modelViewer.triggerZoomReset();
-        modelViewer.setAutoRotateEnabled(true);
-        markerManager.setEnabled(true);
+        modelViewer.setAutoRotateEnabled(RobosurgeonClientConfig.AUTO_ROTATE.get());
+        markerManager.setEnabled(RobosurgeonClientConfig.SHOW_MARKERS.get());
 
         registerMarkers();
         registerSlotBackgrounds();
@@ -481,7 +482,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
                         : ItemStack.EMPTY;
 
                 if (marked && !installedStack.isEmpty() && installedStack.getItem() instanceof ICyberwareItem instItem) {
-                    humanity += instItem.getHumanityCost();
+                    humanity += instItem.getHumanityCost(installedStack);
                 }
 
                 if (staged) {
@@ -489,10 +490,10 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
                     if (!stagedStack.isEmpty() && stagedStack.getItem() instanceof ICyberwareItem stagedItem) {
 
                         if (!marked && !installedStack.isEmpty() && installedStack.getItem() instanceof ICyberwareItem instItem) {
-                            humanity += instItem.getHumanityCost();
+                            humanity += instItem.getHumanityCost(installedStack);
                         }
 
-                        humanity -= stagedItem.getHumanityCost();
+                        humanity -= stagedItem.getHumanityCost(stagedStack);
                     }
                 }
             }
@@ -811,6 +812,8 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         if (mouseX >= x && mouseX < x + ROT_TOGGLE_W && mouseY >= y && mouseY < y + ROT_TOGGLE_H) {
             boolean next = !modelViewer.isAutoRotateEnabled();
             modelViewer.setAutoRotateEnabled(next);
+            RobosurgeonClientConfig.AUTO_ROTATE.set(next);
+            RobosurgeonClientConfig.SPEC.save();
 
             if (minecraft.player != null) {
                 minecraft.player.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1f, 1f);
@@ -853,7 +856,10 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         int y = topPos + ROT_TOGGLE_PAD_Y + ROT_TOGGLE_H + MARKER_TOGGLE_SPACING_Y;
 
         if (mouseX >= x && mouseX < x + MARKER_TOGGLE_W && mouseY >= y && mouseY < y + MARKER_TOGGLE_H) {
-            markerManager.setEnabled(!markerManager.isEnabled());
+            boolean next = !markerManager.isEnabled();
+            markerManager.setEnabled(next);
+            RobosurgeonClientConfig.SHOW_MARKERS.set(next);
+            RobosurgeonClientConfig.SPEC.save();
 
             if (minecraft.player != null) {
                 minecraft.player.playNotifySound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(),

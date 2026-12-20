@@ -1,0 +1,164 @@
+{
+  "length": 0.5,
+  "animations": [
+    {
+      "bone": "mantis_blade",
+      "target": "minecraft:rotation",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.0833,
+          "target": [0, 0, 12.5],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2083,
+          "target": [0, 0, 50.83],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "mantis_blade",
+      "target": "minecraft:position",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "mantis_blade",
+      "target": "minecraft:scale",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "blade",
+      "target": "minecraft:rotation",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.0833,
+          "target": [0, 0, -57.5],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "blade",
+      "target": "minecraft:position",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "blade",
+      "target": "minecraft:scale",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "bone",
+      "target": "minecraft:rotation",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "bone",
+      "target": "minecraft:position",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [0, 0, 0],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    },
+    {
+      "bone": "bone",
+      "target": "minecraft:scale",
+      "keyframes": [
+        {
+          "timestamp": 0,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        },
+        {
+          "timestamp": 0.2917,
+          "target": [1, 1, 1],
+          "interpolation": "minecraft:linear"
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,8 @@ package com.perigrine3.createcybernetics.common.capabilities;
 
 import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.common.quickhack.CybermobQuickhacks;
 import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -35,7 +37,27 @@ public final class CyberentityRolls {
 
         data.resetToDefaultOrgans();
 
-        String tableId = getTableIdForEntity(entity);
+        if (entity.getType() == ModEntities.CYBERPILLAGER.get()) {
+            data.commandInstall(entity, new ItemStack(ModItems.BASECYBERWARE_LEFTARM.get()));
+            data.commandInstall(entity, new ItemStack(ModItems.BASECYBERWARE_RIGHTARM.get()));
+            data.commandInstall(entity, new ItemStack(ModItems.BASECYBERWARE_LEFTLEG.get()));
+            data.commandInstall(entity, new ItemStack(ModItems.BASECYBERWARE_RIGHTLEG.get()));
+        }
+
+        boolean specialist = entity.getType() == ModEntities.TECHNOMANCER.get();
+        if (specialist) {
+            data.commandInstall(entity, new ItemStack(ModItems.BRAINUPGRADES_CYBERDECK.get()));
+            data.commandInstall(entity, new ItemStack(ModItems.BRAINUPGRADES_COAXIALPORT.get()));
+            var brain = new ArrayList<>(List.of(ModItems.BRAINUPGRADES_ICEPROTOCOL, ModItems.BRAINUPGRADES_RAMDECK,
+                    ModItems.BRAINUPGRADES_CHIPWARESLOTS, ModItems.BRAINUPGRADES_NEURALPROCESSOR,
+                    ModItems.BRAINUPGRADES_MATRIX, ModItems.BRAINUPGRADES_ENDERJAMMER));
+            int rolls = random.nextFloat() < 0.75F ? 2 : 1;
+            for (int i = 0; i < rolls; i++) {
+                data.commandInstall(entity, new ItemStack(brain.remove(random.nextInt(brain.size())).get()));
+            }
+        }
+
+        String tableId = specialist ? "cyberpillager" : getTableIdForEntity(entity);
         EnumMap<CyberwareSlot, SlotSpawnTable> tableMap = SPAWN_TABLES.get(tableId);
 
         if (tableMap == null && DEFAULT_TABLE_ID.equals(tableId)) {
@@ -43,10 +65,11 @@ public final class CyberentityRolls {
         }
 
         if (tableMap == null) {
-            return;
+            if (!specialist) return;
+            tableMap = new EnumMap<>(CyberwareSlot.class);
         }
 
-        rollGroup(entity, data, random, tableMap, CyberwareSlot.BRAIN);
+        if (!specialist) rollGroup(entity, data, random, tableMap, CyberwareSlot.BRAIN);
         rollGroup(entity, data, random, tableMap, CyberwareSlot.EYES);
         rollGroup(entity, data, random, tableMap, CyberwareSlot.HEART);
         rollGroup(entity, data, random, tableMap, CyberwareSlot.LUNGS);
@@ -54,15 +77,18 @@ public final class CyberentityRolls {
         rollGroup(entity, data, random, tableMap, CyberwareSlot.BONE);
         rollGroup(entity, data, random, tableMap, CyberwareSlot.SKIN);
         rollGroup(entity, data, random, tableMap, CyberwareSlot.MUSCLE);
-        rollGroup(entity, data, random, tableMap, CyberwareSlot.RLEG);
-        rollGroup(entity, data, random, tableMap, CyberwareSlot.LLEG);
-        rollGroup(entity, data, random, tableMap, CyberwareSlot.RARM);
-        rollGroup(entity, data, random, tableMap, CyberwareSlot.LARM);
+        if (!specialist) {
+            rollGroup(entity, data, random, tableMap, CyberwareSlot.RLEG);
+            rollGroup(entity, data, random, tableMap, CyberwareSlot.LLEG);
+            rollGroup(entity, data, random, tableMap, CyberwareSlot.RARM);
+            rollGroup(entity, data, random, tableMap, CyberwareSlot.LARM);
+        }
 
         if (data.hasSpecificItem(ModItems.BRAINUPGRADES_CHIPWARESLOTS.get(), CyberwareSlot.BRAIN)) {
             rollChipware(data, random);
         }
 
+        CybermobQuickhacks.rollShards(entity, data, random);
         data.setDirty();
     }
 
@@ -193,6 +219,7 @@ public final class CyberentityRolls {
         String path = key.getPath();
         if ("cyberzombie".equals(path)) return "cyberzombie";
         if ("cyberskeleton".equals(path)) return "cyberskeleton";
+        if ("cyberpillager".equals(path)) return "cyberpillager";
         if ("smasher".equals(path)) return "smasher";
         if ("hogboy".equals(path)) return "hogboy";
         if ("punklin".equals(path)) return "punklin";

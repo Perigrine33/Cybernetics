@@ -174,7 +174,7 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
 
                 if (modifier.hasGlint()) {
                     var glintVc = buffer.getBuffer(SkinRenderTypes.translucentGlintOverlay(texture));
-                    SkinOverlayModelRenderer.renderModifier(model, modifier, poseStack, glintVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                    SkinOverlayModelRenderer.renderModifier(model, modifier, poseStack, glintVc, packedLight, OverlayTexture.NO_OVERLAY, modifier.getColor());
                 }
             } finally {
                 poseStack.popPose();

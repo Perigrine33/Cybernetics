@@ -1,10 +1,11 @@
 package com.perigrine3.createcybernetics.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.client.CyberElytraClient;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.client.model.ElytraModel;
 import net.minecraft.client.model.EntityModel;
@@ -16,10 +17,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public final class CyberElytraRenderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -41,9 +41,10 @@ public final class CyberElytraRenderLayer extends RenderLayer<AbstractClientPlay
                        float limbSwing, float limbSwingAmount, float partialTicks,
                        float ageInTicks, float netHeadYaw, float headPitch) {
 
-        if (!shouldRenderCyberElytra(player)) return;
-
         if (player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) return;
+
+        ItemStack implant = getActiveCyberElytra(player);
+        if (implant.isEmpty()) return;
 
         poseStack.pushPose();
 
@@ -55,24 +56,16 @@ public final class CyberElytraRenderLayer extends RenderLayer<AbstractClientPlay
 
         ResourceLocation tex = vanillaHelper.getElytraTexture(Items.ELYTRA.getDefaultInstance(), player);
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(tex));
-        this.cyberElytraModel.renderToBuffer(
-                poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 0x999999);
+        AttachmentModelRenderer.render(this.cyberElytraModel, tex, RenderType.entityCutoutNoCull(tex),
+                poseStack, buffer, packedLight, 0xFF999999, implant.isEnchanted());
 
         poseStack.popPose();
     }
 
-    private static boolean shouldRenderCyberElytra(AbstractClientPlayer player) {
-        if (player == null) return false;
-        if (!player.hasData(ModAttachments.CYBERWARE)) return false;
-
-        if (ModItems.BONEUPGRADES_ELYTRA != null) {
-            Item item = ModItems.BONEUPGRADES_ELYTRA.get();
-            if (!(item instanceof ICyberwareItem cw)) return false;
-
-            return cw.isEnabledByWheel(player);
+    private static ItemStack getActiveCyberElytra(AbstractClientPlayer player) {
+        if (ModItems.BONEUPGRADES_ELYTRA == null || !player.hasData(ModAttachments.CYBERWARE)) {
+            return ItemStack.EMPTY;
         }
-
-        return false;
+        return CyberwareEnchantments.installedStack(player, CyberwareSlot.BONE, ModItems.BONEUPGRADES_ELYTRA.get());
     }
 }

@@ -2,16 +2,21 @@ package com.perigrine3.createcybernetics.common.durability;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
+import com.perigrine3.createcybernetics.item.cyberware.organs.DenseBatteryItem;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public final class CyberwareDurabilityData {
 
     private static final String NBT_DURABILITY = "CreateCyberneticsDurability";
+    private static final String NBT_DAMAGE = "CreateCyberneticsDurabilityDamage";
+    private static final String NBT_REDUNDANCY_SPENT = "CreateCyberneticsRedundancySpent";
     private static final String NBT_REPAIR_FATIGUE = "CreateCyberneticsRepairFatigue";
 
     private CyberwareDurabilityData() {}
@@ -39,7 +44,10 @@ public final class CyberwareDurabilityData {
         if (slot == null) return 0;
         if (!(stack.getItem() instanceof ICyberwareItem cyberwareItem)) return 0;
 
-        return Math.max(1, cyberwareItem.getMaxCyberwareDurability(stack, slot));
+        int base = Math.max(1, cyberwareItem.getMaxCyberwareDurability(stack, slot));
+        int unbreaking = CyberwareEnchantments.level(stack, Enchantments.UNBREAKING);
+        int ionRecurrence = CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.ION_RECURRENCE);
+        return Math.round(base * (1.0F + 0.15F * unbreaking + (ionRecurrence > 0 ? 0.5F : 0.0F)));
     }
 
     public static int getDurability(ItemStack stack, CyberwareSlot slot) {
@@ -48,11 +56,16 @@ public final class CyberwareDurabilityData {
 
         CompoundTag tag = getTag(stack);
 
-        if (!tag.contains(NBT_DURABILITY)) {
-            return maxDurability;
+        if (tag.contains(NBT_DAMAGE)) {
+            return Mth.clamp(maxDurability - tag.getInt(NBT_DAMAGE), 0, maxDurability);
         }
-
-        return Mth.clamp(tag.getInt(NBT_DURABILITY), 0, maxDurability);
+        if (tag.contains(NBT_DURABILITY) && stack.getItem() instanceof ICyberwareItem implant) {
+            // Legacy Dense Battery stacks stored remaining durability against a 2,500-point cap.
+            int base = implant instanceof DenseBatteryItem ? 2500 : Math.max(1, implant.getMaxCyberwareDurability(stack, slot));
+            int damage = base - Mth.clamp(tag.getInt(NBT_DURABILITY), 0, base);
+            return maxDurability - damage;
+        }
+        return maxDurability;
     }
 
     public static void setDurability(ItemStack stack, CyberwareSlot slot, int durability) {
@@ -62,8 +75,20 @@ public final class CyberwareDurabilityData {
         if (maxDurability <= 0) return;
 
         CompoundTag tag = getTag(stack);
-        tag.putInt(NBT_DURABILITY, Mth.clamp(durability, 0, maxDurability));
+        tag.remove(NBT_DURABILITY);
+        tag.putInt(NBT_DAMAGE, maxDurability - Mth.clamp(durability, 0, maxDurability));
+        if (durability >= maxDurability) tag.remove(NBT_REDUNDANCY_SPENT);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static boolean spendRedundancy(ItemStack stack) {
+        if (CyberwareEnchantments.level(stack, CyberwareEnchantments.REDUNDANCY) == 0) return false;
+
+        CompoundTag tag = getTag(stack);
+        if (tag.getBoolean(NBT_REDUNDANCY_SPENT)) return false;
+        tag.putBoolean(NBT_REDUNDANCY_SPENT, true);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return true;
     }
 
     public static int getRepairFatigue(ItemStack stack) {

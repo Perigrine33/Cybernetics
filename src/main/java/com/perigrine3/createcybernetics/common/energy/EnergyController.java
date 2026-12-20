@@ -6,10 +6,14 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
+import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager.BatteryChargeSource;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackRuntimeManager;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.event.custom.CyberwarePowerStateChangeEvent;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.skin.EMPThreadingItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +40,8 @@ public final class EnergyController {
     private static final String NBT_EMP_THREADING_GRACE_UNTIL = "cc_emp_threading_grace_until";
     private static final int EMP_THREADING_GRACE_TICKS = 60;
 
+    private record GeneratedEnergy(int total, long recoveryWeight) {}
+
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
@@ -45,6 +51,7 @@ public final class EnergyController {
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
+        data.tickSurgeReserve();
 
         boolean empLikeShutdown = hasEmpLikeShutdownEffect(player);
 
@@ -63,9 +70,9 @@ public final class EnergyController {
         final boolean onCharger = chargerEnergyBudget > 0;
 
         int chargerCharge = computeChargerCharge(player, data, onCharger);
-        int tickGenerated = computeGeneratedEnergy(player, data);
+        GeneratedEnergy generated = computeGeneratedEnergy(player, data);
 
-        MutableInt genPool = new MutableInt(tickGenerated);
+        MutableInt genPool = new MutableInt(generated.total());
         MutableInt mainsPool = new MutableInt(onCharger ? chargerEnergyBudget : 0);
 
         payEnergyCosts(player, data, mainsPool, genPool);
@@ -73,11 +80,16 @@ public final class EnergyController {
         consumeGeneratedSurplus(player, data, genPool);
 
         depositGeneratedSurplus(player, data, genPool);
+        if (genPool.value > 0 && generated.recoveryWeight() > 0) {
+            // The unused portion is attributed proportionally to the generators that supplied it.
+            long recoveredHundredths = generated.recoveryWeight() * genPool.value / generated.total();
+            data.captureSurge(recoveredHundredths);
+        }
 
         if (onCharger && chargerCharge > 0 && mainsPool.value > 0) {
             int receivedFromCharger = Math.min(chargerCharge, mainsPool.value);
 
-            data.receiveEnergy(player, receivedFromCharger);
+            data.receiveEnergy(player, receivedFromCharger, BatteryChargeSource.CHARGER);
 
             if (mainsPool.value != Integer.MAX_VALUE) {
                 mainsPool.value = Math.max(0, mainsPool.value - receivedFromCharger);
@@ -89,6 +101,7 @@ public final class EnergyController {
 
     private static void shutdownAllCyberwareEnergy(Player player, PlayerCyberwareData data) {
         data.setEnergyStored(player, 0);
+        data.clearSurgeReserve();
 
         for (var entry : data.getAll().entrySet()) {
             CyberwareSlot slot = entry.getKey();
@@ -161,8 +174,9 @@ public final class EnergyController {
         return computeChargerCharge(player, data, true);
     }
 
-    private static int computeGeneratedEnergy(Player player, PlayerCyberwareData data) {
+    private static GeneratedEnergy computeGeneratedEnergy(Player player, PlayerCyberwareData data) {
         int tickGenerated = 0;
+        long recoveryWeight = 0;
 
         for (var entry : data.getAll().entrySet()) {
             CyberwareSlot slot = entry.getKey();
@@ -182,12 +196,16 @@ public final class EnergyController {
                 if (gen <= 0) continue;
 
                 if (shouldGenerate(item, player, stack, slot)) {
-                    tickGenerated += gen;
+                    int generation = CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.GENERATION);
+                    int produced = generation > 0 ? cw.applyGenerationBonus(gen, Math.min(3, generation)) : gen;
+                    tickGenerated += produced;
+                    int recovery = Math.min(3, CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.SURGE_RECOVERY));
+                    recoveryWeight += (long) produced * recovery * 10;
                 }
             }
         }
 
-        return Math.max(0, tickGenerated);
+        return new GeneratedEnergy(Math.max(0, tickGenerated), recoveryWeight);
     }
 
     private static void payEnergyCosts(Player player, PlayerCyberwareData data, MutableInt mainsPool, MutableInt genPool) {
@@ -227,14 +245,23 @@ public final class EnergyController {
                 int drainMultiplier = QuickhackRuntimeManager.getEnergyConsumptionMultiplier(player, slot, idx);
 
                 int use = item.getEnergyUsedPerTick(player, stack, slot);
-                if (use > 0) use *= drainMultiplier;
+                if (use > 0 && item instanceof CustomCyberwareItem) {
+                    if (!data.isEnabled(slot, idx) || !CyberwareDurabilityManager.isFunctional(player, cw)) {
+                        updatePowered(player, data, slot, idx, cw, false);
+                        continue;
+                    }
+                    use = (int) Math.min(Integer.MAX_VALUE, (long) use * drainMultiplier);
+                } else if (use > 0) {
+                    use *= drainMultiplier;
+                }
 
                 if (use > 0) {
+                    use = cw.applyEfficiency(use, CyberwareEnchantments.efficiency(stack));
                     powered = tryPayEnergy(data, mainsPool, genPool, use);
                 }
 
                 if (powered && item.shouldConsumeActivationEnergyThisTick(player, stack, slot)) {
-                    int actCost = item.getEnergyActivationCost(player, stack, slot);
+                    int actCost = CyberwareEnchantments.activationCost(stack, item.getEnergyActivationCost(player, stack, slot));
                     if (actCost > 0) actCost *= drainMultiplier;
 
                     if (actCost > 0) {
@@ -328,8 +355,7 @@ public final class EnergyController {
         if (genLeftover <= 0) return;
 
         if (canAcceptGeneratedSurplus(player, data)) {
-            data.receiveEnergy(player, genLeftover);
-            genPool.value = 0;
+            genPool.value -= data.receiveEnergy(player, genLeftover, BatteryChargeSource.GENERATOR);
         }
     }
 

@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.model.AttachmentAnchor;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import com.perigrine3.createcybernetics.client.model.PlayerAttachmentManager;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -284,7 +284,8 @@ public class RetractableClawsItem extends Item implements ICyberwareItem {
 
             HumanoidArm arm = event.getArm();
             CyberwareSlot slot = (arm == HumanoidArm.LEFT) ? CyberwareSlot.LARM : CyberwareSlot.RARM;
-            if (!hasEnabledClawsInSlot(data, slot)) return;
+            ItemStack sourceStack = findEnabledClawsInSlot(data, slot);
+            if (sourceStack.isEmpty()) return;
 
             float armX = (arm == HumanoidArm.LEFT) ? 5.0F : -5.0F;
             float armY = 2.0F;
@@ -311,8 +312,8 @@ public class RetractableClawsItem extends Item implements ICyberwareItem {
 
                 PlayerAttachmentManager.applyKnuckleClawTransform(pose, anchor);
 
-                var vc = buffers.getBuffer(model.renderType(tex));
-                model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                AttachmentModelRenderer.render(model, tex, model.renderType(tex), pose, buffers, light,
+                        0xFFFFFFFF, sourceStack.isEnchanted());
             } finally {
                 pose.popPose();
             }
@@ -321,9 +322,9 @@ public class RetractableClawsItem extends Item implements ICyberwareItem {
         private ClientFirstPerson() {}
     }
 
-    private static boolean hasEnabledClawsInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
+    private static ItemStack findEnabledClawsInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
         InstalledCyberware[] arr = data.getAll().get(slot);
-        if (arr == null) return false;
+        if (arr == null) return ItemStack.EMPTY;
 
         for (int i = 0; i < arr.length; i++) {
             InstalledCyberware cw = arr[i];
@@ -334,9 +335,9 @@ public class RetractableClawsItem extends Item implements ICyberwareItem {
 
             if (!(st.getItem() instanceof RetractableClawsItem)) continue;
 
-            if (data.isEnabled(slot, i)) return true;
+            if (data.isEnabled(slot, i)) return st;
         }
 
-        return false;
+        return ItemStack.EMPTY;
     }
 }

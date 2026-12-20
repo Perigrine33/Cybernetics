@@ -250,7 +250,6 @@ public final class SandevistanMirageTrail {
     /* ---------------- NETWORK PATH ---------------- */
 
     /**
-     * Called from your ModPayloads playToClient handler.
      * Payload contains sender-captured pose rotations.
      */
     public static void acceptNetworkSnapshot(SandevistanSnapshotPayload p) {

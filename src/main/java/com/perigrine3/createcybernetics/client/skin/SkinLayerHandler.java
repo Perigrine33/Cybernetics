@@ -151,7 +151,7 @@ public final class SkinLayerHandler extends RenderLayer<AbstractClientPlayer, Pl
                                 glintVc,
                                 packedLight,
                                 OverlayTexture.NO_OVERLAY,
-                                0xFFFFFFFF
+                                modifier.getColor()
                         );
                     }
                 } finally {

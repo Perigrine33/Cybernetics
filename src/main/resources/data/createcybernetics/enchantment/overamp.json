@@ -1,0 +1,21 @@
+{
+  "description": {
+    "translate": "enchantment.createcybernetics.overamp"
+  },
+  "supported_items": "#createcybernetics:enchantable/dense_batteries",
+  "weight": 5,
+  "max_level": 3,
+  "min_cost": {
+    "base": 10,
+    "per_level_above_first": 8
+  },
+  "max_cost": {
+    "base": 35,
+    "per_level_above_first": 8
+  },
+  "anvil_cost": 2,
+  "slots": [
+    "any"
+  ],
+  "exclusive_set": "#createcybernetics:exclusive_set/overamp"
+}

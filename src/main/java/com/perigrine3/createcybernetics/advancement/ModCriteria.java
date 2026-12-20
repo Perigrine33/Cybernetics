@@ -14,6 +14,15 @@ public final class ModCriteria {
     public static final DeferredRegister<CriterionTrigger<?>> TRIGGER_TYPES =
             DeferredRegister.create(Registries.TRIGGER_TYPE, CreateCybernetics.MODID);
 
+    public static final DeferredHolder<CriterionTrigger<?>, OnoSendaiCyberspace7Trigger> ONO_SENDAI_CYBERSPACE_7 =
+            TRIGGER_TYPES.register("ono_sendai_cyberspace_7", OnoSendaiCyberspace7Trigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, TheBodyWasMeatTrigger> THE_BODY_WAS_MEAT =
+            TRIGGER_TYPES.register("the_body_was_meat", TheBodyWasMeatTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, AllTheMeatAndAllItWantsTrigger> ALL_THE_MEAT_AND_ALL_IT_WANTS =
+            TRIGGER_TYPES.register("all_the_meat_and_all_it_wants", AllTheMeatAndAllItWantsTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, APrisonOfFleshTrigger> A_PRISON_OF_FLESH =
+            TRIGGER_TYPES.register("a_prison_of_flesh", APrisonOfFleshTrigger::new);
+
     public static final DeferredHolder<CriterionTrigger<?>, FirstScavengedCyberwareTrigger> FIRST_SCAVENGED_CYBERWARE =
             TRIGGER_TYPES.register("first_scavenged_cyberware", FirstScavengedCyberwareTrigger::new);
     public static final DeferredHolder<CriterionTrigger<?>, FirstCyberwareTrigger> FIRST_CYBERWARE =

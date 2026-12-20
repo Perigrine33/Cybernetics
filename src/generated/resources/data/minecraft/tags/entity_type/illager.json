@@ -1,5 +1,7 @@
 {
   "values": [
+    "createcybernetics:cyberpillager",
+    "createcybernetics:technomancer",
     "createcybernetics:ripper",
     "createcybernetics:smasher"
   ]

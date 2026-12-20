@@ -3,10 +3,13 @@ package com.perigrine3.createcybernetics.screen.custom.computer;
 import com.perigrine3.createcybernetics.block.ModBlocks;
 import com.perigrine3.createcybernetics.block.entity.ComputerBlockEntity;
 import com.perigrine3.createcybernetics.block.entity.ComputerTowerBlockEntity;
+import com.perigrine3.createcybernetics.block.entity.ServerTowerBlockEntity;
 import com.perigrine3.createcybernetics.common.multiblock.ServerTowerMultiblock;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonManager;
 import com.perigrine3.createcybernetics.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -14,6 +17,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.SimpleContainerData;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.DungeonStats;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -31,6 +37,8 @@ public class ComputerMenu extends AbstractContainerMenu {
     private final BlockPos computerPos;
     private final boolean connected;
     private final boolean serverTowerConnected;
+    private final SimpleContainerData dungeonStats = new SimpleContainerData(5);
+    private ServerTowerBlockEntity statsTower;
 
     public ComputerMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buffer) {
         this(containerId, playerInventory, getComputerBlockEntity(playerInventory, buffer.readBlockPos()));
@@ -45,7 +53,8 @@ public class ComputerMenu extends AbstractContainerMenu {
         Level level = playerInventory.player.level();
         BlockEntity blockEntityBelow = level.getBlockEntity(computerPos.below());
 
-        this.serverTowerConnected = ServerTowerMultiblock.isComputerPosition(level, computerPos);
+        BlockPos serverTowerPos = ServerTowerMultiblock.getComputerControllerPos(level, computerPos);
+        this.serverTowerConnected = serverTowerPos != null;
 
         Container towerContainer;
 
@@ -63,6 +72,13 @@ public class ComputerMenu extends AbstractContainerMenu {
         }
 
         addHiddenTowerSlots(towerContainer);
+        if (level instanceof ServerLevel serverLevel && serverTowerPos != null
+                && level.getBlockEntity(serverTowerPos) instanceof ServerTowerBlockEntity tower
+                && tower.hasProvisionedArchitecture()) {
+            statsTower = tower;
+            updateStats(CyberspaceDungeonManager.getDungeonStats(serverLevel.getServer(), tower.getServerId()));
+        }
+        addDataSlots(dungeonStats);
     }
 
     private static ComputerBlockEntity getComputerBlockEntity(Inventory playerInventory, BlockPos computerPos) {
@@ -97,6 +113,45 @@ public class ComputerMenu extends AbstractContainerMenu {
 
     public boolean isServerTowerConnected() {
         return serverTowerConnected;
+    }
+
+    private void updateStats(DungeonStats stats) {
+        dungeonStats.set(0, stats.roomCount());
+        dungeonStats.set(1, stats.accessNodeCount());
+        dungeonStats.set(2, stats.anchorCount());
+        dungeonStats.set(3, stats.ice().ordinal());
+        dungeonStats.set(4, stats.defenseLevel());
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (statsTower != null && statsTower.getLevel() instanceof ServerLevel level) {
+            var record = CyberspaceDungeonManager.getProvisionedDungeon(level.getServer(), statsTower.getServerId());
+            if (record == null || statsTower.isRemoved()) updateStats(DungeonStats.UNAVAILABLE);
+            else if (record.generated() && record.stats().anchorCount() >= 0) updateStats(record.stats());
+        }
+        super.broadcastChanges();
+    }
+
+    public int getDungeonAnchorCount() {
+        return dungeonStats.get(2);
+    }
+
+    public String getIceProgram() {
+        IceProgram ice = IceProgram.values()[dungeonStats.get(3)];
+        return ice == IceProgram.UNKNOWN ? "NOT AVAILABLE" : ice.name() + " ICE";
+    }
+
+    public int getDefenseLevel() {
+        return dungeonStats.get(4);
+    }
+
+    public int getDungeonRoomCount() {
+        return dungeonStats.get(0);
+    }
+
+    public int getDungeonAccessNodeCount() {
+        return dungeonStats.get(1);
     }
 
     public List<ItemStack> getTowerShards() {

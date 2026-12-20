@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.item.cyberware.bone;
 
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.compat.caelus.CaelusCompat;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
@@ -162,7 +163,8 @@ public class DeployableElytraItem extends Item implements ICyberwareItem {
             if (player.isFallFlying()) {
                 ensureActivationPaid(state.anyInstalledStack, data);
 
-                if (!data.tryConsumeEnergy(GLIDE_COST_PER_TICK)) {
+                if (!data.tryConsumeEnergy(state.activeImplant.applyEfficiency(
+                        GLIDE_COST_PER_TICK, CyberwareEnchantments.efficiency(state.anyInstalledStack)))) {
 
                 }
 
@@ -180,17 +182,18 @@ public class DeployableElytraItem extends Item implements ICyberwareItem {
             final boolean installed;
             final boolean active;
             final ItemStack anyInstalledStack;
+            final InstalledCyberware activeImplant;
 
-            private CyberState(boolean installed, boolean active, ItemStack anyInstalledStack) {
+            private CyberState(boolean installed, InstalledCyberware activeImplant, ItemStack anyInstalledStack) {
                 this.installed = installed;
-                this.active = active;
+                this.active = activeImplant != null;
                 this.anyInstalledStack = anyInstalledStack;
+                this.activeImplant = activeImplant;
             }
         }
 
         private static CyberState getCyberState(Player player, PlayerCyberwareData data) {
             boolean installed = false;
-            boolean active = false;
             ItemStack anyStack = ItemStack.EMPTY;
 
             for (int i = 0; i < CyberwareSlot.BONE.size; i++) {
@@ -207,11 +210,10 @@ public class DeployableElytraItem extends Item implements ICyberwareItem {
                 if (!data.isEnabled(CyberwareSlot.BONE, i)) continue;
                 if (!inst.isPowered()) continue;
 
-                active = true;
-                break;
+                return new CyberState(true, inst, stack);
             }
 
-            return new CyberState(installed, active, anyStack);
+            return new CyberState(installed, null, anyStack);
         }
     }
 
@@ -242,7 +244,7 @@ public class DeployableElytraItem extends Item implements ICyberwareItem {
             return true;
         }
 
-        if (!data.tryConsumeEnergy(ACTIVATION_COST)) {
+        if (!data.tryConsumeEnergy(CyberwareEnchantments.activationCost(stack, ACTIVATION_COST))) {
             return false;
         }
 

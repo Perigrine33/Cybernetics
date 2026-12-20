@@ -1,0 +1,27 @@
+{
+  "parent": "createcybernetics:cyberware/first_ripperdoc_visit",
+  "criteria": {
+    "ono_sendai_cyberspace_7": {
+      "trigger": "createcybernetics:ono_sendai_cyberspace_7"
+    }
+  },
+  "display": {
+    "background": "createcybernetics:textures/block/blankmachine.png",
+    "description": {
+      "translate": "advancement.ono_sendai_cyberspace_7.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "createcybernetics:brainupgrades_cyberdeck"
+    },
+    "title": {
+      "translate": "advancement.ono_sendai_cyberspace_7"
+    }
+  },
+  "requirements": [
+    [
+      "ono_sendai_cyberspace_7"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

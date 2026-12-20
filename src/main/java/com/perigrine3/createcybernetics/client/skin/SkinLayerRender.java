@@ -318,21 +318,21 @@ public final class SkinLayerRender {
 
                             if (arm == HumanoidArm.RIGHT) {
                                 if (modifier.rendersOverlayPart(SkinModifier.OverlayPart.RIGHT_ARM)) {
-                                    model.rightArm.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                                    model.rightArm.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, modifier.getColor());
                                 }
 
                                 if (request.shouldRenderOverlaySleeve()
                                         && modifier.rendersOverlayPart(SkinModifier.OverlayPart.RIGHT_SLEEVE)) {
-                                    model.rightSleeve.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                                    model.rightSleeve.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, modifier.getColor());
                                 }
                             } else {
                                 if (modifier.rendersOverlayPart(SkinModifier.OverlayPart.LEFT_ARM)) {
-                                    model.leftArm.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                                    model.leftArm.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, modifier.getColor());
                                 }
 
                                 if (request.shouldRenderOverlaySleeve()
                                         && modifier.rendersOverlayPart(SkinModifier.OverlayPart.LEFT_SLEEVE)) {
-                                    model.leftSleeve.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                                    model.leftSleeve.render(poseStack, glintVc, light, OverlayTexture.NO_OVERLAY, modifier.getColor());
                                 }
                             }
                         }

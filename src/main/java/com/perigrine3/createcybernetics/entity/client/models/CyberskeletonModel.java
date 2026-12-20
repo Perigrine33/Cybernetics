@@ -39,23 +39,41 @@ public class CyberskeletonModel<T extends CyberskeletonEntity> extends Hierarchi
     }
 
     public static LayerDefinition createBodyLayer() {
+        return createLayer(CubeDeformation.NONE, 64);
+    }
+
+    public static LayerDefinition createBoneOverlayLayer() {
+        return createLayer(new CubeDeformation(0.02F), 32);
+    }
+
+    private static LayerDefinition createLayer(CubeDeformation deformation, int textureHeight) {
         MeshDefinition meshdefinition = new MeshDefinition();
         PartDefinition partdefinition = meshdefinition.getRoot();
         PartDefinition waist = partdefinition.addOrReplaceChild("waist", CubeListBuilder.create(), PartPose.offset(0.0F, 12.0F, 0.0F));
         PartDefinition body = waist.addOrReplaceChild("body", CubeListBuilder.create().texOffs(16, 16)
-                .addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -12.0F, 0.0F));
+                .addBox(-4.0F, 0.0F, -2.0F, 8.0F, 12.0F, 4.0F, deformation), PartPose.offset(0.0F, -12.0F, 0.0F));
         PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 0)
-                .addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+                .addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, deformation), PartPose.offset(0.0F, 0.0F, 0.0F));
         body.addOrReplaceChild("rightArm", CubeListBuilder.create().texOffs(40, 16)
-                .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-5.0F, 2.0F, 0.0F));
+                .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F, deformation), PartPose.offset(-5.0F, 2.0F, 0.0F));
         body.addOrReplaceChild("leftArm", CubeListBuilder.create().texOffs(40, 16).mirror()
-                .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(5.0F, 2.0F, 0.0F));
+                .addBox(-1.0F, -2.0F, -1.0F, 2.0F, 12.0F, 2.0F, deformation).mirror(false), PartPose.offset(5.0F, 2.0F, 0.0F));
         body.addOrReplaceChild("rightLeg", CubeListBuilder.create().texOffs(0, 16)
-                .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-2.0F, 12.0F, 0.0F));
+                .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, deformation), PartPose.offset(-2.0F, 12.0F, 0.0F));
         body.addOrReplaceChild("leftLeg", CubeListBuilder.create().texOffs(0, 16).mirror()
-                .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(2.0F, 12.0F, 0.0F));
+                .addBox(-1.0F, 0.0F, -1.0F, 2.0F, 12.0F, 2.0F, deformation).mirror(false), PartPose.offset(2.0F, 12.0F, 0.0F));
 
-        return LayerDefinition.create(meshdefinition, 64, 64);
+        return LayerDefinition.create(meshdefinition, 64, textureHeight);
+    }
+
+    public void copyPoseFrom(CyberskeletonModel<T> source) {
+        waist.copyFrom(source.waist);
+        body.copyFrom(source.body);
+        head.copyFrom(source.head);
+        rightArm.copyFrom(source.rightArm);
+        leftArm.copyFrom(source.leftArm);
+        rightLeg.copyFrom(source.rightLeg);
+        leftLeg.copyFrom(source.leftLeg);
     }
 
     //Thx w1shadel (https://github.com/w1shadel/Cyberware-1.20.1-Port/blob/1.20.1-latest/src/main/java/com/Maxwell/cyber_ware_port/Common/Entity/Monster/CyberSkeleton/CyberSkeletonModel.java)

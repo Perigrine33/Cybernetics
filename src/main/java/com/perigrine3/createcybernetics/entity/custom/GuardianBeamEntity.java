@@ -4,8 +4,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,6 +35,11 @@ public class GuardianBeamEntity extends Entity {
             SynchedEntityData.defineId(GuardianBeamEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> CHARGING =
             SynchedEntityData.defineId(GuardianBeamEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> RED_BEACON =
+            SynchedEntityData.defineId(GuardianBeamEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private BeamSample previousBeam;
+    private BeamSample currentBeam;
 
     public GuardianBeamEntity(EntityType<? extends GuardianBeamEntity> type, Level level) {
         super(type, level);
@@ -54,11 +61,27 @@ public class GuardianBeamEntity extends Entity {
 
         builder.define(POWER, 1.0F);
         builder.define(CHARGING, false);
+        builder.define(RED_BEACON, false);
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (isRedBeacon()) {
+            if (level().isClientSide()) {
+                previousBeam = currentBeam;
+                Vec3 delta = getEnd().subtract(getStart());
+                Vec3 direction = delta.normalize();
+                if (currentBeam != null) {
+                    direction = delta.lengthSqr() < 1.0E-8 ? currentBeam.direction()
+                            : currentBeam.direction().lerp(direction, 0.65).normalize();
+                }
+                currentBeam = new BeamSample(direction, delta.length());
+            } else if (!(level().getEntity(getShooterId()) instanceof LivingEntity owner) || !owner.isAlive()) {
+                discard();
+                return;
+            }
+        }
         int life = getLife() - 1;
         setLife(life);
         if (life <= 0) discard();
@@ -121,4 +144,24 @@ public class GuardianBeamEntity extends Entity {
     public void setCharging(boolean charging) {
         this.entityData.set(CHARGING, charging);
     }
+
+    public boolean isRedBeacon() {
+        return entityData.get(RED_BEACON);
+    }
+
+    public void setRedBeacon() {
+        entityData.set(RED_BEACON, true);
+    }
+
+    public Vec3 interpolatedBeaconDelta(float partialTick) {
+        if (currentBeam == null) return getEnd().subtract(getStart());
+        if (previousBeam == null) return currentBeam.direction().scale(currentBeam.length());
+
+        // Interpolate direction independently of distance so changing impact depth doesn't jerk the sweep.
+        Vec3 direction = previousBeam.direction().lerp(currentBeam.direction(), partialTick).normalize();
+        double length = Mth.lerp(partialTick, previousBeam.length(), currentBeam.length());
+        return direction.scale(length);
+    }
+
+    private record BeamSample(Vec3 direction, double length) {}
 }

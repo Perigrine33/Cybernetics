@@ -65,7 +65,8 @@ public final class CyberneticsCommand {
             "dragoon",
             "copernicus",
             "genos",
-            "kildare"
+            "kildare",
+            "wiseman"
     };
 
     private static final SuggestionProvider<CommandSourceStack> CYBERWARE_ITEM_SUGGESTIONS =
@@ -295,7 +296,7 @@ public final class CyberneticsCommand {
             }
         }
 
-        int humanityCost = cyberwareItem.getHumanityCost();
+        int humanityCost = cyberwareItem.getHumanityCost(installStack);
 
         InstalledCyberware installed = new InstalledCyberware(
                 installStack,
@@ -318,6 +319,12 @@ public final class CyberneticsCommand {
     private static InstallPlacement findFbcRecipePlacement(PlayerCyberwareData data, ItemStack incoming, CyberwareSlot... allowedSlots) {
         if (data == null) return null;
         if (incoming == null || incoming.isEmpty()) return null;
+
+        // Wiseman needs all five brain slots when the Internal Link is installed there.
+        if (incoming.is(ModItems.BRAINUPGRADES_CYBERBRAIN.get())) {
+            InstallPlacement brain = findDefaultReplacementPlacement(data, allowedSlots);
+            if (brain != null) return brain;
+        }
 
         InstallPlacement empty = findEmptyPlacement(data, allowedSlots);
         if (empty != null) {
@@ -498,6 +505,7 @@ public final class CyberneticsCommand {
             case "copernicus" -> copernicusRequirements();
             case "genos" -> genosRequirements();
             case "kildare" -> kildareRequirements();
+            case "wiseman" -> wisemanRequirements();
             default -> null;
         };
     }
@@ -635,6 +643,16 @@ public final class CyberneticsCommand {
         list.add(req(ModItems.EYEUPGRADES_HUDJACK, CyberwareSlot.EYES));
         list.add(req(ModItems.ARMUPGRADES_CRAFTHANDS, CyberwareSlot.LARM, CyberwareSlot.RARM));
         list.add(req(ModItems.ARMUPGRADES_RIPPERCLAW, CyberwareSlot.LARM, CyberwareSlot.RARM));
+        return list;
+    }
+
+    private static List<FbcRequirement> wisemanRequirements() {
+        ArrayList<FbcRequirement> list = baseRequirements(ModItems.SKINUPGRADES_METALPLATING);
+        list.add(req(ModItems.BRAINUPGRADES_CYBERBRAIN, CyberwareSlot.BRAIN));
+        list.add(req(ModItems.BRAINUPGRADES_COAXIALPORT, CyberwareSlot.BRAIN));
+        list.add(req(ModItems.BRAINUPGRADES_CYBERDECK, CyberwareSlot.BRAIN));
+        list.add(req(ModItems.BRAINUPGRADES_ICEPROTOCOL, CyberwareSlot.BRAIN));
+        list.add(req(ModItems.ARMUPGRADES_INTERNALLINK, CyberwareSlot.LARM, CyberwareSlot.RARM, CyberwareSlot.BRAIN));
         return list;
     }
 
@@ -948,7 +966,10 @@ public final class CyberneticsCommand {
                 "genos_strength",
 
                 "kildare_strength",
-                "kildare_speed"
+                "kildare_speed",
+
+                "wiseman_ram",
+                "wiseman_ram_regen"
         };
 
         for (String id : ids) {

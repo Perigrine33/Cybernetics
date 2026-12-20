@@ -6,10 +6,13 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.damage.ModDamageTypes;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,6 +20,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
@@ -158,6 +162,11 @@ public final class AdvancementEventHooks {
         com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile profile = event.getCurrentProfile();
         if (data == null || profile == null) return;
 
+        if (data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN)
+                && data.hasSpecificItem(ModItems.BRAINUPGRADES_COAXIALPORT.get(), CyberwareSlot.BRAIN)) {
+            ModCriteria.ONO_SENDAI_CYBERSPACE_7.get().trigger(player);
+        }
+
         if (data.hasChipwareShardExact(ModItems.DATA_SHARD_RED.get())) {
             ModCriteria.KUNG_FU.get().trigger(player);
         }
@@ -197,11 +206,31 @@ public final class AdvancementEventHooks {
         ItemStack eaten = event.getItem();
         if (eaten.isEmpty()) return;
 
-        if (eaten.is(ModItems.BONE_MARROW.get())) {
+        if (eaten.getFoodProperties(player) != null) checkMeatspaceCare(player);
+
+        if (ModItems.BONE_MARROW != null && eaten.is(ModItems.BONE_MARROW.get())) {
             ModCriteria.BONES_AND_ALL.get().trigger(player);
         }
     }
 
+
+    @SubscribeEvent
+    public static void onWakeUp(PlayerWakeUpEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isSleepingLongEnough()) return;
+        // Surgery also uses the sleeping pose.
+        if (player.getSleepingPos().filter(pos -> player.level().getBlockState(pos).is(BlockTags.BEDS)).isPresent()) {
+            checkMeatspaceCare(player);
+        }
+    }
+
+    private static void checkMeatspaceCare(ServerPlayer player) {
+        if (player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)
+                || CyberspaceTravelManager.hasReturnPoint(player)) return;
+        var jackIn = player.server.getAdvancements().get(ModCriteria.THE_BODY_WAS_MEAT.getId().withPrefix("cyberware/"));
+        if (jackIn != null && player.getAdvancements().getOrStartProgress(jackIn).isDone()) {
+            ModCriteria.ALL_THE_MEAT_AND_ALL_IT_WANTS.get().trigger(player);
+        }
+    }
 
     // HELPERS
     private static boolean isFullBorgSetActive(PlayerCyberwareData data) {

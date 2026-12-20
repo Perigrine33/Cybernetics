@@ -6,24 +6,19 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public class MaterializedPingItem extends BowItem {
+public class MaterializedPingItem extends MaterializedMacroprogramBowItem {
     public static final String PING_PROJECTILE_FLAG = "CreateCyberneticsPingProjectile";
 
     public MaterializedPingItem(Properties properties) {
-        super(properties);
+        super(properties, 0x17FFFF);
     }
 
     @Override
-    protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float velocity, float inaccuracy, float angle, LivingEntity target) {
-        super.shootProjectile(shooter, projectile, index, velocity, inaccuracy, angle, target);
-
-        if (!shooter.level().isClientSide) {
-            projectile.getPersistentData().putBoolean(PING_PROJECTILE_FLAG, true);
-        }
+    protected void markProjectile(LivingEntity shooter, Projectile projectile) {
+        projectile.getPersistentData().putBoolean(PING_PROJECTILE_FLAG, true);
     }
 
     @Override

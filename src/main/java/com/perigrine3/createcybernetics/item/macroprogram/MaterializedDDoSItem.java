@@ -7,23 +7,19 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-public class MaterializedDDoSItem extends BowItem {
+public class MaterializedDDoSItem extends MaterializedMacroprogramBowItem {
     public static final String DDOS_PROJECTILE_FLAG = "CreateCyberneticsDDoSProjectile";
     private static final String DDOS_SHOT_FLAG = "CreateCyberneticsDDoSShot";
 
     public MaterializedDDoSItem(Properties properties) {
-        super(properties);
+        super(properties, 0xFF2F2F);
     }
 
     @Override
-    protected void shootProjectile(LivingEntity shooter, Projectile projectile, int index, float velocity, float inaccuracy, float angle, LivingEntity target) {
-        super.shootProjectile(shooter, projectile, index, velocity, inaccuracy, angle, target);
-
-        if (shooter.level().isClientSide) return;
+    protected void markProjectile(LivingEntity shooter, Projectile projectile) {
 
         if (projectile instanceof AbstractArrow arrow) {
             arrow.getPersistentData().putBoolean(DDOS_PROJECTILE_FLAG, true);

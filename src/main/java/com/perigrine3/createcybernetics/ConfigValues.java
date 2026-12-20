@@ -35,7 +35,7 @@ public final class ConfigValues {
     public static boolean CRITICAL_DURABILITY_DEBUFFS = true;
 
     /** Durability lost for each point of incoming health damage. */
-    public static double DURABILITY_DAMAGE_SCALE = 1.0D;
+    public static double DURABILITY_DAMAGE_SCALE = 0.5D;
 
     /** Biological durability restored per point of food nutrition before fatigue. */
     public static int FOOD_DURABILITY_REPAIR_PER_NUTRITION = 4;
@@ -113,6 +113,9 @@ public final class ConfigValues {
      * a fixed vanilla baseline weight of 100.
      */
     public static int CYBERSKELETON_SPAWN_WEIGHT = 10;
+    public static int CYBERPILLAGER_SPAWN_WEIGHT = 10;
+    public static int CYBERPILLAGER_RAID_MIN_WAVE = 4;
+    public static double CYBERPILLAGER_RAID_CHANCE = 0.25D;
 
     /** Natural biome spawn-pool weight for Hogboys. */
     public static int HOGBOY_SPAWN_WEIGHT = 5;

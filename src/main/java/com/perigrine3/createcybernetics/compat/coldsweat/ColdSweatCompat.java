@@ -18,7 +18,6 @@ public final class ColdSweatCompat {
 
     public static final String MODID = "cold_sweat";
 
-    // Your modifier IDs (stable RLs)
     private static final ResourceLocation HEAT_RESIST_ID =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "cc_heat_resist");
     private static final ResourceLocation COLD_RESIST_ID =

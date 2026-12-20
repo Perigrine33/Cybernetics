@@ -439,16 +439,16 @@ public class SurgeryTableScreen extends AbstractContainerScreen<SurgeryTableMenu
                         : ItemStack.EMPTY;
 
                 if (marked && !installedStack.isEmpty() && installedStack.getItem() instanceof ICyberwareItem instItem) {
-                    humanity += instItem.getHumanityCost();
+                    humanity += instItem.getHumanityCost(installedStack);
                 }
 
                 if (staged) {
                     ItemStack stagedStack = guiStacks[invIndex];
                     if (!stagedStack.isEmpty() && stagedStack.getItem() instanceof ICyberwareItem stagedItem) {
                         if (!marked && !installedStack.isEmpty() && installedStack.getItem() instanceof ICyberwareItem instItem) {
-                            humanity += instItem.getHumanityCost();
+                            humanity += instItem.getHumanityCost(installedStack);
                         }
-                        humanity -= stagedItem.getHumanityCost();
+                        humanity -= stagedItem.getHumanityCost(stagedStack);
                     }
                 }
             }

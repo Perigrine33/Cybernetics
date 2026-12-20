@@ -1,0 +1,27 @@
+{
+  "parent": "createcybernetics:cyberware/ono_sendai_cyberspace_7",
+  "criteria": {
+    "the_body_was_meat": {
+      "trigger": "createcybernetics:the_body_was_meat"
+    }
+  },
+  "display": {
+    "background": "createcybernetics:textures/block/blankmachine.png",
+    "description": {
+      "translate": "advancement.the_body_was_meat.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "createcybernetics:link_cable"
+    },
+    "title": {
+      "translate": "advancement.the_body_was_meat"
+    }
+  },
+  "requirements": [
+    [
+      "the_body_was_meat"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

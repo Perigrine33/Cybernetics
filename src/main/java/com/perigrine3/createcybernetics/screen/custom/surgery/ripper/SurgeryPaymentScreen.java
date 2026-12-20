@@ -2,6 +2,7 @@ package com.perigrine3.createcybernetics.screen.custom.surgery.ripper;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.entity.custom.RipperEntity;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -33,6 +34,7 @@ public class SurgeryPaymentScreen extends AbstractContainerScreen<SurgeryPayment
 
     private static final int TOTAL_PRICE_X = 107;
     private static final int TOTAL_PRICE_Y = 97;
+    private static final int TIP_Y = 107;
 
     private static final int PAYMENT_LABEL_X = 25;
     private static final int PAYMENT_LABEL_Y = 97;
@@ -46,12 +48,12 @@ public class SurgeryPaymentScreen extends AbstractContainerScreen<SurgeryPayment
     private static final int TRUST_BAR_H = 8;
 
     private static final int CONFIRM_BUTTON_X = 44;
-    private static final int CONFIRM_BUTTON_Y = 111;
+    private static final int CONFIRM_BUTTON_Y = 117;
     private static final int CONFIRM_BUTTON_W = 40;
     private static final int CONFIRM_BUTTON_H = 16;
 
     private static final int CANCEL_BUTTON_X = 92;
-    private static final int CANCEL_BUTTON_Y = 111;
+    private static final int CANCEL_BUTTON_Y = 117;
     private static final int CANCEL_BUTTON_W = 40;
     private static final int CANCEL_BUTTON_H = 16;
 
@@ -125,7 +127,7 @@ public class SurgeryPaymentScreen extends AbstractContainerScreen<SurgeryPayment
 
         guiGraphics.fill(trustBarX, trustBarY, trustBarX + TRUST_BAR_W, trustBarY + TRUST_BAR_H, 0xFF202020);
 
-        float pct = Mth.clamp(menu.getTrustworthiness() / 100.0F, 0.0F, 1.0F);
+        float pct = Mth.clamp(menu.getTrustworthiness() / (float) RipperEntity.MAX_TRUSTWORTHINESS, 0.0F, 1.0F);
         int fill = (int) (TRUST_BAR_W * pct);
         int color = pct > 0.66F ? 0xFF2AFF00 : pct > 0.25F ? 0xFFFFAA00 : 0xFFFF0000;
 
@@ -154,6 +156,11 @@ public class SurgeryPaymentScreen extends AbstractContainerScreen<SurgeryPayment
         }
 
         guiGraphics.drawString(font, menu.getTotalPrice() + " Emeralds", TOTAL_PRICE_X, TOTAL_PRICE_Y, 0xFFFFFFFF, false);
+        int tip = menu.getTipEmeralds();
+        if (tip > 0) {
+            guiGraphics.drawString(font, Component.translatable("key.createcybernetics.rippergui.payment_tip", tip),
+                    TOTAL_PRICE_X, TIP_Y, 0xFF2AFF00, false);
+        }
         guiGraphics.drawString(font, "Payment", PAYMENT_LABEL_X, PAYMENT_LABEL_Y, 0xFFD0D0D0, false);
         guiGraphics.drawString(font, "Trustworthiness", TRUST_TITLE_X, TRUST_TITLE_Y, 0xFFFFFFFF, false);
     }

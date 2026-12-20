@@ -35,7 +35,9 @@ public class ModTags {
     public static class Items {
 
         public static final TagKey<Item> C_FOODS_RAW_MEATS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "foods/raw_meats"));
-        public static final TagKey<Item> FD_KNIVES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "tools/knives"));
+        public static final TagKey<Item> C_FOODS_COOKED_MEATS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "foods/cooked_meats"));
+        public static final TagKey<Item> ORIGINS_MEAT = ItemTags.create(ResourceLocation.fromNamespaceAndPath("origins", "meat"));
+        public static final TagKey<Item> FD_KNIVES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "tools/knife"));
         public static final TagKey<Item> C_TITANIUM = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/titanium"));
         public static final TagKey<Item> CRUSHED_RAW_MATERIALS = createTag("crushed_raw_materials");
 

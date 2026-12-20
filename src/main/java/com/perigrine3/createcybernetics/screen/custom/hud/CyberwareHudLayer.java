@@ -32,7 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -114,8 +114,6 @@ public final class CyberwareHudLayer {
     private static final int TOGGLE_ROW_GAP_PX = 2;
     private static final int TOGGLE_ICON_TEXT_GAP_PX = 4;
     private static final boolean TOGGLE_SHADOW = true;
-    private static final int TOGGLE_VISIBLE_ROWS = 5;
-    private static int toggleScrollOffset;
 
     private static final Component ENABLED_TXT = Component.literal("ENABLED");
     private static final Component DISABLED_TXT = Component.literal("DISABLED");
@@ -234,27 +232,9 @@ public final class CyberwareHudLayer {
                 screenPxH
         );
 
-        float toggleTextScale = BATTERY_SCALE_PX * VALUE_SCALE_REL * toggleLayout.scale;
-        float toggleIconScale = toggleTextScale;
-
-        int iconPx = Math.round(16f * toggleIconScale);
-        int lineH = Math.round(mc.font.lineHeight * toggleTextScale);
-        int rowH = Math.max(iconPx, lineH);
-        int rows = TOGGLE_VISIBLE_ROWS;
-
-        int enabledW = Math.round(mc.font.width(ENABLED_TXT.getString()) * toggleTextScale);
-        int disabledW = Math.round(mc.font.width(DISABLED_TXT.getString()) * toggleTextScale);
-        int statusW = Math.max(enabledW, disabledW);
-
-        int toggleW = iconPx + TOGGLE_ICON_TEXT_GAP_PX + statusW;
-        int toggleH = rows * rowH + Math.max(0, rows - 1) * TOGGLE_ROW_GAP_PX;
-
-        HudRect toggleList = clampRectToScreen(
-                new HudRect(toggleLayout.pixelX(screenPxW), toggleLayout.pixelY(screenPxH), toggleW, toggleH),
-                screenPxW,
-                screenPxH
-        );
-
+        PlayerCyberwareData toggleData = mc.player == null ? null : mc.player.getData(ModAttachments.CYBERWARE);
+        int toggleCount = toggleData == null ? 0 : visitToggleEntries(toggleData, null);
+        HudRect toggleList = toggleLayout(mc, toggleLayout, screenPxW, screenPxH, toggleCount).rect();
         float shardScale = BATTERY_SCALE_PX * VALUE_SCALE_REL * SHARDS_SCALE_REL * shardsLayout.scale;
         int shardIconPx = Math.round(16f * shardScale);
         int shardsW = (2 * shardIconPx) + SHARDS_ICON_GAP_PX;
@@ -404,6 +384,7 @@ public final class CyberwareHudLayer {
     }
 
     public static void renderCrosshairPreview(GuiGraphics gg, float partialTick, HudConfigClient.HudConfig cfg) {
+        if (!cfg.centerSpinner) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return;
@@ -920,32 +901,19 @@ public final class CyberwareHudLayer {
     }
 
     private static void renderToggleListPixels(GuiGraphics gg, Minecraft mc, LocalPlayer player, int screenPxW, int screenPxH, int hudTintArgb, HudConfigClient.HudConfig cfg) {
-        HudConfigClient.ComponentLayout layout = cfg.toggleList;
-
-        float hudTextScale = BATTERY_SCALE_PX * VALUE_SCALE_REL * layout.scale;
-        float hudIconScale = hudTextScale;
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
+        List<ToggleEntry> entries = new ArrayList<>();
+        int rows = visitToggleEntries(data, entries);
+        if (rows == 0) return;
 
-        List<ToggleEntry> entries = collectToggleEntries(data);
-
-        if (entries.isEmpty()) {
-            toggleScrollOffset = 0;
-            return;
-        }
-
-        int maxScrollOffset = Math.max(0, entries.size() - TOGGLE_VISIBLE_ROWS);
-        toggleScrollOffset = Mth.clamp(toggleScrollOffset, 0, maxScrollOffset);
-
-        int rows = Math.min(TOGGLE_VISIBLE_ROWS, entries.size());
-
-        int iconPx = Math.round(16f * hudIconScale);
-        int lineH = Math.round(mc.font.lineHeight * hudTextScale);
-        int rowH = Math.max(iconPx, lineH);
-
-        HudRect rect = computeRectsForConfig(mc, cfg).toggleList();
-
+        ToggleLayout layout = toggleLayout(mc, cfg.toggleList, screenPxW, screenPxH, rows);
+        float hudTextScale = layout.scale();
+        float hudIconScale = hudTextScale;
+        int iconPx = layout.iconPx();
+        int lineH = layout.lineH();
+        int rowH = layout.rowH();
+        HudRect rect = layout.rect();
         int x0 = rect.x();
         int y0 = rect.y();
 
@@ -953,11 +921,7 @@ public final class CyberwareHudLayer {
         int disabledColor = rgbTint != 0 ? rgbTint : 0xFFFFFF;
 
         for (int row = 0; row < rows; row++) {
-            int entryIndex = toggleScrollOffset + row;
-
-            if (entryIndex >= entries.size()) break;
-
-            ToggleEntry entry = entries.get(entryIndex);
+            ToggleEntry entry = entries.get(row);
             int rowY = y0 + row * (rowH + TOGGLE_ROW_GAP_PX);
 
             gg.pose().pushPose();
@@ -979,70 +943,28 @@ public final class CyberwareHudLayer {
             gg.drawString(mc.font, line, 0, 0, color, TOGGLE_SHADOW);
             gg.pose().popPose();
         }
-
-        renderToggleScrollIndicators(gg, rect, entries.size(), rows);
     }
 
-    private static void renderToggleScrollIndicators(GuiGraphics gg, HudRect rect, int entryCount, int visibleRows) {
-        if (entryCount <= visibleRows) return;
+    private record ToggleLayout(HudRect rect, float scale, int iconPx, int lineH, int rowH) {}
 
-        int indicatorX = rect.x() + rect.w() + 3;
-        int indicatorTop = rect.y();
-        int indicatorBottom = rect.y() + rect.h();
-        int trackHeight = Math.max(1, indicatorBottom - indicatorTop);
-
-        gg.fill(indicatorX, indicatorTop, indicatorX + 1, indicatorBottom, 0x6600E5FF);
-
-        int maxScrollOffset = Math.max(1, entryCount - visibleRows);
-        int thumbHeight = Math.max(3, Math.round(trackHeight * visibleRows / (float) entryCount));
-        int availableTravel = Math.max(0, trackHeight - thumbHeight);
-        int thumbY = indicatorTop + Math.round(availableTravel * toggleScrollOffset / (float) maxScrollOffset);
-
-        gg.fill(indicatorX - 1, thumbY, indicatorX + 2, thumbY + thumbHeight, 0xFF00E5FF);
+    private static ToggleLayout toggleLayout(Minecraft mc, HudConfigClient.ComponentLayout layout,
+                                             int width, int height, int count) {
+        int rows = Math.max(1, count);
+        int available = Math.max(1, (height - (rows - 1) * TOGGLE_ROW_GAP_PX) / rows);
+        float scale = Math.min(BATTERY_SCALE_PX * VALUE_SCALE_REL * layout.scale,
+                available / (float) Math.max(16, mc.font.lineHeight));
+        int iconPx = Math.round(16 * scale);
+        int lineH = Math.round(mc.font.lineHeight * scale);
+        int rowH = Math.max(iconPx, lineH);
+        int statusW = Math.round(Math.max(mc.font.width(ENABLED_TXT), mc.font.width(DISABLED_TXT)) * scale);
+        HudRect rect = new HudRect(layout.pixelX(width), layout.pixelY(height),
+                iconPx + TOGGLE_ICON_TEXT_GAP_PX + statusW, rows * rowH + (rows - 1) * TOGGLE_ROW_GAP_PX);
+        return new ToggleLayout(clampRectToScreen(rect, width, height), scale, iconPx, lineH, rowH);
     }
 
-    public static boolean scrollToggleSidebar(double scrollDelta) {
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-
-        if (player == null) return false;
-        if (!CyberwareInstallQueries.hasHudAccess(player)) return false;
-
-        HudConfigClient.HudConfig cfg = HudConfigClient.get(player.getUUID());
-
-        if (!cfg.toggleList.enabled) return false;
-
-        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-
-        if (data == null) return false;
-
-        List<ToggleEntry> entries = collectToggleEntries(data);
-        int maxScrollOffset = Math.max(0, entries.size() - TOGGLE_VISIBLE_ROWS);
-
-        if (maxScrollOffset == 0) {
-            toggleScrollOffset = 0;
-            return false;
-        }
-
-        int previousOffset = toggleScrollOffset;
-
-        if (scrollDelta > 0.0D) {
-            toggleScrollOffset--;
-        } else if (scrollDelta < 0.0D) {
-            toggleScrollOffset++;
-        }
-
-        toggleScrollOffset = Mth.clamp(toggleScrollOffset, 0, maxScrollOffset);
-        return toggleScrollOffset != previousOffset;
-    }
-
-    public static void resetToggleSidebarScroll() {
-        toggleScrollOffset = 0;
-    }
-
-    private static List<ToggleEntry> collectToggleEntries(PlayerCyberwareData data) {
-        List<ToggleEntry> out = new ArrayList<>();
-
+    // Layout queries only need the count, so avoid copying item stacks for them.
+    private static int visitToggleEntries(PlayerCyberwareData data, List<ToggleEntry> out) {
+        int count = 0;
         for (var entry : data.getAll().entrySet()) {
             CyberwareSlot slot = entry.getKey();
             InstalledCyberware[] arr = entry.getValue();
@@ -1059,11 +981,12 @@ public final class CyberwareHudLayer {
                 if (stack == null || stack.isEmpty()) continue;
                 if (!stack.is(ModTags.Items.TOGGLEABLE_CYBERWARE)) continue;
 
-                out.add(new ToggleEntry(stack.copy(), data.isEnabled(slot, idx)));
+                count++;
+                if (out != null) out.add(new ToggleEntry(stack.copy(), data.isEnabled(slot, idx)));
             }
         }
 
-        return out;
+        return count;
     }
 
     private record ToggleEntry(ItemStack stack, boolean enabled) {}
@@ -1315,8 +1238,7 @@ public final class CyberwareHudLayer {
         ItemStack fuel = data.getHeatEngineStack(PlayerCyberwareData.HEAT_ENGINE_FUEL);
         if (fuel.isEmpty()) return burnRemaining;
 
-        Integer perItem = AbstractFurnaceBlockEntity.getFuel().get(fuel.getItem());
-        int perItemTicks = perItem != null ? Math.max(0, perItem) : 0;
+        int perItemTicks = Math.max(0, fuel.getBurnTime(RecipeType.SMELTING));
 
         if (perItemTicks <= 0) return burnRemaining;
 

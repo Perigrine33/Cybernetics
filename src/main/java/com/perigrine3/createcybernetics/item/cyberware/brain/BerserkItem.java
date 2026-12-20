@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import com.perigrine3.createcybernetics.util.ModTags;
@@ -189,7 +190,9 @@ public class BerserkItem extends Item implements ICyberwareItem {
         CompoundTag pd = player.getPersistentData();
 
         pd.putLong(NBT_ACTIVE_UNTIL, now + ACTIVE_DURATION_TICKS);
-        pd.putLong(NBT_COOLDOWN_UNTIL, now + ACTIVE_DURATION_TICKS + COOLDOWN_DURATION_TICKS);
+        int cooldown = CyberwareEnchantments.cooldown(player, CyberwareSlot.BRAIN,
+                ModItems.BRAINUPGRADES_BERSERK.get(), COOLDOWN_DURATION_TICKS);
+        pd.putLong(NBT_COOLDOWN_UNTIL, now + ACTIVE_DURATION_TICKS + cooldown);
 
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ACTIVE_DURATION_TICKS, STRENGTH_AMPLIFIER, false, true, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ACTIVE_DURATION_TICKS, SPEED_AMPLIFIER, false, true, true));

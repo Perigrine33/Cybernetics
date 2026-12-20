@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.item.cyberware.arm;
 
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
@@ -147,12 +148,14 @@ public class FirestarterItem extends Item implements ICyberwareItem {
             PlayerCyberwareData data = sp.getData(ModAttachments.CYBERWARE);
             if (data == null) return;
 
-            if (findEnabledInstalledFirestarter(sp, data) == null) return;
+            InstalledRef ref = findEnabledInstalledFirestarter(sp, data);
+            if (ref == null) return;
 
             BlockPos placePos = event.getPos().relative(event.getFace());
             if (!canPlaceFire(sp.level(), placePos)) return;
 
-            if (!data.tryConsumeEnergy(ENERGY_COST_PER_USE)) return;
+            ItemStack stack = data.get(ref.slot(), ref.index()).getItem();
+            if (!data.tryConsumeEnergy(CyberwareEnchantments.activationCost(stack, ENERGY_COST_PER_USE))) return;
             if (!tryConsumeOncePerTick(sp)) return;
 
             BlockState fireState = BaseFireBlock.getState(sp.level(), placePos);
@@ -178,9 +181,11 @@ public class FirestarterItem extends Item implements ICyberwareItem {
             PlayerCyberwareData data = sp.getData(ModAttachments.CYBERWARE);
             if (data == null) return;
 
-            if (findEnabledInstalledFirestarter(sp, data) == null) return;
+            InstalledRef ref = findEnabledInstalledFirestarter(sp, data);
+            if (ref == null) return;
 
-            if (!data.tryConsumeEnergy(ENERGY_COST_PER_USE)) return;
+            ItemStack stack = data.get(ref.slot(), ref.index()).getItem();
+            if (!data.tryConsumeEnergy(CyberwareEnchantments.activationCost(stack, ENERGY_COST_PER_USE))) return;
             if (!tryConsumeOncePerTick(sp)) return;
 
             target.setRemainingFireTicks(FIRE_SECONDS_ON_ENTITY);

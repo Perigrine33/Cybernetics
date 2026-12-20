@@ -6,7 +6,9 @@ import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.generic.DynamicPotionAutoinjectorItem;
 import com.perigrine3.createcybernetics.util.SecondaryDyeColor;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,6 +17,15 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientItemColors {
     private ClientItemColors() {}
+
+    // SpawnEggItem normally applies its highlight tint to every layer after the base.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void registerCybermobEggColors(RegisterColorHandlersEvent.Item event) {
+        for (var egg : ModItems.CYBERMOB_SPAWN_EGGS) {
+            SpawnEggItem item = (SpawnEggItem) egg.get();
+            event.register((stack, layer) -> layer == 2 ? 0xFFFFFFFF : 0xFF000000 | item.getColor(layer), item);
+        }
+    }
 
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {

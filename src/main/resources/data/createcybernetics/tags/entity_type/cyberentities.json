@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "createcybernetics:cyberzombie",
+    "createcybernetics:cyberskeleton",
+    "createcybernetics:cyberpillager",
+    "createcybernetics:technomancer",
+    "createcybernetics:smasher",
+    "createcybernetics:ripper",
+    "createcybernetics:hogboy",
+    "createcybernetics:punklin",
+    "createcybernetics:pigstrom"
+  ]
+}

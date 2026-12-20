@@ -322,6 +322,13 @@ public class SkinModifier {
         return glint;
     }
 
+    public SkinModifier withGlint(boolean glint) {
+        if (this.glint == glint) return this;
+
+        return new SkinModifier(wideTexture, slimTexture, color, glint, !hideMask.isEmpty(), hideMask,
+                overlayParts, replaceVanillaArms, needsPlayerSkinUnderlay);
+    }
+
     private static EnumSet<HideVanilla> normalizeHideMask(boolean hideVanillaLayers, EnumSet<HideVanilla> hideMask) {
         if (hideMask != null && !hideMask.isEmpty()) {
             return hideMask.clone();

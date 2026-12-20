@@ -18,7 +18,6 @@ import com.perigrine3.createcybernetics.compat.corpse.ModCorpseCompatMenus;
 import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksCompatBlockEntities;
 import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksCompatBlocks;
 import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksCyberwareAttributes;
-import com.perigrine3.createcybernetics.compat.neosync.NeoSyncCompat;
 import com.perigrine3.createcybernetics.compat.neosync.NeoSyncCompatLoader;
 import com.perigrine3.createcybernetics.component.ModDataComponents;
 import com.perigrine3.createcybernetics.effect.ModEffects;
@@ -60,14 +59,13 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import com.perigrine3.createcybernetics.entity.client.renderers.WispRenderer;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.FlowerPotBlock;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -135,6 +133,7 @@ public class CreateCybernetics {
 
         eventBus.addListener(ModBlockCapabilities::register);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, RobosurgeonClientConfig.SPEC);
 
         CompatBootstrap.bootstrap();
 
@@ -180,15 +179,26 @@ public class CreateCybernetics {
         }
 
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-            event.accept(ModItems.RIPPER_SPAWN_EGG);
+//CYBERMOBS
+            ModItems.CYBERMOB_SPAWN_EGGS.forEach(egg -> event.accept(egg));
 
-            event.accept(ModItems.SMASHER_SPAWN_EGG);
-            event.accept(ModItems.CYBERZOMBIE_SPAWN_EGG);
-            event.accept(ModItems.CYBERSKELETON_SPAWN_EGG);
+//AI BOSSES
+            event.accept(ModItems.S810_SPAWN_EGG);
+            event.accept(ModItems.WYRM_SPAWN_EGG);
+            event.accept(ModItems.K1NG_SPAWN_EGG);
+            event.accept(ModItems.ZBMB_SPAWN_EGG);
+            event.accept(ModItems.SRPHM_SPAWN_EGG);
+            event.accept(ModItems.SPDR_SPAWN_EGG);
+            event.accept(ModItems.WTHR_SPAWN_EGG);
 
-            event.accept(ModItems.HOGBOY_SPAWN_EGG);
-            event.accept(ModItems.PUNKLIN_SPAWN_EGG);
-            event.accept(ModItems.PIGSTROM_SPAWN_EGG);
+//CYBERSPACE DEFENSE PROGRAMS
+            event.accept(ModItems.HELLHOUND_SPAWN_EGG);
+            event.accept(ModItems.SKUNK_SPAWN_EGG);
+            event.accept(ModItems.WISP_SPAWN_EGG);
+            event.accept(ModItems.SCORPION_SPAWN_EGG);
+            event.accept(ModItems.RAVEN_SPAWN_EGG);
+            event.accept(ModItems.DRAGON_SPAWN_EGG);
+            event.accept(ModItems.KRAKEN_SPAWN_EGG);
         }
 
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
@@ -198,18 +208,29 @@ public class CreateCybernetics {
 
 
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
-            insertCreativeAfter(event, Items.COOKED_RABBIT.getDefaultInstance(), ModItems.BODYPART_BRAIN.get().getDefaultInstance());
+            ItemStack beforeBrain = Items.COOKED_RABBIT.getDefaultInstance();
+            if (ModItems.HUMAN_FLESH != null && ModItems.COOKED_HUMAN_FLESH != null) {
+                ItemStack rawFlesh = ModItems.HUMAN_FLESH.get().getDefaultInstance();
+                ItemStack cookedFlesh = ModItems.COOKED_HUMAN_FLESH.get().getDefaultInstance();
+                insertCreativeAfter(event, beforeBrain, rawFlesh);
+                insertCreativeAfter(event, rawFlesh, cookedFlesh);
+                beforeBrain = cookedFlesh;
+            }
+            insertCreativeAfter(event, beforeBrain, ModItems.BODYPART_BRAIN.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.BODYPART_BRAIN.get().getDefaultInstance(), ModItems.COOKED_BRAIN.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.COOKED_BRAIN.get().getDefaultInstance(), ModItems.BODYPART_HEART.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.BODYPART_HEART.get().getDefaultInstance(), ModItems.COOKED_HEART.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.COOKED_HEART.get().getDefaultInstance(), ModItems.BODYPART_LIVER.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.BODYPART_LIVER.get().getDefaultInstance(), ModItems.COOKED_LIVER.get().getDefaultInstance());
-            insertCreativeAfter(event, ModItems.COOKED_LIVER.get().getDefaultInstance(), ModItems.BONE_MARROW.get().getDefaultInstance());
 
-            if (ModItems.ANDOUILLE_SAUSAGE != null
+            if (ModItems.RAW_BONE_MARROW != null
+                    && ModItems.BONE_MARROW != null
+                    && ModItems.ANDOUILLE_SAUSAGE != null
                     && ModItems.ROASTED_ANDOUILLE != null
                     && ModItems.GROUND_OFFAL != null
                     && ModItems.BRAIN_STEW != null) {
+                insertCreativeAfter(event, ModItems.COOKED_LIVER.get().getDefaultInstance(), ModItems.RAW_BONE_MARROW.get().getDefaultInstance());
+                insertCreativeAfter(event, ModItems.RAW_BONE_MARROW.get().getDefaultInstance(), ModItems.BONE_MARROW.get().getDefaultInstance());
                 insertCreativeAfter(event, ModItems.BONE_MARROW.get().getDefaultInstance(), ModItems.ANDOUILLE_SAUSAGE.get().getDefaultInstance());
                 insertCreativeAfter(event, ModItems.ANDOUILLE_SAUSAGE.get().getDefaultInstance(), ModItems.ROASTED_ANDOUILLE.get().getDefaultInstance());
                 insertCreativeAfter(event, ModItems.ROASTED_ANDOUILLE.get().getDefaultInstance(), ModItems.GROUND_OFFAL.get().getDefaultInstance());
@@ -218,6 +239,7 @@ public class CreateCybernetics {
         }
 
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            insertCreativeAfter(event, Items.SHEARS.getDefaultInstance(), ModItems.BONE_SAW.get().getDefaultInstance());
 
             insertCreativeAfter(event, Items.MUSIC_DISC_PIGSTEP.getDefaultInstance(), ModItems.MUSIC_DISC_CYBERPSYCHO.get().getDefaultInstance());
             insertCreativeAfter(event, ModItems.MUSIC_DISC_CYBERPSYCHO.get().getDefaultInstance(), ModItems.MUSIC_DISC_NEON_OVERLORDS.get().getDefaultInstance());
@@ -271,6 +293,8 @@ public class CreateCybernetics {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
             EntityRenderers.register(ModEntities.NUGGET_PROJECTILE.get(), NuggetProjectileRenderer::new);
+            EntityRenderers.register(ModEntities.SPDR_WEB.get(), com.perigrine3.createcybernetics.entity.client.renderers.SpdrWebRenderer::new);
+            EntityRenderers.register(ModEntities.MACROPROGRAM_ARROW.get(), MacroprogramArrowRenderer::new);
             EntityRenderers.register(ModEntities.EMP_GRENADE_PROJECTILE.get(), ThrownItemRenderer::new);
             EntityRenderers.register(ModEntities.GUARDIAN_BEAM.get(), GuardianBeamRenderer::new);
             EntityRenderers.register(ModEntities.ARC_LIGHTNING_BOLT.get(), ArcLightningBoltRenderer::new);
@@ -279,8 +303,26 @@ public class CreateCybernetics {
             EntityRenderers.register(ModEntities.RIPPER.get(), RipperRenderer::new);
 
             EntityRenderers.register(ModEntities.SMASHER.get(), SmasherRenderer::new);
+            EntityRenderers.register(ModEntities.WYRM.get(), WyrmRenderer::new);
+            EntityRenderers.register(ModEntities.DRAGON.get(), DragonRenderer::new);
+            EntityRenderers.register(ModEntities.WTHR.get(), CyberspaceBossRenderer::wthr);
+            EntityRenderers.register(ModEntities.SRPHM.get(), CyberspaceBossRenderer::srphm);
+            EntityRenderers.register(ModEntities.SPDR.get(), CyberspaceBossRenderer::spdr);
+            EntityRenderers.register(ModEntities.ZBMB.get(), CyberspaceBossRenderer::zbmb);
+            EntityRenderers.register(ModEntities.S810.get(), CyberspaceBossRenderer::s810);
+            EntityRenderers.register(ModEntities.HELLHOUND.get(), CyberspaceBossRenderer::hellhound);
+            EntityRenderers.register(ModEntities.SKUNK.get(), CyberspaceBossRenderer::skunk);
+            EntityRenderers.register(ModEntities.WISP.get(), WispRenderer::new);
+            EntityRenderers.register(ModEntities.SCORPION.get(), CyberspaceBossRenderer::scorpion);
+            EntityRenderers.register(ModEntities.RAVEN.get(), CyberspaceBossRenderer::raven);
+            EntityRenderers.register(ModEntities.KRAKEN.get(), CyberspaceBossRenderer::kraken);
+            EntityRenderers.register(ModEntities.K1NG.get(), CyberspaceBossRenderer::k1ng);
+            EntityRenderers.register(ModEntities.K1NG_MIMIC.get(), CyberspaceBossRenderer::k1ng);
+            EntityRenderers.register(ModEntities.ZBMB_TNT.get(), com.perigrine3.createcybernetics.entity.client.renderers.ZbmbTntRenderer::new);
             EntityRenderers.register(ModEntities.CYBERZOMBIE.get(), CyberzombieRenderer::new);
             EntityRenderers.register(ModEntities.CYBERSKELETON.get(), CyberskeletonRenderer::new);
+            EntityRenderers.register(ModEntities.CYBERPILLAGER.get(), CyberpillagerRenderer::new);
+            EntityRenderers.register(ModEntities.TECHNOMANCER.get(), TechnomancerRenderer::new);
 
             EntityRenderers.register(ModEntities.HOGBOY.get(), HogBoyRenderer::new);
             EntityRenderers.register(ModEntities.PUNKLIN.get(), PunklinRenderer::new);

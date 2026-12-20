@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.compat.bettercombat.BetterCombatFirstPersonCompat;
 import com.perigrine3.createcybernetics.compat.playeranimator.PlayerAnimatorFirstPersonOverlayCompat;
+import com.perigrine3.createcybernetics.item.cyberware.skin.SyntheticChromatophoresItem;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -28,6 +29,13 @@ public abstract class ItemInHandRendererOverlayMixin {
     @Shadow
     @Final
     private Minecraft minecraft;
+
+    @Inject(method = {"renderPlayerArm", "renderMapHand"}, at = @At("HEAD"), cancellable = true)
+    private void createcybernetics$hideCamouflagedArms(CallbackInfo ci) {
+        if (minecraft.player != null && SyntheticChromatophoresItem.isPlayerCamouflaged(minecraft.player)) {
+            ci.cancel();
+        }
+    }
 
     @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
     private void createcybernetics$hideFirstPersonArm(PoseStack poseStack, MultiBufferSource buffer, int packedLight, float equippedProgress, float swingProgress, HumanoidArm arm, CallbackInfo ci) {

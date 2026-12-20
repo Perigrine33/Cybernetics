@@ -5,6 +5,7 @@ import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
@@ -260,7 +261,10 @@ public final class CriticalOrganDamageController {
         if (stack.is(tag)) return true;
         if (!(stack.getItem() instanceof ICyberwareItem cyberwareItem)) return false;
 
-        return cyberwareItem.replacesOrgan() && cyberwareItem.getReplacedOrgans().contains(slot);
+        if (cyberwareItem instanceof CustomCyberwareItem) {
+            return tag.equals(cyberwareItem.getReplacedOrganItemTag(stack, slot));
+        }
+        return cyberwareItem.replacesOrgan(stack, slot) && cyberwareItem.getReplacedOrgans(stack, slot).contains(slot);
     }
 
     private static boolean isBelowThreshold(InstalledCyberware installed, float threshold) {

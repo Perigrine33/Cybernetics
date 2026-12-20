@@ -7,6 +7,7 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
@@ -115,7 +116,7 @@ public class StemCellsItem extends Item implements ICyberwareItem {
                 true
         ));
 
-        tag.putLong(NBT_REGEN_NEXT_TICK, now + REGEN_COOLDOWN_TICKS);
+        tag.putLong(NBT_REGEN_NEXT_TICK, now + CyberwareEnchantments.cooldown(installedStack, REGEN_COOLDOWN_TICKS));
     }
 
     private static boolean shouldAttemptTrigger(LivingEntity entity) {

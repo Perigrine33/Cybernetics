@@ -33,6 +33,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,11 +70,27 @@ public final class CorpseCompat {
         return ModList.get().isLoaded(CORPSE_MODID);
     }
 
+    private static boolean canCapture(ServerPlayer player) {
+        return isLoaded() && !player.level().isClientSide
+                && !player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+    }
+
+    public static boolean captureDestroyedImplants(ServerPlayer player, List<ItemStack> drops) {
+        if (!canCapture(player) || drops.isEmpty()) return false;
+
+        CorpseCyberwareData corpseData = new CorpseCyberwareData();
+        corpseData.captureFromPlayer(player, player.registryAccess());
+        NonNullList<ItemStack> stored = NonNullList.withSize(CYBERWARE_SLOT_COUNT, ItemStack.EMPTY);
+        for (int i = 0; i < drops.size(); i++) {
+            if (i < stored.size()) stored.set(i, drops.get(i));
+            else player.spawnAtLocation(drops.get(i));
+        }
+        PENDING.put(player.getUUID(), new PendingCorpseData(corpseData, stored));
+        return true;
+    }
+
     public static boolean capturePlayerDeathForCorpse(ServerPlayer player) {
-        if (!isLoaded()) return false;
-        if (player.level().isClientSide) return false;
-        if (player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return false;
-        if (ConfigValues.KEEP_CYBERWARE) return false;
+        if (!canCapture(player) || ConfigValues.KEEP_CYBERWARE) return false;
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return false;

@@ -40,7 +40,11 @@ public final class CyberwareDurabilityEvents {
         if (healthDamage <= 0.0F) return;
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        int baseDamage = Math.max(1, Mth.ceil(healthDamage * ConfigValues.DURABILITY_DAMAGE_SCALE));
+        double scaledDamage = healthDamage * ConfigValues.DURABILITY_DAMAGE_SCALE;
+        int baseDamage = (int) Math.floor(scaledDamage);
+        double fraction = scaledDamage - baseDamage;
+        if (fraction > 0 && player.getRandom().nextDouble() < fraction) baseDamage++;
+        if (baseDamage <= 0) return;
 
         if (event.getSource().is(ModDamageTypes.BRAIN_DAMAGE)) {
             damageBrainCyberware(player, data, baseDamage);
@@ -258,64 +262,47 @@ public final class CyberwareDurabilityEvents {
     }
 
     private static void applyPassiveBatteryDamage(ServerPlayer player, PlayerCyberwareData data) {
-        if (ConfigValues.BATTERY_PASSIVE_DAMAGE <= 0) return;
-        if (ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL <= 0) return;
+        if (ConfigValues.BATTERY_PASSIVE_DAMAGE <= 0 || ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL <= 0) return;
 
         var profile = com.perigrine3.createcybernetics.common.scheduling.CyberwareProfileManager.getProfile(player, data);
-        if (profile != null && profile.batterySlots().isEmpty()) return;
-
         long gameTime = player.level().getGameTime();
-
         if (profile != null) {
-            for (var ref : profile.batterySlots()) {
-                InstalledCyberware installed = ref;
-                if (!CyberwareDurabilityManager.usesDurability(installed)) continue;
-
-                long previous = installed.getLastPassiveDurabilityTick();
-
-                if (previous <= 0L) {
-                    installed.setLastPassiveDurabilityTick(gameTime);
-                    data.setDirty();
-                    continue;
-                }
-
-                long elapsed = gameTime - previous;
-                if (elapsed < ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL) continue;
-
-                long intervals = elapsed / ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL;
-                int damage = Mth.clamp((int) intervals * ConfigValues.BATTERY_PASSIVE_DAMAGE, 0, Integer.MAX_VALUE);
-
-                installed.setLastPassiveDurabilityTick(previous + intervals * ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL);
-                CyberwareDurabilityManager.damage(player, data, installed, CyberwareDegradationCause.PASSIVE_AGING, damage);
+            for (InstalledCyberware battery : profile.batterySlots()) {
+                applyPassiveBatteryDamage(player, data, battery, gameTime);
             }
             return;
         }
 
-        for (var entry : data.getAll().entrySet()) {
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
-
-            for (InstalledCyberware installed : arr) {
-                if (!CyberwareDurabilityManager.isBattery(installed)) continue;
-                if (!CyberwareDurabilityManager.usesDurability(installed)) continue;
-
-                long previous = installed.getLastPassiveDurabilityTick();
-
-                if (previous <= 0L) {
-                    installed.setLastPassiveDurabilityTick(gameTime);
-                    data.setDirty();
-                    continue;
+        for (InstalledCyberware[] implants : data.getAll().values()) {
+            if (implants == null) continue;
+            for (InstalledCyberware implant : implants) {
+                if (CyberwareDurabilityManager.isBattery(implant)) {
+                    applyPassiveBatteryDamage(player, data, implant, gameTime);
                 }
-
-                long elapsed = gameTime - previous;
-                if (elapsed < ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL) continue;
-
-                long intervals = elapsed / ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL;
-                int damage = Mth.clamp((int) intervals * ConfigValues.BATTERY_PASSIVE_DAMAGE, 0, Integer.MAX_VALUE);
-
-                installed.setLastPassiveDurabilityTick(previous + intervals * ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL);
-                CyberwareDurabilityManager.damage(player, data, installed, CyberwareDegradationCause.PASSIVE_AGING, damage);
             }
         }
+    }
+
+    private static void applyPassiveBatteryDamage(ServerPlayer player, PlayerCyberwareData data,
+                                                  InstalledCyberware battery, long gameTime) {
+        if (!CyberwareDurabilityManager.usesDurability(battery)) return;
+        long previous = battery.getLastPassiveDurabilityTick();
+        if (previous <= 0L) {
+            battery.setLastPassiveDurabilityTick(gameTime);
+            data.setDirty();
+            return;
+        }
+
+        ItemStack stack = battery.getItem();
+        ICyberwareItem item = (ICyberwareItem) stack.getItem();
+        long interval = (long) ConfigValues.BATTERY_PASSIVE_DAMAGE_INTERVAL
+                * Math.max(1, item.getBatteryWearIntervalMultiplier(stack, battery.getSlot()));
+        long intervals = (gameTime - previous) / interval;
+        if (intervals <= 0) return;
+        int damage = (int) Math.min(intervals, Integer.MAX_VALUE / ConfigValues.BATTERY_PASSIVE_DAMAGE)
+                * ConfigValues.BATTERY_PASSIVE_DAMAGE;
+        battery.setLastPassiveDurabilityTick(previous + intervals * interval);
+        data.setDirty();
+        CyberwareDurabilityManager.damage(player, data, battery, CyberwareDegradationCause.PASSIVE_AGING, damage);
     }
 }

@@ -16,6 +16,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class CyberwareDurabilityManager {
 
     private CyberwareDurabilityManager() {}
@@ -242,98 +245,82 @@ public final class CyberwareDurabilityManager {
         return repaired;
     }
 
+    public enum BatteryChargeSource {
+        SHARED,
+        GENERATOR,
+        CHARGER
+    }
+
     public static void recordBatteryEnergyReceived(LivingEntity entity, PlayerCyberwareData data, int amount) {
-        if (entity == null || data == null || amount <= 0) return;
-        if (ConfigValues.BATTERY_ENERGY_RECEIVED_PER_DAMAGE <= 0) return;
+        recordBatteryEnergyReceived(entity, data, amount, BatteryChargeSource.SHARED);
+    }
 
-        com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile profile =
-                com.perigrine3.createcybernetics.common.scheduling.CyberwareProfileManager.getProfile(
-                        entity instanceof net.minecraft.world.entity.player.Player p ? p : null,
-                        data
-                );
-        if (profile != null) {
-            java.util.List<InstalledCyberware> batteries = profile.batterySlots();
-            if (batteries.isEmpty()) return;
-
-            long threshold = ConfigValues.BATTERY_ENERGY_RECEIVED_PER_DAMAGE;
-            for (InstalledCyberware installed : batteries) {
-                if (!usesDurability(installed)) continue;
-
-                installed.addEnergyReceivedSinceDurabilityDamage(amount);
-                int durabilityDamage = (int) (installed.getEnergyReceivedSinceDurabilityDamage() / threshold);
-                if (durabilityDamage <= 0) continue;
-
-                installed.setEnergyReceivedSinceDurabilityDamage(installed.getEnergyReceivedSinceDurabilityDamage() % threshold);
-                damage(entity, data, installed, CyberwareDegradationCause.ENERGY_RECEIVED, durabilityDamage);
-            }
-            return;
-        }
-
-        for (var entry : data.getAll().entrySet()) {
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
-
-            for (InstalledCyberware installed : arr) {
-                if (!isBattery(installed)) continue;
-                if (!usesDurability(installed)) continue;
-
-                installed.addEnergyReceivedSinceDurabilityDamage(amount);
-
-                long threshold = ConfigValues.BATTERY_ENERGY_RECEIVED_PER_DAMAGE;
-                int durabilityDamage = (int) (installed.getEnergyReceivedSinceDurabilityDamage() / threshold);
-
-                if (durabilityDamage <= 0) continue;
-
-                installed.setEnergyReceivedSinceDurabilityDamage(installed.getEnergyReceivedSinceDurabilityDamage() % threshold);
-                damage(entity, data, installed, CyberwareDegradationCause.ENERGY_RECEIVED, durabilityDamage);
-            }
-        }
+    public static void recordBatteryEnergyReceived(LivingEntity entity, PlayerCyberwareData data, int amount,
+                                                  BatteryChargeSource source) {
+        recordBatteryTransfer(entity, data, amount, source, false, ConfigValues.BATTERY_ENERGY_RECEIVED_PER_DAMAGE);
     }
 
     public static void recordBatteryEnergyExtracted(LivingEntity entity, PlayerCyberwareData data, int amount) {
-        if (entity == null || data == null || amount <= 0) return;
-        if (ConfigValues.BATTERY_ENERGY_EXTRACTED_PER_DAMAGE <= 0) return;
+        recordBatteryTransfer(entity, data, amount, BatteryChargeSource.SHARED, true,
+                ConfigValues.BATTERY_ENERGY_EXTRACTED_PER_DAMAGE);
+    }
 
-        com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile profile =
-                com.perigrine3.createcybernetics.common.scheduling.CyberwareProfileManager.getProfile(
-                        entity instanceof net.minecraft.world.entity.player.Player p ? p : null,
-                        data
-                );
-        if (profile != null) {
-            java.util.List<InstalledCyberware> batteries = profile.batterySlots();
-            if (batteries.isEmpty()) return;
+    private record BatteryShare(InstalledCyberware implant, ICyberwareItem item, int weight) {}
 
-            long threshold = ConfigValues.BATTERY_ENERGY_EXTRACTED_PER_DAMAGE;
-            for (InstalledCyberware installed : batteries) {
-                if (!usesDurability(installed)) continue;
+    private static void recordBatteryTransfer(LivingEntity entity, PlayerCyberwareData data, int amount,
+                                              BatteryChargeSource source, boolean extracting, int baseThreshold) {
+        if (entity == null || data == null || amount <= 0 || baseThreshold <= 0) return;
 
-                installed.addEnergyExtractedSinceDurabilityDamage(amount);
-                int durabilityDamage = (int) (installed.getEnergyExtractedSinceDurabilityDamage() / threshold);
-                if (durabilityDamage <= 0) continue;
-
-                installed.setEnergyExtractedSinceDurabilityDamage(installed.getEnergyExtractedSinceDurabilityDamage() % threshold);
-                damage(entity, data, installed, CyberwareDegradationCause.ENERGY_EXTRACTED, durabilityDamage);
+        List<BatteryShare> shares = new ArrayList<>();
+        long totalWeight = 0;
+        for (InstalledCyberware[] implants : data.getAll().values()) {
+            if (implants == null) continue;
+            for (InstalledCyberware implant : implants) {
+                if (!isFunctional(entity, implant)) continue;
+                ItemStack stack = implant.getItem();
+                if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
+                var slot = implant.getSlot();
+                int capacity = item.getEnergyCapacity(entity, stack, slot);
+                if (capacity <= 0) continue;
+                int weight = switch (source) {
+                    case SHARED -> capacity;
+                    case GENERATOR -> item.acceptsGeneratedEnergy(entity, stack, slot) ? capacity : 0;
+                    case CHARGER -> item.acceptsChargerEnergy(entity, stack, slot)
+                            ? item.getChargerEnergyReceivePerTick(entity, stack, slot) : 0;
+                };
+                if (weight <= 0) continue;
+                shares.add(new BatteryShare(implant, item, weight));
+                totalWeight += weight;
             }
-            return;
         }
+        if (shares.isEmpty()) return;
 
-        for (var entry : data.getAll().entrySet()) {
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
+        // One rounding offset keeps the shares exact in total without favoring a slot on small transfers.
+        long offset = shares.size() == 1 ? 0 : (long) (entity.getRandom().nextDouble() * totalWeight);
+        long cumulativeWeight = 0;
+        long allocated = 0;
+        for (BatteryShare share : shares) {
+            cumulativeWeight += share.weight();
+            long cumulativeAmount = (cumulativeWeight * amount + offset) / totalWeight;
+            long transferred = cumulativeAmount - allocated;
+            allocated = cumulativeAmount;
+            InstalledCyberware implant = share.implant();
+            if (transferred == 0 || !isBattery(implant) || !usesDurability(implant)) continue;
 
-            for (InstalledCyberware installed : arr) {
-                if (!isBattery(installed)) continue;
-                if (!usesDurability(installed)) continue;
-
-                installed.addEnergyExtractedSinceDurabilityDamage(amount);
-
-                long threshold = ConfigValues.BATTERY_ENERGY_EXTRACTED_PER_DAMAGE;
-                int durabilityDamage = (int) (installed.getEnergyExtractedSinceDurabilityDamage() / threshold);
-
-                if (durabilityDamage <= 0) continue;
-
-                installed.setEnergyExtractedSinceDurabilityDamage(installed.getEnergyExtractedSinceDurabilityDamage() % threshold);
-                damage(entity, data, installed, CyberwareDegradationCause.ENERGY_EXTRACTED, durabilityDamage);
+            long threshold = (long) baseThreshold * Math.max(1,
+                    share.item().getBatteryWearIntervalMultiplier(implant.getItem(), implant.getSlot()));
+            long previous = extracting ? implant.getEnergyExtractedSinceDurabilityDamage()
+                    : implant.getEnergyReceivedSinceDurabilityDamage();
+            long accumulated = previous + transferred;
+            int wear = (int) Math.min(Integer.MAX_VALUE, accumulated / threshold);
+            if (extracting) {
+                implant.setEnergyExtractedSinceDurabilityDamage(accumulated % threshold);
+            } else {
+                implant.setEnergyReceivedSinceDurabilityDamage(accumulated % threshold);
+            }
+            if (wear > 0) {
+                damage(entity, data, implant, extracting ? CyberwareDegradationCause.ENERGY_EXTRACTED
+                        : CyberwareDegradationCause.ENERGY_RECEIVED, wear);
             }
         }
     }

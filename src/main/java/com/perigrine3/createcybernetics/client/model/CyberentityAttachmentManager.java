@@ -7,13 +7,14 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
+import com.perigrine3.createcybernetics.entity.client.models.CyberpillagerModel;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,21 +49,6 @@ public final class CyberentityAttachmentManager {
     private static final ResourceLocation RIPPER_CLAW_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/ripper_claw.png");
 
-    private static final ResourceLocation MANTIS_BLADE_CLOSED_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_closed.png");
-    private static final ResourceLocation MANTIS_BLADE_IRON_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_iron.png");
-    private static final ResourceLocation MANTIS_BLADE_COPPER_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_copper.png");
-    private static final ResourceLocation MANTIS_BLADE_TITANIUM_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_titanium.png");
-    private static final ResourceLocation MANTIS_BLADE_GOLD_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_gold.png");
-    private static final ResourceLocation MANTIS_BLADE_DIAMOND_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_diamond.png");
-    private static final ResourceLocation MANTIS_BLADE_NETHERITE_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/mantis_blade_netherite.png");
-
     private final Model clawsModel;
     private final Model drillFistModel;
     private final Model ocelotPawsModel;
@@ -72,7 +58,7 @@ public final class CyberentityAttachmentManager {
     private final Model wardenAntlersModel;
     private final Model neuralProcessorModel;
     private final Model ripperClawModel;
-    private final Model mantisBladeModel;
+    private final MantisBladeAttachmentModel mantisBladeModel;
 
     public CyberentityAttachmentManager(net.minecraft.client.renderer.entity.EntityRendererProvider.Context context) {
         this.clawsModel = new ClawAttachmentModel(context.bakeLayer(ClawAttachmentModel.LAYER));
@@ -119,16 +105,21 @@ public final class CyberentityAttachmentManager {
                     AttachmentAnchor anchor = mapSlotToAnchor(slot);
 
                     if (anchor != null) {
+                        int index = i;
+                        boolean enabled = data.isEnabled(slot, index);
                         state.add(new CyberentityAttachment(
                                 anchor,
                                 mantisBladeModel,
-                                mantisBladeTextureFor(path, data.isEnabled(slot, i)),
+                                PlayerAttachmentManager.mantisBladeTextureFor(stack),
                                 0xFFFFFFFF,
                                 false,
-                                rigType == RigType.SMASHER
-                                        ? (pose, living) -> applyMantisBladeTransformSmasher(pose, anchor)
-                                        : (pose, living) -> applyMantisBladeTransformDefault(pose, anchor)
-                        ));
+                                (pose, living) -> {
+                                    if (rigType == RigType.SMASHER) applyMantisBladeTransformSmasher(pose, anchor);
+                                    else PlayerAttachmentManager.applyMantisBladeTransform(pose, anchor);
+                                    float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                                    MantisBladeRenderAnimation.apply(mantisBladeModel, living, slot, index, stack.getItem(), enabled, partial);
+                                }
+                        ), stack.isEnchanted());
                     }
 
                     continue;
@@ -138,7 +129,7 @@ public final class CyberentityAttachmentManager {
 
                 CyberentityAttachment attachment = createAttachment(slot, stack, rigType);
                 if (attachment != null) {
-                    state.add(attachment);
+                    state.add(attachment, stack.isEnchanted());
                 }
             }
         }
@@ -165,6 +156,8 @@ public final class CyberentityAttachmentManager {
             try {
                 if (isSmasher(entity)) {
                     applySmasherAnchorTransform(parentModel, anchorPart, poseStack);
+                } else if (parentModel instanceof CyberpillagerModel<?> pillagerModel) {
+                    pillagerModel.translateToAttachment(anchorPart, poseStack);
                 } else {
                     anchorPart.translateAndRotate(poseStack);
                 }
@@ -174,14 +167,9 @@ public final class CyberentityAttachmentManager {
                 }
 
                 int light = attachment.fullBright() ? 0xF000F0 : packedLight;
-                var vc = buffer.getBuffer(RenderType.entityCutoutNoCull(attachment.texture()));
-                attachment.model().renderToBuffer(
-                        poseStack,
-                        vc,
-                        light,
-                        OverlayTexture.NO_OVERLAY,
-                        0xFFFFFFFF
-                );
+                var texture = attachment.texture();
+                AttachmentModelRenderer.render(attachment.model(), texture, RenderType.entityCutoutNoCull(texture),
+                        poseStack, buffer, light, 0xFFFFFFFF, state.hasGlint(attachment));
             } finally {
                 poseStack.popPose();
             }
@@ -308,20 +296,6 @@ public final class CyberentityAttachmentManager {
                 || path.equals("armupgrades_mantisblade_gold")
                 || path.equals("armupgrades_mantisblade_diamond")
                 || path.equals("armupgrades_mantisblade_netherite");
-    }
-
-    private ResourceLocation mantisBladeTextureFor(String path, boolean enabled) {
-        if (!enabled) return MANTIS_BLADE_CLOSED_TEXTURE;
-
-        return switch (path) {
-            case "armupgrades_mantisblade_iron" -> MANTIS_BLADE_IRON_TEXTURE;
-            case "armupgrades_mantisblade_copper" -> MANTIS_BLADE_COPPER_TEXTURE;
-            case "armupgrades_mantisblade_titanium" -> MANTIS_BLADE_TITANIUM_TEXTURE;
-            case "armupgrades_mantisblade_gold" -> MANTIS_BLADE_GOLD_TEXTURE;
-            case "armupgrades_mantisblade_diamond" -> MANTIS_BLADE_DIAMOND_TEXTURE;
-            case "armupgrades_mantisblade_netherite" -> MANTIS_BLADE_NETHERITE_TEXTURE;
-            default -> MANTIS_BLADE_CLOSED_TEXTURE;
-        };
     }
 
     private AttachmentAnchor mapSlotToAnchor(CyberwareSlot slot) {
@@ -559,35 +533,13 @@ public final class CyberentityAttachmentManager {
         }
     }
 
-    private static void applyMantisBladeTransformDefault(PoseStack pose, AttachmentAnchor armAnchor) {
-        pose.translate(0F, -0.1F, 0.0F);
-        pose.scale(1F, 1F, 1F);
-
-        if (armAnchor == AttachmentAnchor.LEFT_ARM) {
-            pose.translate(-0.3F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
-            pose.scale(-1.0F, 1.0F, 1.0F);
-        } else if (armAnchor == AttachmentAnchor.RIGHT_ARM) {
-            pose.translate(0.3F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
-        }
-
-        pose.scale(1F, 1F, 1F);
-    }
-
     private static void applyMantisBladeTransformSmasher(PoseStack pose, AttachmentAnchor armAnchor) {
-        pose.translate(0F, 0.15F, -0.15F);
-
-        if (armAnchor == AttachmentAnchor.LEFT_ARM) {
-            pose.translate(-0.1F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
-        } else if (armAnchor == AttachmentAnchor.RIGHT_ARM) {
-            pose.translate(0.1F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
-            pose.scale(-1.0F, 1.0F, 1.0F);
-        }
-
+        boolean left = armAnchor == AttachmentAnchor.LEFT_ARM;
+        pose.translate(left ? -0.1F - 2.0F / 16.0F : 0.1F + 2.0F / 16.0F, 0.15F - 7.0F / 16.0F, -0.15F);
         pose.scale(1.75F, 1.75F, 1.75F);
+        pose.scale(left ? -1.0F : 1.0F, 1.0F, 1.0F);
+        // Align the new deployed blade hinge (5.4405, 3.9274) with the old mount (8, 12.5) before mirroring.
+        pose.translate(2.5595F / 16.0F, 8.5726F / 16.0F, 0);
     }
 
     private static void applyKnuckleClawTransformSmasher(PoseStack pose, AttachmentAnchor armAnchor) {

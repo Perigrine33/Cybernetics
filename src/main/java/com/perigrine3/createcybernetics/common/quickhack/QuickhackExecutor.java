@@ -9,6 +9,7 @@ import com.perigrine3.createcybernetics.common.quickhack.target.QuickhackTarget;
 import com.perigrine3.createcybernetics.common.quickhack.target.QuickhackTargets;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -20,6 +21,7 @@ import java.util.Set;
 public final class QuickhackExecutor {
     private static final double CONTAGION_RANGE = 2.5D;
     private static final float CONTAGION_SUCCESS_CHANCE = 0.50F;
+    private static final float MOB_DURATION_MULTIPLIER = 0.10F;
 
     private QuickhackExecutor() {}
 
@@ -63,6 +65,10 @@ public final class QuickhackExecutor {
                 QuickhackModifier modifier = QuickhackModifiers.get(modifierDefinition.id());
                 if (modifier == null) return unsupported(modifierDefinition);
                 modifier.apply(context, settings);
+            }
+
+            if (!(context.caster() instanceof ServerPlayer)) {
+                settings.scaleCasterDuration(MOB_DURATION_MULTIPLIER);
             }
 
             List<QuickhackCyberwareRef> resolvedTargets = applySelectionModifiers(context, target.resolve(context), settings);
@@ -152,8 +158,10 @@ public final class QuickhackExecutor {
 
             QuickhackFunctionResult result = executeFunction(context, target, function, targets, settings);
 
-            for (Component output : result.casterOutput()) {
-                context.caster().displayClientMessage(output, false);
+            if (context.caster() instanceof ServerPlayer player) {
+                for (Component output : result.casterOutput()) {
+                    player.displayClientMessage(output, false);
+                }
             }
         });
     }

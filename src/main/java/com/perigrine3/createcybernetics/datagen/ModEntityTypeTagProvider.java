@@ -29,6 +29,8 @@ public class ModEntityTypeTagProvider extends EntityTypeTagsProvider {
                 .add(ModEntities.CYBERZOMBIE.get());
 
         tag(EntityTypeTags.ILLAGER)
+                .add(ModEntities.CYBERPILLAGER.get())
+                .add(ModEntities.TECHNOMANCER.get())
                 .add(ModEntities.RIPPER.get())
                 .add(ModEntities.SMASHER.get());
 
@@ -39,6 +41,8 @@ public class ModEntityTypeTagProvider extends EntityTypeTagsProvider {
                 .add(ModEntities.SMASHER.get());
 
         tag(EntityTypeTags.RAIDERS)
+                .add(ModEntities.CYBERPILLAGER.get())
+                .add(ModEntities.TECHNOMANCER.get())
                 .add(ModEntities.SMASHER.get());
     }
 }

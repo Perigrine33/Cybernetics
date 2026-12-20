@@ -6,9 +6,11 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.model.AttachmentAnchor;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import com.perigrine3.createcybernetics.client.model.PlayerAttachmentManager;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.custom.ArcLightningBoltEntity;
 import com.perigrine3.createcybernetics.item.ModItems;
@@ -18,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -364,7 +365,8 @@ public class ElectricArcCannonItem extends Item implements ICyberwareItem {
         }
 
         private static void setCooldown(Player player, CyberwareSlot slot) {
-            cooldownMap(slot).put(player.getUUID(), player.level().getGameTime() + BLAST_COOLDOWN_TICKS);
+            int ticks = CyberwareEnchantments.cooldown(player, slot, ModItems.ARMUPGRADES_ARCCANNON.get(), BLAST_COOLDOWN_TICKS);
+            cooldownMap(slot).put(player.getUUID(), player.level().getGameTime() + ticks);
         }
 
         private static void cleanupExpiredCooldowns(Player player) {
@@ -391,7 +393,8 @@ public class ElectricArcCannonItem extends Item implements ICyberwareItem {
         LivingEntity target = findTarget(player, BLAST_RANGE);
         if (target == null) return false;
 
-        if (!data.tryConsumeEnergy(BLAST_ENERGY_COST)) {
+        ItemStack cannon = CyberwareEnchantments.installedStack(player, slot, ModItems.ARMUPGRADES_ARCCANNON.get());
+        if (!data.tryConsumeEnergy(CyberwareEnchantments.activationCost(cannon, BLAST_ENERGY_COST))) {
             return false;
         }
 
@@ -683,25 +686,6 @@ public class ElectricArcCannonItem extends Item implements ICyberwareItem {
                 .add(0.0D, -0.35D, 0.0D);
     }
 
-    private static boolean hasArcCannonInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
-        if (data == null || slot == null) return false;
-
-        InstalledCyberware[] arr = data.getAll().get(slot);
-        if (arr == null) return false;
-
-        for (InstalledCyberware cw : arr) {
-            if (cw == null) continue;
-
-            ItemStack stack = cw.getItem();
-            if (stack == null || stack.isEmpty()) continue;
-
-            if (stack.is(ModItems.ARMUPGRADES_ARCCANNON.get())) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
     public static final class ClientFirstPerson {
@@ -730,7 +714,9 @@ public class ElectricArcCannonItem extends Item implements ICyberwareItem {
             HumanoidArm arm = event.getArm();
             CyberwareSlot slot = (arm == HumanoidArm.LEFT) ? CyberwareSlot.LARM : CyberwareSlot.RARM;
 
-            if (!hasArcCannonInSlot(data, slot)) return;
+            var installed = data.getInstalledSpecificItem(ModItems.ARMUPGRADES_ARCCANNON.get(), slot);
+            if (installed == null) return;
+            ItemStack sourceStack = installed.getItem();
 
             float armX = (arm == HumanoidArm.LEFT) ? 5.0F : -5.0F;
             float armY = 2.0F;
@@ -759,8 +745,8 @@ public class ElectricArcCannonItem extends Item implements ICyberwareItem {
 
                 PlayerAttachmentManager.applyArcCannonProngsTransform(pose, anchor);
 
-                var vc = buffers.getBuffer(model.renderType(tex));
-                model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                AttachmentModelRenderer.render(model, tex, model.renderType(tex), pose, buffers, light,
+                        0xFFFFFFFF, sourceStack.isEnchanted());
             } finally {
                 pose.popPose();
             }

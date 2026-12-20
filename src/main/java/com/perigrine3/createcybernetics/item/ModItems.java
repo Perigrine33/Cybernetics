@@ -14,6 +14,7 @@ import com.perigrine3.createcybernetics.compat.ironsspells.IronsSpellbooksStaffI
 import com.perigrine3.createcybernetics.component.MicroprogramLibrary;
 import com.perigrine3.createcybernetics.component.ModDataComponents;
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.arm.*;
 import com.perigrine3.createcybernetics.item.cyberware.bone.*;
 import com.perigrine3.createcybernetics.item.cyberware.brain.*;
@@ -33,6 +34,7 @@ import com.perigrine3.createcybernetics.item.cyberware.skin.*;
 import com.perigrine3.createcybernetics.item.cyberware.wetware.*;
 import com.perigrine3.createcybernetics.item.food.BrainStewItem;
 import com.perigrine3.createcybernetics.item.generic.*;
+import com.perigrine3.createcybernetics.common.quickhack.IceModule;
 import com.perigrine3.createcybernetics.item.macroprogram.*;
 import com.perigrine3.createcybernetics.item.organs.*;
 import com.perigrine3.createcybernetics.item.sculked.*;
@@ -57,6 +59,9 @@ import java.util.function.Supplier;
 
 public class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CreateCybernetics.MODID);
+
+    public static final DeferredItem<CustomCyberwareItem> CUSTOM_CYBERWARE = ITEMS.register("custom_cyberware",
+            () -> new CustomCyberwareItem(new Item.Properties().stacksTo(1)));
 
 
 //BASIC ITEMS & COMPONENTS
@@ -152,8 +157,7 @@ public class ModItems {
     public static final DeferredItem<Item> CEREBELLUM = ITEMS.register("cerebellum",
             () -> new Item(new Item.Properties()));
 
-    public static final DeferredItem<Item> BONE_SAW = ITEMS.register("bone_saw",
-            () -> new SwordItem(Tiers.IRON, new Item.Properties().stacksTo(1).durability(128)));
+    public static final DeferredItem<Item> BONE_SAW = ITEMS.register("bone_saw", BoneSawItem::create);
 
     public static final DeferredItem<Item> NEUROPOZYNE_AUTOINJECTOR = ITEMS.register("neuropozyne_autoinjector",
             () -> new NeuropozyneAutoinjector(new Item.Properties().stacksTo(16)));
@@ -204,9 +208,41 @@ public class ModItems {
     public static final DeferredItem<Item> SMASHER_SPAWN_EGG = ITEMS.register("smasher_spawn_egg",
         () -> new DeferredSpawnEggItem(ModEntities.SMASHER, 0x7f7b7b, 0xf44336,
                 new Item.Properties()));
+    public static final DeferredItem<Item> WYRM_SPAWN_EGG = ITEMS.register("wyrm_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.WYRM, 0xE87824, 0xDFC098, new Item.Properties()));
+    public static final DeferredItem<Item> WTHR_SPAWN_EGG = ITEMS.register("wthr_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.WTHR, 0x171717, 0xD72E35, new Item.Properties()));
+    public static final DeferredItem<Item> SRPHM_SPAWN_EGG = ITEMS.register("srphm_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SRPHM, 0x2858C9, 0x84C9FF, new Item.Properties()));
+    public static final DeferredItem<Item> SPDR_SPAWN_EGG = ITEMS.register("spdr_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SPDR, 0x824CC7, 0x171717, new Item.Properties()));
+    public static final DeferredItem<Item> ZBMB_SPAWN_EGG = ITEMS.register("zbmb_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.ZBMB, 0x62E585, 0x171717, new Item.Properties()));
+    public static final DeferredItem<Item> S810_SPAWN_EGG = ITEMS.register("s810_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.S810, 0x821C28, 0xF5B89D, new Item.Properties()));
+    public static final DeferredItem<Item> HELLHOUND_SPAWN_EGG = ITEMS.register("hellhound_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.HELLHOUND, 0x231818, 0xD44624, new Item.Properties()));
+    public static final DeferredItem<Item> SKUNK_SPAWN_EGG = ITEMS.register("skunk_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SKUNK, 0x171628, 0xB2F342, new Item.Properties()));
+    public static final DeferredItem<Item> WISP_SPAWN_EGG = ITEMS.register("wisp_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.WISP, 0x506481, 0xA5F9FF, new Item.Properties()));
+    public static final DeferredItem<Item> SCORPION_SPAWN_EGG = ITEMS.register("scorpion_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.SCORPION, 0x312044, 0xFF4D76, new Item.Properties()));
+    public static final DeferredItem<Item> RAVEN_SPAWN_EGG = ITEMS.register("raven_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.RAVEN, 0x161532, 0x9478FF, new Item.Properties()));
+    public static final DeferredItem<Item> DRAGON_SPAWN_EGG = ITEMS.register("dragon_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.DRAGON, 0x331641, 0xFF7034, new Item.Properties()));
+    public static final DeferredItem<Item> KRAKEN_SPAWN_EGG = ITEMS.register("kraken_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.KRAKEN, 0x241C49, 0x25E6D3, new Item.Properties()));
+    public static final DeferredItem<Item> K1NG_SPAWN_EGG = ITEMS.register("k1ng_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.K1NG, 0xE5B842, 0x171717, new Item.Properties()));
     public static final DeferredItem<Item> CYBERZOMBIE_SPAWN_EGG = ITEMS.register("cyberzombie_spawn_egg",
         () -> new DeferredSpawnEggItem(ModEntities.CYBERZOMBIE, 0x00AFAF, 0xFFFF003C,
                 new Item.Properties()));
+    public static final DeferredItem<Item> CYBERPILLAGER_SPAWN_EGG = ITEMS.register("cyberpillager_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.CYBERPILLAGER, 0x532F36, 0x87999B, new Item.Properties()));
+    public static final DeferredItem<Item> TECHNOMANCER_SPAWN_EGG = ITEMS.register("technomancer_spawn_egg",
+            () -> new DeferredSpawnEggItem(ModEntities.TECHNOMANCER, 0x171717, 0x29FF00, new Item.Properties()));
     public static final DeferredItem<Item> CYBERSKELETON_SPAWN_EGG = ITEMS.register("cyberskeleton_spawn_egg",
         () -> new DeferredSpawnEggItem(ModEntities.CYBERSKELETON, 0xC1C1C1, 0xFFFF003C,
                 new Item.Properties()));
@@ -221,6 +257,11 @@ public class ModItems {
                 new Item.Properties()));
 
 
+    public static final List<DeferredItem<Item>> CYBERMOB_SPAWN_EGGS = List.of(
+            RIPPER_SPAWN_EGG, SMASHER_SPAWN_EGG, CYBERPILLAGER_SPAWN_EGG, TECHNOMANCER_SPAWN_EGG,
+            CYBERZOMBIE_SPAWN_EGG, CYBERSKELETON_SPAWN_EGG,
+            HOGBOY_SPAWN_EGG, PUNKLIN_SPAWN_EGG, PIGSTROM_SPAWN_EGG);
+
 //DATA SHARDS
     public static final DeferredItem<Item> DATA_SHARD_RED = ITEMS.register("data_shard_red",
             () -> new DataShardItem(new Item.Properties().stacksTo(16)) {
@@ -228,6 +269,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_red.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xD90804))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_red.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_ORANGE = ITEMS.register("data_shard_orange",
@@ -236,6 +278,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_orange.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xD96704))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_orange.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_YELLOW = ITEMS.register("data_shard_yellow",
@@ -244,6 +287,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_yellow.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xE8C602))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_yellow.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_GREEN = ITEMS.register("data_shard_green",
@@ -252,6 +296,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_green.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x08B302))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_green.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_CYAN = ITEMS.register("data_shard_cyan",
@@ -260,6 +305,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_cyan.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x02C97A))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_cyan.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_BLUE = ITEMS.register("data_shard_blue",
@@ -268,6 +314,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_blue.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x023DE0))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_blue.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_PURPLE = ITEMS.register("data_shard_purple",
@@ -276,6 +323,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_purple.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x9A02D6))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_purple.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_PINK = ITEMS.register("data_shard_pink",
@@ -284,6 +332,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_pink.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0xE002AD))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_pink.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_BROWN = ITEMS.register("data_shard_brown",
@@ -292,6 +341,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_brown.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x783F19))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_brown.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_GRAY = ITEMS.register("data_shard_gray",
@@ -300,6 +350,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_gray.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x5E5E5E))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_gray.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_BLACK = ITEMS.register("data_shard_black",
@@ -308,6 +359,7 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_black.title").setStyle(Style.EMPTY.withColor(TextColor.fromRgb(0x292929))));
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_black.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
     public static final DeferredItem<Item> DATA_SHARD_BIOCHIP = ITEMS.register("data_shard_biochip",
@@ -315,16 +367,23 @@ public class ModItems {
                 @Override
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_biochip.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
                     super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
                 }});
 
     public static final DeferredItem<Item> DATA_SHARD_SHARED_NAVIGATION = ITEMS.register("data_shard_shared_navigation",
-            () -> new SharedNavigationShardItem(new Item.Properties().stacksTo(16)));
+            () -> new SharedNavigationShardItem(new Item.Properties().stacksTo(16)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_nav.desc"));
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }});
     public static final DeferredItem<Item> DATA_SHARD_INFOLOG = ITEMS.register("data_shard_infolog",
             () -> new InfologDataShardItem(new Item.Properties().stacksTo(1)) {
                 @Override
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc"));
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard.desc"));
 
                     Component key = com.perigrine3.createcybernetics.client.ModKeyMappings.INFOLOG.get().getTranslatedKeyMessage();
                     tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc2", key));
@@ -334,13 +393,28 @@ public class ModItems {
     public static final DeferredItem<Item> DATA_SHARD_MICROPROGRAMS = ITEMS.register("data_shard_microprograms",
             () -> new MicroprogramDataShardItem(new Item.Properties()
                     .stacksTo(1)
-                    .component(ModDataComponents.MICROPROGRAM_LIBRARY.get(), MicroprogramLibrary.EMPTY)));
+                    .component(ModDataComponents.MICROPROGRAM_LIBRARY.get(), MicroprogramLibrary.EMPTY)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_microprogram.desc"));
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }});
     public static final DeferredItem<Item> DATA_SHARD_MICROPROGRAMS_CREATIVE = ITEMS.register("data_shard_microprograms_creative",
             () -> new MicroprogramCreativeShardItem(new Item.Properties()
                     .stacksTo(1)
-                    .component(ModDataComponents.MICROPROGRAM_LIBRARY.get(), MicroprogramCreativeShardItem.createFullLibrary())));
+                    .component(ModDataComponents.MICROPROGRAM_LIBRARY.get(), MicroprogramCreativeShardItem.createFullLibrary())) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_microprogram.desc"));
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }});
     public static final DeferredItem<Item> QUICKHACK_SHARD = ITEMS.register("quickhack_shard",
-            () -> new QuickhackShardItem(new Item.Properties().stacksTo(1)));
+            () -> new QuickhackShardItem(new Item.Properties().stacksTo(1)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_microprogram.desc"));
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }});
 
 //TUTORIAL SHARDS
     public static final DeferredItem<Item> DATA_SHARD_INFOLOG_GETTING_STARTED = ITEMS.register("data_shard_infolog_getting_started",
@@ -427,6 +501,9 @@ public class ModItems {
                     InfologGuideSection.always("item.createcybernetics.data_shard_infolog_fbc_guide.linebreak"),
 
                     InfologGuideSection.always("item.createcybernetics.data_shard_infolog_fbc_guide.kildare"),
+                    InfologGuideSection.always("item.createcybernetics.data_shard_infolog_fbc_guide.linebreak"),
+
+                    InfologGuideSection.always("item.createcybernetics.data_shard_infolog_fbc_guide.wiseman"),
                     InfologGuideSection.always("item.createcybernetics.data_shard_infolog_fbc_guide.linebreak"),
 
                     InfologGuideSection.whenModLoaded("irons_spellbooks", "item.createcybernetics.data_shard_infolog_fbc_guide.hexborg"),
@@ -873,6 +950,27 @@ public class ModItems {
             }
     );
 
+    public static final DeferredItem<Item> DATA_SHARD_INFOLOG_CYBERSPACE_TUTORIAL = ITEMS.register("data_shard_infolog_cyberspace_tutorial",
+            () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
+                    new DyedItemColor(0x94fc03f, false)),
+
+                    "item.createcybernetics.data_shard_infolog_cyberspace_tutorial.title",
+                    "item.createcybernetics.data_shard_infolog_cyberspace_tutorial.text",
+
+                    true
+            ) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc"));
+
+                    Component key = com.perigrine3.createcybernetics.client.ModKeyMappings.INFOLOG.get().getTranslatedKeyMessage();
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc2", key));
+
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }
+            }
+    );
+
     public static final DeferredItem<Item> DATA_SHARD_INFOLOG_WAIT_YOUR_TURN = ITEMS.register("data_shard_infolog_wait_your_turn",
             () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
                     new DyedItemColor(0x303030, false)),
@@ -978,6 +1076,27 @@ public class ModItems {
             }
     );
 
+    public static final DeferredItem<Item> DATA_SHARD_INFOLOG_SKL_137 = ITEMS.register("data_shard_infolog_skl_137",
+            () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
+                    new DyedItemColor(0x303030, false)),
+
+                    "item.createcybernetics.data_shard_infolog_skl_137.title",
+                    "item.createcybernetics.data_shard_infolog_skl_137.text",
+
+                    true
+            ) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc"));
+
+                    Component key = com.perigrine3.createcybernetics.client.ModKeyMappings.INFOLOG.get().getTranslatedKeyMessage();
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc2", key));
+
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }
+            }
+    );
+
 
 
 
@@ -1012,6 +1131,21 @@ public class ModItems {
 
 
 
+
+    public static final DeferredItem<Item> BLACK_ICE = ITEMS.register("black_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.BLACK));
+    public static final DeferredItem<Item> RED_ICE = ITEMS.register("red_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.RED));
+    public static final DeferredItem<Item> ORANGE_ICE = ITEMS.register("orange_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.ORANGE));
+    public static final DeferredItem<Item> YELLOW_ICE = ITEMS.register("yellow_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.YELLOW));
+    public static final DeferredItem<Item> GREEN_ICE = ITEMS.register("green_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.GREEN));
+    public static final DeferredItem<Item> BLUE_ICE = ITEMS.register("blue_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.BLUE));
+    public static final DeferredItem<Item> PURPLE_ICE = ITEMS.register("purple_ice",
+            () -> new IceModuleInstallerItem(new Item.Properties().stacksTo(16), IceModule.PURPLE));
 
 //MICROPROGRAMS
     public static final DeferredItem<Item> MICROPROGRAM_SYSTEM_ALL = registerMicroprogram("microprogram_system_all", MicroprogramRegistry.SYSTEM_ALL);
@@ -1132,11 +1266,17 @@ public class ModItems {
 
 
 
+    public static final DeferredItem<Item> HUMAN_FLESH = registerIfLoaded("farmersdelight", "human_flesh",
+            () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.HUMAN_FLESH)));
+    public static final DeferredItem<Item> COOKED_HUMAN_FLESH = registerIfLoaded("farmersdelight", "cooked_human_flesh",
+            () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.COOKED_HUMAN_FLESH)));
     public static final DeferredItem<Item> COOKED_BRAIN = ITEMS.register("cooked_brain",
             () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.COOKED_BRAIN)));
     public static final DeferredItem<Item> COOKED_LIVER = ITEMS.register("cooked_liver",
             () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.COOKED_LIVER)));
-    public static final DeferredItem<Item> BONE_MARROW = ITEMS.register("bone_marrow",
+    public static final DeferredItem<Item> RAW_BONE_MARROW = registerIfLoaded("farmersdelight", "raw_bone_marrow",
+            () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.RAW_BONE_MARROW)));
+    public static final DeferredItem<Item> BONE_MARROW = registerIfLoaded("farmersdelight", "bone_marrow",
             () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.BONE_MARROW)));
     public static final DeferredItem<Item> COOKED_HEART = ITEMS.register("cooked_heart",
             () -> new Item(new Item.Properties().stacksTo(64).food(ModFoods.COOKED_HEART)));
@@ -1563,6 +1703,8 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     if (Screen.hasShiftDown()) {
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.basecyberware_tooltip"));
+                        tooltipComponents.add(Component.translatable("tooltip.createcybernetics.basecyberware_linearframe.tooltip1"));
+                        tooltipComponents.add(Component.translatable("tooltip.createcybernetics.basecyberware_linearframe.energy"));
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.skeleton_replacement"));
                     } else {
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.basecyberware_tooltip"));
@@ -2141,6 +2283,8 @@ public class ModItems {
                 super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
             }
         });
+    public static final DeferredItem<Item> ARMUPGRADES_INTERNALLINK = ITEMS.register("armupgrades_internallink",
+            () -> new InternalLinkCableItem(new Item.Properties().stacksTo(1), 3));
     public static final DeferredItem<Item> ARMUPGRADES_MANTISBLADE_IRON = ITEMS.register("armupgrades_mantisblade_iron",
             () -> new MantisBladeItem(new Item.Properties().stacksTo(16), MantisBladeItem.Variant.IRON, 15));
     public static final DeferredItem<Item> ARMUPGRADES_MANTISBLADE_COPPER = ITEMS.register("armupgrades_mantisblade_copper",
@@ -2384,6 +2528,20 @@ public class ModItems {
                 super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
             }
         });
+    public static final DeferredItem<Item> BONEUPGRADES_TELESCOPICSPINE = ITEMS.register("boneupgrades_telescopicspine",
+        () -> new TelescopicSpineItem(new Item.Properties().stacksTo(16), 12) {
+            @Override
+            public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                if (Screen.hasShiftDown()) {
+                    tooltipComponents.add(Component.translatable("tooltip.createcybernetics.boneupgrades_tooltip"));
+                    tooltipComponents.add(Component.translatable("tooltip.createcybernetics.boneupgrades_telescopicspine.tooltip1"));
+                } else {
+                    tooltipComponents.add(Component.translatable("tooltip.createcybernetics.boneupgrades_tooltip"));
+                    tooltipComponents.add(Component.translatable("tooltip.createcybernetics.hold_shift_down"));
+                }
+                super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+            }
+        });
 
 //BRAIN UPGRADES
     public static final DeferredItem<Item> BRAINUPGRADES_CYBERBRAIN = ITEMS.register("brainupgrades_cyberbrain",
@@ -2586,7 +2744,9 @@ public class ModItems {
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                     if (Screen.hasShiftDown()) {
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrade_tooltip"));
-                        tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_iceprotocol.tooltip1"));
+                        if (IceModule.read(stack) == IceModule.DEFAULT) {
+                            tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_iceprotocol.tooltip1"));
+                        }
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_iceprotocol.ram"));
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_iceprotocol.ramregen"));
                     } else {
@@ -2657,6 +2817,9 @@ public class ModItems {
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_ramdeck.tooltip3"));
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_ramdeck.ram"));
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrades_ramdeck.ramregen"));
+                        if (ModCompats.isInstalled("styleoversubstance")) {
+                            tooltipComponents.add(Component.translatable("tooltip.styleoversubstance.module.ramdeck"));
+                        }
                     } else {
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.brainupgrade_tooltip"));
                         tooltipComponents.add(Component.translatable("tooltip.createcybernetics.hold_shift_down"));
@@ -3770,6 +3933,14 @@ public class ModItems {
                 }
             });
     public static final DeferredItem<Item> SCAVENGED_REINFORCEDKNUCKLES = ITEMS.register("scavenged_reinforcedknuckles",
+            () -> new Item(new Item.Properties().stacksTo(64)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("tooltip.createcybernetics.scavenged_tooltip"));
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }
+            });
+    public static final DeferredItem<Item> SCAVENGED_INTERNALLINK = ITEMS.register("scavenged_internallink",
             () -> new Item(new Item.Properties().stacksTo(64)) {
                 @Override
                 public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {

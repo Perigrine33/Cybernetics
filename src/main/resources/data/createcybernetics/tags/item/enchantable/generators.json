@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#createcybernetics:energy_generating_cyberware",
+    "createcybernetics:boneupgrades_capacitorframe",
+    "createcybernetics:organsupgrade_creativebattery",
+    {
+      "id": "createcybernetics:heartupgrades_anomaly",
+      "required": false
+    },
+    {
+      "id": "createcybernetics:skinupgrades_manaskin",
+      "required": false
+    }
+  ]
+}

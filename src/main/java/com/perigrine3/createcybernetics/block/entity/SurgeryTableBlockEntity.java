@@ -11,7 +11,7 @@ import com.perigrine3.createcybernetics.sound.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.DustParticleOptions;
+import com.perigrine3.createcybernetics.compat.hemodynamics.HemodynamicsCompat;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -37,7 +37,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,9 +52,6 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
     private static final String TAG_REMOVAL_STATE_BY_TARGET = "RemovalStateByTarget";
     private static final String TAG_TARGET_UUID = "TargetUuid";
     private static final String TAG_REMOVAL_FLAGS = "RemovalFlags";
-
-    private static final DustParticleOptions BLOOD =
-            new DustParticleOptions(new Vector3f(0.75f, 0.05f, 0.05f), 1.25f);
 
     public final ItemStackHandler inventory = new ItemStackHandler(SLOT_COUNT) {
         @Override
@@ -106,6 +102,8 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
     private boolean surgeryApplying = false;
     private int timedSurgeryTicksRemaining = 0;
     private int timedSurgeryEffectTicks = 0;
+    private UUID tippedRipperUuid;
+    private int timedSurgeryTrustBonus;
 
     public SurgeryTableBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SURGERY_TABLE.get(), pos, state);
@@ -267,10 +265,18 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
         return timedSurgeryInProgress;
     }
 
-    public void startTimedSurgery(Player player) {
+    public int getTimedSurgeryTrustBonus(UUID ripperUuid) {
         SurgeryTableBlockEntity controller = getController();
         if (controller != null && controller != this) {
-            controller.startTimedSurgery(player);
+            return controller.getTimedSurgeryTrustBonus(ripperUuid);
+        }
+        return ripperUuid.equals(tippedRipperUuid) ? timedSurgeryTrustBonus : 0;
+    }
+
+    public void startTimedSurgery(Player player, UUID ripperUuid, int trustBonus) {
+        SurgeryTableBlockEntity controller = getController();
+        if (controller != null && controller != this) {
+            controller.startTimedSurgery(player, ripperUuid, trustBonus);
             return;
         }
 
@@ -278,6 +284,8 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
         timedSurgeryInProgress = true;
         timedSurgeryTicksRemaining = TIMED_SURGERY_DURATION_TICKS;
         timedSurgeryEffectTicks = EFFECT_INTERVAL_TICKS;
+        tippedRipperUuid = trustBonus > 0 ? ripperUuid : null;
+        timedSurgeryTrustBonus = trustBonus;
 
         level.playSound(null, worldPosition, ModSounds.SURGERY_TABLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
 
@@ -294,6 +302,8 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
         timedSurgeryInProgress = false;
         timedSurgeryTicksRemaining = 0;
         timedSurgeryEffectTicks = 0;
+        tippedRipperUuid = null;
+        timedSurgeryTrustBonus = 0;
         sync();
     }
 
@@ -415,7 +425,12 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
                 table.timedSurgeryTicksRemaining = 0;
                 table.timedSurgeryEffectTicks = 0;
 
-                SurgeryController.performSurgery(patient, table);
+                try {
+                    SurgeryController.performSurgery(patient, table);
+                } finally {
+                    table.tippedRipperUuid = null;
+                    table.timedSurgeryTrustBonus = 0;
+                }
 
                 if (patient.isSleeping()) {
                     patient.stopSleeping();
@@ -443,8 +458,9 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
     }
 
     private void applyTimedSurgeryEffects(ServerLevel level, Player patient) {
-        level.sendParticles(BLOOD, patient.getX(), patient.getY() + 1.0, patient.getZ(),
-                10, 0.2, 0.35, 0.2, 1);
+        int elapsed = TIMED_SURGERY_DURATION_TICKS - timedSurgeryTicksRemaining;
+        HemodynamicsCompat.surgeryPulse(level, patient, elapsed / EFFECT_INTERVAL_TICKS - 1,
+                TIMED_SURGERY_DURATION_TICKS / EFFECT_INTERVAL_TICKS);
 
         RandomSource random = level.random;
         float damage = random.nextBoolean() ? 1.0F : 1.5F;
@@ -621,6 +637,10 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
         tag.putBoolean("TimedSurgeryInProgress", timedSurgeryInProgress);
         tag.putInt("TimedSurgeryTicksRemaining", timedSurgeryTicksRemaining);
         tag.putInt("TimedSurgeryEffectTicks", timedSurgeryEffectTicks);
+        if (timedSurgeryInProgress && tippedRipperUuid != null) {
+            tag.putUUID("TippedRipperUuid", tippedRipperUuid);
+            tag.putInt("TimedSurgeryTrustBonus", timedSurgeryTrustBonus);
+        }
         tag.putBoolean("SurgeryApplying", surgeryApplying);
     }
 
@@ -666,6 +686,8 @@ public class SurgeryTableBlockEntity extends BlockEntity implements MenuProvider
         timedSurgeryInProgress = tag.getBoolean("TimedSurgeryInProgress");
         timedSurgeryTicksRemaining = tag.getInt("TimedSurgeryTicksRemaining");
         timedSurgeryEffectTicks = tag.getInt("TimedSurgeryEffectTicks");
+        tippedRipperUuid = timedSurgeryInProgress && tag.hasUUID("TippedRipperUuid") ? tag.getUUID("TippedRipperUuid") : null;
+        timedSurgeryTrustBonus = tippedRipperUuid == null ? 0 : tag.getInt("TimedSurgeryTrustBonus");
         surgeryApplying = tag.getBoolean("SurgeryApplying");
     }
 

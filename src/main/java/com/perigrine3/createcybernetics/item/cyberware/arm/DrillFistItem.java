@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.model.AttachmentAnchor;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import com.perigrine3.createcybernetics.client.model.PlayerAttachmentManager;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
@@ -18,7 +19,6 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -307,7 +307,9 @@ public class DrillFistItem extends Item implements ICyberwareItem {
             HumanoidArm arm = event.getArm();
             CyberwareSlot slot = (arm == HumanoidArm.LEFT) ? CyberwareSlot.LARM : CyberwareSlot.RARM;
 
-            if (!hasDrillInSlot(data, slot)) return;
+            var installed = data.getInstalledSpecificItem(ModItems.ARMUPGRADES_DRILLFIST.get(), slot);
+            if (installed == null) return;
+            ItemStack sourceStack = installed.getItem();
 
             var renderer = mc.getEntityRenderDispatcher().getRenderer(player);
             if (!(renderer instanceof PlayerRenderer pr)) return;
@@ -346,28 +348,12 @@ public class DrillFistItem extends Item implements ICyberwareItem {
 
                 PlayerAttachmentManager.applyDrillFistTransform(pose, anchor);
 
-                var vc = buffers.getBuffer(model.renderType(tex));
-                model.renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                AttachmentModelRenderer.render(model, tex, model.renderType(tex), pose, buffers, light,
+                        0xFFFFFFFF, sourceStack.isEnchanted());
             } finally {
                 pose.popPose();
             }
         }
 
-        private static boolean hasDrillInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
-            InstalledCyberware[] arr = data.getAll().get(slot);
-            if (arr == null) return false;
-
-            for (int i = 0; i < arr.length; i++) {
-                InstalledCyberware cw = arr[i];
-                if (cw == null) continue;
-
-                ItemStack st = cw.getItem();
-                if (st == null || st.isEmpty()) continue;
-
-                if (st.is(ModItems.ARMUPGRADES_DRILLFIST.get())) return true;
-            }
-
-            return false;
-        }
     }
 }

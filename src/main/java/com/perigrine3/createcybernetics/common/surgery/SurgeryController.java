@@ -10,6 +10,7 @@ import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.energy.ConditionalBlockPower;
 import com.perigrine3.createcybernetics.event.custom.CyberwareSurgeryEvent;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CerebralProcessingUnitItem;
 import com.perigrine3.createcybernetics.item.cyberware.organs.OregrinderItem;
 import com.perigrine3.createcybernetics.util.ModTags;
@@ -91,6 +92,12 @@ public final class SurgeryController {
                     boolean willRemove = isMarked;
                     boolean willInstall = isStaged && !stackInGui.isEmpty();
 
+                    if (willInstall && stackInGui.getItem() instanceof CustomCyberwareItem custom
+                            && !canInstallCustom(data, custom, stackInGui, slot, i, willRemove, markedForRemoval)) {
+                        rejectRobosurgeonInstall(player, surgeon, invIndex, stackInGui);
+                        continue;
+                    }
+
                     if (willRemove && willInstall) {
                         InstalledCyberware current = data.get(slot, i);
                         ItemStack installedStack = current != null && current.getItem() != null ? current.getItem() : ItemStack.EMPTY;
@@ -148,7 +155,7 @@ public final class SurgeryController {
                         continue;
                     }
 
-                    if (stackInGui.getItem() instanceof ICyberwareItem cw && !cw.surgeryInstallable()) {
+                    if (stackInGui.getItem() instanceof ICyberwareItem cw && !cw.surgeryInstallable(stackInGui)) {
                         rejectRobosurgeonInstall(player, surgeon, invIndex, stackInGui);
                         continue;
                     }
@@ -207,7 +214,7 @@ public final class SurgeryController {
 
                     int humanityCost = 0;
                     if (stackInGui.getItem() instanceof ICyberwareItem cyberwareItem) {
-                        humanityCost = cyberwareItem.getHumanityCost();
+                        humanityCost = cyberwareItem.getHumanityCost(stackInGui);
                     }
 
                     InstalledCyberware installed = new InstalledCyberware(stackInGui.copy(), slot, i, humanityCost);
@@ -356,6 +363,12 @@ public final class SurgeryController {
                     boolean willRemove = isMarked;
                     boolean willInstall = isStaged && !stackInGui.isEmpty();
 
+                    if (willInstall && stackInGui.getItem() instanceof CustomCyberwareItem custom
+                            && !canInstallCustom(data, custom, stackInGui, slot, i, willRemove, markedForRemoval)) {
+                        rejectSurgeryTableInstall(player, surgeon, invIndex, stackInGui);
+                        continue;
+                    }
+
                     if (willRemove && willInstall) {
                         InstalledCyberware current = data.get(slot, i);
                         ItemStack installedStack = current != null && current.getItem() != null ? current.getItem() : ItemStack.EMPTY;
@@ -413,7 +426,7 @@ public final class SurgeryController {
                         continue;
                     }
 
-                    if (stackInGui.getItem() instanceof ICyberwareItem cw && !cw.surgeryInstallable()) {
+                    if (stackInGui.getItem() instanceof ICyberwareItem cw && !cw.surgeryInstallable(stackInGui)) {
                         rejectSurgeryTableInstall(player, surgeon, invIndex, stackInGui);
                         continue;
                     }
@@ -472,7 +485,7 @@ public final class SurgeryController {
 
                     int humanityCost = 0;
                     if (stackInGui.getItem() instanceof ICyberwareItem cyberwareItem) {
-                        humanityCost = cyberwareItem.getHumanityCost();
+                        humanityCost = cyberwareItem.getHumanityCost(stackInGui);
                     }
 
                     InstalledCyberware installed = new InstalledCyberware(stackInGui.copy(), slot, i, humanityCost);
@@ -538,6 +551,26 @@ public final class SurgeryController {
         } finally {
             surgeon.endSurgery();
         }
+    }
+
+    private static boolean canInstallCustom(PlayerCyberwareData data, CustomCyberwareItem custom, ItemStack stack,
+                                            CyberwareSlot slot, int index, boolean willRemove, boolean[] markedForRemoval) {
+        var current = data.get(slot, index);
+        ItemStack existing = current == null ? ItemStack.EMPTY : current.getItem();
+        if (!custom.canInstallAt(stack, existing, slot, index)) return false;
+        if (!existing.isEmpty() && (!willRemove || ItemStack.isSameItemSameComponents(stack, existing))) return false;
+
+        var organ = CustomCyberwareItem.getReplacement(stack, slot);
+        if (organ == null) return true;
+        for (int other = 0; other < slot.size; other++) {
+            if (other == index) continue;
+            var installed = data.get(slot, other);
+            if (installed == null || !custom.matchesCyberwareTagAsInstalled(installed.getItem(), slot, organ.tag())) continue;
+            int inventoryIndex = RobosurgeonSlotMap.toInventoryIndex(slot, other);
+            if (markedForRemoval == null || inventoryIndex < 0 || inventoryIndex >= markedForRemoval.length
+                    || !markedForRemoval[inventoryIndex]) return false;
+        }
+        return true;
     }
 
     private static void rejectRobosurgeonInstall(Player player, RobosurgeonBlockEntity surgeon, int invIndex, ItemStack stack) {
@@ -1321,7 +1354,7 @@ public final class SurgeryController {
             InstalledCyberware inst = data.get(slotType, i);
             if (inst == null || inst.getItem() == null || inst.getItem().isEmpty()) continue;
 
-            if (inst.getItem().is(needle.getItem())) {
+            if (CustomCyberwareItem.isSameImplant(inst.getItem(), needle)) {
                 count++;
             }
         }
@@ -1343,7 +1376,7 @@ public final class SurgeryController {
             InstalledCyberware inst = data.get(slotType, i);
             if (inst == null || inst.getItem() == null || inst.getItem().isEmpty()) continue;
 
-            if (inst.getItem().is(needle.getItem())) {
+            if (CustomCyberwareItem.isSameImplant(inst.getItem(), needle)) {
                 count++;
             }
         }
@@ -1365,7 +1398,7 @@ public final class SurgeryController {
             InstalledCyberware inst = data.get(slotType, i);
             if (inst == null || inst.getItem() == null || inst.getItem().isEmpty()) continue;
 
-            if (inst.getItem().is(needle.getItem())) {
+            if (CustomCyberwareItem.isSameImplant(inst.getItem(), needle)) {
                 count++;
             }
         }

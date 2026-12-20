@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 1, "max": 2 },
+      "entries": [
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_processor" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_cyberdeck" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_neural_system" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_reboot" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_spike" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_trace" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_purge" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_desync" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_loop" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_cascade" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_silent" },
+        { "type": "minecraft:item", "name": "createcybernetics:microprogram_efficiency" }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        { "condition": "minecraft:random_chance", "chance": 0.25 }
+      ],
+      "entries": [
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_bit_crusher" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_stack_overflow" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_icebreaker" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_ping" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_ddos" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_firewall" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_packet_sniffer" },
+        { "type": "minecraft:item", "name": "createcybernetics:macroprogram_vpn_shroud" }
+      ]
+    }
+  ]
+}

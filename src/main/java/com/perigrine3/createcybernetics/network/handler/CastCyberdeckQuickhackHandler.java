@@ -3,13 +3,17 @@ package com.perigrine3.createcybernetics.network.handler;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackExecutionContext;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackExecutionResult;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackExecutor;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackProgramData;
+import com.perigrine3.createcybernetics.common.quickhack.QuickhackRuntimeManager;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CyberdeckItem;
 import com.perigrine3.createcybernetics.item.cyberware.brain.ICEProtocolItem;
+import com.perigrine3.createcybernetics.common.quickhack.IceModule;
+import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.network.payload.CastCyberdeckQuickhackPayload;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
@@ -22,13 +26,12 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class CastCyberdeckQuickhackHandler {
-    private static final int CAST_COOLDOWN_TICKS = 200;
-
     private CastCyberdeckQuickhackHandler() {}
 
     public static void handle(CastCyberdeckQuickhackPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer caster)) return;
+            if (caster.hasEffect(ModEffects.SYNAPSE_BURNOUT)) return;
             if (!caster.hasData(ModAttachments.CYBERWARE)) return;
 
             PlayerCyberwareData casterData = caster.getData(ModAttachments.CYBERWARE);
@@ -68,10 +71,11 @@ public final class CastCyberdeckQuickhackHandler {
             LivingEntity target = executionContext.target();
 
             if (target == caster) return;
+            if (IceModule.hiddenFrom(caster, target)) return;
 
             int energyCost = CyberdeckItem.QUICKHACK_ENERGY_COST;
 
-            if (casterData.getEnergyStored() < energyCost) {
+            if (!casterData.canConsumeEnergy(caster, energyCost)) {
                 caster.displayClientMessage(Component.translatable("message.createcybernetics.quickhack.insufficient_energy").withStyle(ChatFormatting.RED), true);
                 return;
             }
@@ -94,15 +98,18 @@ public final class CastCyberdeckQuickhackHandler {
 
             ModAttachments.syncCyberware(caster);
 
-            caster.getCooldowns().addCooldown(cyberdeckItem, CAST_COOLDOWN_TICKS);
+            int cooldown = CyberwareEnchantments.cooldown(caster, CyberwareSlot.BRAIN,
+                    cyberdeckItem, CyberdeckItem.QUICKHACK_COOLDOWN_TICKS);
+            caster.getCooldowns().addCooldown(cyberdeckItem, cooldown);
 
-            if (ICEProtocolItem.negatesQuickhack(target)) {
+            if (ICEProtocolItem.negatesQuickhack(executionContext)) {
                 sendCasterIceMessage(caster, quickhackName);
                 sendTargetIceMessage(target, quickhackName);
                 return;
             }
 
             QuickhackExecutionResult result = QuickhackExecutor.execute(executionContext);
+            QuickhackRuntimeManager.trackCastOutline(executionContext, result.success());
 
             if (!result.success()) {
                 sendCasterFailureMessage(caster, quickhackName, result.failureMessage());

@@ -72,6 +72,7 @@ public final class HudLayoutScreen extends Screen {
     private Button btnReset;
 
     private Button btnHudLayer;
+    private Button btnCenterSpinner;
     private Button btnBattery;
     private Button btnCoords;
     private Button btnToggleables;
@@ -158,6 +159,12 @@ public final class HudLayoutScreen extends Screen {
                 .pos(x, y)
                 .size(BUTTON_W, BUTTON_H)
                 .build());
+        y += BUTTON_H + BUTTON_GAP;
+
+        btnCenterSpinner = addRenderableWidget(Button.builder(centerSpinnerLabel(), b -> {
+            working.centerSpinner = !working.centerSpinner;
+            b.setMessage(centerSpinnerLabel());
+        }).pos(x, y).size(BUTTON_W, BUTTON_H).build());
         y += BUTTON_H + BUTTON_GAP;
 
         btnBattery = addRenderableWidget(Button.builder(batteryLabel(), b -> cycleBattery())
@@ -276,6 +283,7 @@ public final class HudLayoutScreen extends Screen {
 
     private void refreshButtonLabels() {
         if (btnHudLayer != null) btnHudLayer.setMessage(hudLayerLabel());
+        if (btnCenterSpinner != null) btnCenterSpinner.setMessage(centerSpinnerLabel());
         if (btnBattery != null) btnBattery.setMessage(batteryLabel());
         if (btnCoords != null) btnCoords.setMessage(coordsLabel());
         if (btnToggleables != null) btnToggleables.setMessage(toggleablesLabel());
@@ -286,6 +294,10 @@ public final class HudLayoutScreen extends Screen {
 
     private Component hudLayerLabel() {
         return Component.literal("HUD FRAME: " + onOff(working.hudLayer.enabled));
+    }
+
+    private Component centerSpinnerLabel() {
+        return Component.translatable("gui.createcybernetics.hud.center_spinner", onOff(working.centerSpinner));
     }
 
     private Component batteryLabel() {
@@ -348,11 +360,16 @@ public final class HudLayoutScreen extends Screen {
         clampRamToScreen();
 
         CyberwareHudLayer.renderHudLayerPreview(gg, partialTick, working);
+        CyberwareHudLayer.renderCrosshairPreview(gg, partialTick, working);
         CyberwareHudLayer.renderHudPreview(gg, partialTick, working);
         CyberdeckRamHud.renderPreview(gg, working);
 
         renderComponentOutlines(gg, mouseX, mouseY);
         renderRamOutline(gg, mouseX, mouseY);
+        // Finish buffered HUD text before drawing the panel above the preview.
+        gg.flush();
+        gg.pose().pushPose();
+        gg.pose().translate(0, 0, 300);
         renderPanel(gg);
 
         super.render(gg, mouseX, mouseY, partialTick);
@@ -369,6 +386,7 @@ public final class HudLayoutScreen extends Screen {
                 gg.drawCenteredString(this.font, Component.literal("Saved"), titleX, titleY + 33, 0x55FF55);
             }
         }
+        gg.pose().popPose();
     }
 
     private void renderPanel(GuiGraphics gg) {
@@ -399,7 +417,7 @@ public final class HudLayoutScreen extends Screen {
     }
 
     private int panelContentHeight() {
-        return PANEL_PAD + (BUTTON_H * 10) + (BUTTON_GAP * 9) + 8;
+        return PANEL_PAD + (BUTTON_H * 11) + (BUTTON_GAP * 10) + 8;
     }
 
     private void clampPanelScroll() {
@@ -415,6 +433,7 @@ public final class HudLayoutScreen extends Screen {
         setPanelButtonVisible(btnSave, viewportTop, viewportBottom);
         setPanelButtonVisible(btnReset, viewportTop, viewportBottom);
         setPanelButtonVisible(btnHudLayer, viewportTop, viewportBottom);
+        setPanelButtonVisible(btnCenterSpinner, viewportTop, viewportBottom);
         setPanelButtonVisible(btnBattery, viewportTop, viewportBottom);
         setPanelButtonVisible(btnCoords, viewportTop, viewportBottom);
         setPanelButtonVisible(btnToggleables, viewportTop, viewportBottom);
@@ -747,13 +766,6 @@ public final class HudLayoutScreen extends Screen {
         }
 
         HudConfigClient.HudComponent hovered = findHitComponent(mouseX, mouseY);
-
-        if (hovered == HudConfigClient.HudComponent.TOGGLE_LIST && scrollY != 0.0D) {
-            CyberwareHudLayer.scrollToggleSidebar(scrollY);
-            selected = hovered;
-            ramSelected = false;
-            return true;
-        }
 
         HudConfigClient.HudComponent target = selected != null && !ramSelected ? selected : hovered;
 

@@ -63,7 +63,7 @@ public final class Config {
 
     public static final ModConfigSpec.DoubleValue DURABILITY_DAMAGE_SCALE = BUILDER
             .comment("Base installed-component durability damage for each point of health damage received.")
-            .defineInRange("durabilityDamageScale", 1.0D, 0.0D, 100.0D);
+            .defineInRange("durabilityDamageScale", 0.5D, 0.0D, 100.0D);
 
     public static final ModConfigSpec.IntValue FOOD_DURABILITY_REPAIR_PER_NUTRITION = BUILDER
             .comment("Biological durability restored per point of food nutrition before natural repair fatigue.")
@@ -164,6 +164,19 @@ public final class Config {
             .comment("This value is checked when each eligible Skeleton spawns and may be changed by config reload without rebuilding biome spawn lists.")
             .defineInRange("cyberskeletonSpawn", 10, 0, 1000);
 
+    public static final ModConfigSpec.IntValue CYBERPILLAGER_SPAWN_WEIGHT = BUILDER
+            .comment("Cyberpillager replacement weight for vanilla pillagers outside raids, including patrols and outposts.")
+            .comment("Replacement chance is cyberpillagerSpawn / (100 + cyberpillagerSpawn). Set to 0 to disable.")
+            .defineInRange("cyberpillagerSpawn", 10, 0, 1000);
+
+    public static final ModConfigSpec.IntValue CYBERPILLAGER_RAID_MIN_WAVE = BUILDER
+            .comment("First raid wave eligible for Cyberpillager replacement, counting from 1.")
+            .defineInRange("cyberpillagerRaidMinWave", 4, 1, 8);
+
+    public static final ModConfigSpec.DoubleValue CYBERPILLAGER_RAID_CHANCE = BUILDER
+            .comment("Chance to replace each pillager in an eligible raid wave. Set to 0 to disable.")
+            .defineInRange("cyberpillagerRaidChance", 0.25D, 0.0D, 1.0D);
+
     public static final ModConfigSpec.IntValue HOGBOY_SPAWN_WEIGHT = BUILDER
             .comment("Hogboy natural biome spawn-pool weight. Set to 0 to disable natural spawning.")
             .comment("This value is baked into biome spawn settings and requires the server/world to be restarted to take effect.")
@@ -210,6 +223,9 @@ public final class Config {
             .defineInRange("pigstromMax", 8, 1, 100);
 
 
+    private static final String CYBERPILLAGER_MUSCLE_ROLL = "cyberpillager,MUSCLE,0.60,1,1";
+    private static final String CYBERPILLAGER_TENDONS_ROLL = "cyberpillager,createcybernetics:wetware_ravagertendons,MUSCLE,9";
+
     public static final ModConfigSpec.ConfigValue<List<? extends String>> ENTITY_SLOT_ROLLS = BUILDER
             .comment("Entity cyberware slot roll settings.")
             .comment("Format per entry: tableId,slot,rollChance,minRolls,maxRolls")
@@ -235,8 +251,39 @@ public final class Config {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     static void bakeRollTables() {
-        ConfigValues.ENTITY_SLOT_ROLLS = parseEntitySlotRolls(ENTITY_SLOT_ROLLS.get());
-        ConfigValues.ENTITY_CYBERWARE_ROLLS = parseEntityCyberwareRolls(ENTITY_CYBERWARE_ROLLS.get());
+        List<String> slotRolls = new ArrayList<>(ENTITY_SLOT_ROLLS.get());
+        if (slotRolls.stream().noneMatch(Config::isCyberpillagerRoll)) {
+            addDefaultEntitySlotRolls(slotRolls, "cyberpillager");
+        }
+
+        List<String> cyberwareRolls = new ArrayList<>(ENTITY_CYBERWARE_ROLLS.get());
+        if (cyberwareRolls.stream().noneMatch(Config::isCyberpillagerRoll)) {
+            addDefaultEntityCyberwareRolls(cyberwareRolls, "cyberpillager");
+        }
+        // Upgrade existing configs that still have the original Cyberpillager muscle defaults.
+        int legacyMuscleRoll = slotRolls.indexOf("cyberpillager,MUSCLE,0.25,1,2");
+        if (legacyMuscleRoll >= 0) {
+            List<String> muscleItems = cyberwareRolls.stream()
+                    .filter(Config::isCyberpillagerRoll)
+                    .filter(entry -> {
+                        String[] parts = entry.split(",");
+                        return parts.length >= 4 && parts[2].trim().equals("MUSCLE");
+                    })
+                    .toList();
+            if (muscleItems.size() == 2
+                    && muscleItems.contains("cyberpillager,createcybernetics:muscleupgrades_synthmuscle,MUSCLE,5")
+                    && muscleItems.contains("cyberpillager,createcybernetics:muscleupgrades_wiredreflexes,MUSCLE,4")) {
+                slotRolls.set(legacyMuscleRoll, CYBERPILLAGER_MUSCLE_ROLL);
+                cyberwareRolls.add(CYBERPILLAGER_TENDONS_ROLL);
+            }
+        }
+
+        ConfigValues.ENTITY_SLOT_ROLLS = parseEntitySlotRolls(slotRolls);
+        ConfigValues.ENTITY_CYBERWARE_ROLLS = parseEntityCyberwareRolls(cyberwareRolls);
+    }
+
+    private static boolean isCyberpillagerRoll(String entry) {
+        return entry != null && entry.split(",", 2)[0].trim().equals("cyberpillager");
     }
 
     private static List<String> defaultEntitySlotRolls() {
@@ -244,6 +291,7 @@ public final class Config {
 
         addDefaultEntitySlotRolls(defaults, "cyberzombie");
         addDefaultEntitySlotRolls(defaults, "cyberskeleton");
+        addDefaultEntitySlotRolls(defaults, "cyberpillager");
         addDefaultEntitySlotRolls(defaults, "smasher");
 
         addDefaultEntitySlotRolls(defaults, "hogboy");
@@ -254,6 +302,21 @@ public final class Config {
     }
 
     private static void addDefaultEntitySlotRolls(List<String> defaults, String tableId) {
+        if ("cyberpillager".equals(tableId)) {
+            List<String> zombieDefaults = new ArrayList<>();
+            addDefaultEntitySlotRolls(zombieDefaults, "cyberzombie");
+            zombieDefaults.stream()
+                    .filter(entry -> !entry.startsWith("cyberzombie,RARM,")
+                            && !entry.startsWith("cyberzombie,LARM,")
+                            && !entry.startsWith("cyberzombie,MUSCLE,"))
+                    .map(entry -> tableId + entry.substring("cyberzombie".length()))
+                    .forEach(defaults::add);
+            defaults.add(tableId + ",RARM,0.85,1,4");
+            defaults.add(tableId + ",LARM,0.85,1,4");
+            defaults.add(CYBERPILLAGER_MUSCLE_ROLL);
+            return;
+        }
+
         if ("cyberzombie".equals(tableId)) {
             defaults.add(tableId + ",BRAIN,0.25,1,3");
             defaults.add(tableId + ",EYES,0.50,1,3");
@@ -351,6 +414,7 @@ public final class Config {
 
         addDefaultEntityCyberwareRolls(defaults, "cyberzombie");
         addDefaultEntityCyberwareRolls(defaults, "cyberskeleton");
+        addDefaultEntityCyberwareRolls(defaults, "cyberpillager");
         addDefaultEntityCyberwareRolls(defaults, "smasher");
 
         addDefaultEntityCyberwareRolls(defaults, "hogboy");
@@ -361,6 +425,34 @@ public final class Config {
     }
 
     private static void addDefaultEntityCyberwareRolls(List<String> defaults, String tableId) {
+        if ("cyberpillager".equals(tableId)) {
+            List<String> zombieDefaults = new ArrayList<>();
+            addDefaultEntityCyberwareRolls(zombieDefaults, "cyberzombie");
+            for (String entry : zombieDefaults) {
+                String[] parts = entry.split(",");
+                String implant = parts[1];
+                if (implant.equals("createcybernetics:basecyberware_rightarm")
+                        || implant.equals("createcybernetics:basecyberware_leftarm")
+                        || implant.equals("createcybernetics:basecyberware_rightleg")
+                        || implant.equals("createcybernetics:basecyberware_leftleg")) continue;
+
+                parts[0] = tableId;
+                switch (implant) {
+                    case "createcybernetics:armupgrades_armcannon",
+                         "createcybernetics:armupgrades_claws",
+                         "createcybernetics:armupgrades_drillfist",
+                         "createcybernetics:armupgrades_firestarter",
+                         "createcybernetics:armupgrades_mantisblade_titanium",
+                         "createcybernetics:armupgrades_reinforcedknuckles",
+                         "createcybernetics:legupgrades_spurs" ->
+                            parts[3] = Integer.toString(Integer.parseInt(parts[3]) * 3);
+                }
+                defaults.add(String.join(",", parts));
+            }
+            defaults.add(CYBERPILLAGER_TENDONS_ROLL);
+            return;
+        }
+
         if ("cyberzombie".equals(tableId)) {
             defaults.add(tableId + ",createcybernetics:brainupgrades_eyeofdefender,BRAIN,4");
             defaults.add(tableId + ",createcybernetics:brainupgrades_consciousnesstransmitter,BRAIN,4");

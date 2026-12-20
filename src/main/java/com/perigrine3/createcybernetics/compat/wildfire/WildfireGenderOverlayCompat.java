@@ -88,8 +88,8 @@ public final class WildfireGenderOverlayCompat {
             renderBox(box, poseStack, vc, light, overlay, modifier.getColor());
 
             if (modifier.hasGlint()) {
-                VertexConsumer glint = buffer.getBuffer(RenderType.entityGlint());
-                renderBox(box, poseStack, glint, light, overlay, 0xFFFFFFFF);
+                VertexConsumer glint = buffer.getBuffer(SkinRenderTypes.translucentGlintOverlay(texture));
+                renderBox(box, poseStack, glint, light, overlay, modifier.getColor());
             }
         }
     }

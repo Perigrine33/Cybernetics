@@ -74,6 +74,9 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ServerTowerBlockEntity>> SERVER_TOWER =
             BLOCK_ENTITIES.register("server_tower", () -> BlockEntityType.Builder.of(ServerTowerBlockEntity::new, ModBlocks.SERVER_TOWER.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DaemonAnchorBlockEntity>> DAEMON_ANCHOR =
+            BLOCK_ENTITIES.register("daemon_anchor", () -> BlockEntityType.Builder.of(DaemonAnchorBlockEntity::new, ModBlocks.DAEMON_ANCHOR.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DataCacheBlockEntity>> DATA_CACHE =
             BLOCK_ENTITIES.register("data_cache", () ->
                     BlockEntityType.Builder.of(

@@ -1,13 +1,12 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceInventory;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -20,8 +19,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 import java.util.Optional;
@@ -31,10 +28,6 @@ public class JackedInPlayerBodyEntity extends PathfinderMob {
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_CYBERWARE_SNAPSHOT = "CyberwareSnapshot";
     private static final String NBT_MEATSPACE_INVENTORY = "MeatspaceInventory";
-    private static final String NBT_INVENTORY_ITEMS = "Items";
-    private static final String NBT_INVENTORY_SLOT = "Slot";
-    private static final String NBT_INVENTORY_STACK = "Stack";
-    private static final String NBT_SELECTED_SLOT = "SelectedSlot";
     private static final String NBT_TETHER_POS = "TetherPos";
     private static final String NBT_TETHER_FACING = "TetherFacing";
 
@@ -134,14 +127,14 @@ public class JackedInPlayerBodyEntity extends PathfinderMob {
     }
 
     public void storeMeatspaceInventory(ServerPlayer player) {
-        meatspaceInventory = serializeInventory(player);
+        meatspaceInventory = CyberspaceInventory.save(player);
         inventoryReleased = false;
     }
 
     public void restoreMeatspaceInventory(ServerPlayer player) {
         if (inventoryReleased) return;
 
-        deserializeInventory(player, meatspaceInventory);
+        CyberspaceInventory.restore(player, meatspaceInventory);
         inventoryReleased = true;
         meatspaceInventory = new CompoundTag();
     }
@@ -155,20 +148,7 @@ public class JackedInPlayerBodyEntity extends PathfinderMob {
         if (inventoryReleased) return;
         if (!(level() instanceof ServerLevel serverLevel)) return;
 
-        if (meatspaceInventory.contains(NBT_INVENTORY_ITEMS, Tag.TAG_LIST)) {
-            ListTag items = meatspaceInventory.getList(NBT_INVENTORY_ITEMS, Tag.TAG_COMPOUND);
-
-            for (int i = 0; i < items.size(); i++) {
-                CompoundTag entry = items.getCompound(i);
-
-                if (!entry.contains(NBT_INVENTORY_STACK, Tag.TAG_COMPOUND)) continue;
-
-                ItemStack stack = ItemStack.parseOptional(serverLevel.registryAccess(), entry.getCompound(NBT_INVENTORY_STACK));
-                if (stack.isEmpty()) continue;
-
-                spawnAtLocation(stack);
-            }
-        }
+        CyberspaceInventory.forEachStack(meatspaceInventory, serverLevel.registryAccess(), this::spawnAtLocation);
 
         inventoryReleased = true;
         meatspaceInventory = new CompoundTag();
@@ -310,55 +290,5 @@ public class JackedInPlayerBodyEntity extends PathfinderMob {
             meatspaceInventory = new CompoundTag();
             inventoryReleased = true;
         }
-    }
-
-    private static CompoundTag serializeInventory(ServerPlayer player) {
-        CompoundTag root = new CompoundTag();
-        ListTag items = new ListTag();
-        Inventory inventory = player.getInventory();
-        HolderLookup.Provider provider = player.registryAccess();
-
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (stack.isEmpty()) continue;
-
-            CompoundTag entry = new CompoundTag();
-            entry.putInt(NBT_INVENTORY_SLOT, slot);
-            entry.put(NBT_INVENTORY_STACK, stack.save(provider));
-            items.add(entry);
-        }
-
-        root.put(NBT_INVENTORY_ITEMS, items);
-        root.putInt(NBT_SELECTED_SLOT, inventory.selected);
-
-        return root;
-    }
-
-    private static void deserializeInventory(ServerPlayer player, CompoundTag root) {
-        Inventory inventory = player.getInventory();
-        inventory.clearContent();
-
-        if (root.contains(NBT_INVENTORY_ITEMS, Tag.TAG_LIST)) {
-            ListTag items = root.getList(NBT_INVENTORY_ITEMS, Tag.TAG_COMPOUND);
-
-            for (int i = 0; i < items.size(); i++) {
-                CompoundTag entry = items.getCompound(i);
-                int slot = entry.getInt(NBT_INVENTORY_SLOT);
-
-                if (slot < 0 || slot >= inventory.getContainerSize()) continue;
-                if (!entry.contains(NBT_INVENTORY_STACK, Tag.TAG_COMPOUND)) continue;
-
-                ItemStack stack = ItemStack.parseOptional(player.registryAccess(), entry.getCompound(NBT_INVENTORY_STACK));
-                inventory.setItem(slot, stack);
-            }
-        }
-
-        if (root.contains(NBT_SELECTED_SLOT, Tag.TAG_INT)) {
-            inventory.selected = Math.max(0, Math.min(8, root.getInt(NBT_SELECTED_SLOT)));
-        }
-
-        inventory.setChanged();
-        player.inventoryMenu.broadcastChanges();
-        player.containerMenu.broadcastChanges();
     }
 }

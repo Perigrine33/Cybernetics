@@ -234,7 +234,9 @@ public final class PlayerAnimatorFirstPersonOverlayCompat {
             }
 
             if (modifier.hasGlint()) {
-                var glintVc = buffer.getBuffer(RenderType.entityGlint());
+                // Style Over Substance hooks this call to supply its clothing-aware glint.
+                RenderType glint = RenderType.entityGlint();
+                var glintVc = buffer.getBuffer(SkinRenderTypes.translucentGlintOverlay(texture, glint));
 
                 if (renderArm) {
                     armPart.render(
@@ -242,7 +244,7 @@ public final class PlayerAnimatorFirstPersonOverlayCompat {
                             glintVc,
                             packedLight,
                             OverlayTexture.NO_OVERLAY,
-                            0xFFFFFFFF
+                            modifier.getColor()
                     );
                 }
 
@@ -252,7 +254,7 @@ public final class PlayerAnimatorFirstPersonOverlayCompat {
                             glintVc,
                             packedLight,
                             OverlayTexture.NO_OVERLAY,
-                            0xFFFFFFFF
+                            modifier.getColor()
                     );
                 }
             }

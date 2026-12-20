@@ -30,6 +30,8 @@ public class CyberspaceDungeonSavedData extends SavedData {
     private static final String NBT_ENTRY_Z = "EntryZ";
 
     private static final String NBT_GENERATED = "Generated";
+    private static final String NBT_ROOM_COUNT = "RoomCount";
+    private static final String NBT_ACCESS_NODE_COUNT = "AccessNodeCount";
     private static final String NBT_PROVISIONED = "Provisioned";
 
     private static final String NBT_ENDPOINT_DIMENSION = "EndpointDimension";
@@ -40,6 +42,38 @@ public class CyberspaceDungeonSavedData extends SavedData {
     private long allocationSalt = RandomSource.create().nextLong();
 
     private final Map<UUID, DungeonRecord> dungeons = new HashMap<>();
+    private final Map<UUID, BossState> bosses = new HashMap<>();
+
+    public record BossState(BlockPos anchor, boolean broken, boolean killed) {
+        public boolean cleared() {
+            return broken && killed;
+        }
+    }
+
+    public BossState bossState(UUID tower) {
+        return bosses.get(tower);
+    }
+
+    public void registerBossAnchor(UUID tower, BlockPos pos) {
+        if (pos != null && bosses.putIfAbsent(tower, new BossState(pos.immutable(), false, false)) == null) setDirty();
+    }
+
+    public enum BossEvent { SPAWNED, KILLED, ANCHOR_BROKEN }
+
+    public void bossChanged(BlockPos origin, BossEvent event) {
+        for (var entry : bosses.entrySet()) {
+            BossState state = entry.getValue();
+            if (!state.anchor().equals(origin)) continue;
+            // A replacement boss must itself be killed if the anchor respawned it.
+            entry.setValue(switch (event) {
+                case SPAWNED -> new BossState(state.anchor(), false, false);
+                case KILLED -> new BossState(state.anchor(), state.broken(), true);
+                case ANCHOR_BROKEN -> new BossState(state.anchor(), true, state.killed());
+            });
+            setDirty();
+            return;
+        }
+    }
 
     public static CyberspaceDungeonSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(CyberspaceDungeonSavedData::new, CyberspaceDungeonSavedData::load), DATA_NAME);
@@ -96,7 +130,14 @@ public class CyberspaceDungeonSavedData extends SavedData {
                 }
             }
 
-            data.dungeons.put(serverId, new DungeonRecord(serverId, cellX, cellZ, entryPos, generated, provisioned, endpointDimension, endpointPos));
+            DungeonStats stats = new DungeonStats(dungeonTag.getInt(NBT_ROOM_COUNT), dungeonTag.getInt(NBT_ACCESS_NODE_COUNT),
+                    dungeonTag.contains("AnchorCount") ? dungeonTag.getInt("AnchorCount") : -1,
+                    IceProgram.fromBoss(dungeonTag.getString("IceBoss")));
+            data.dungeons.put(serverId, new DungeonRecord(serverId, cellX, cellZ, entryPos, generated, provisioned, endpointDimension, endpointPos, stats));
+            if (dungeonTag.contains("BossAnchor", Tag.TAG_LONG)) {
+                data.bosses.put(serverId, new BossState(BlockPos.of(dungeonTag.getLong("BossAnchor")),
+                        dungeonTag.getBoolean("BossAnchorBroken"), dungeonTag.getBoolean("BossKilled")));
+            }
         }
 
         return data;
@@ -135,7 +176,8 @@ public class CyberspaceDungeonSavedData extends SavedData {
                     existing.generated(),
                     true,
                     endpointDimension,
-                    endpointPos.immutable()
+                    endpointPos.immutable(),
+                    existing.stats()
             );
 
             dungeons.put(serverId, updated);
@@ -155,7 +197,8 @@ public class CyberspaceDungeonSavedData extends SavedData {
                 false,
                 true,
                 endpointDimension,
-                endpointPos.immutable()
+                endpointPos.immutable(),
+                DungeonStats.UNAVAILABLE
         );
 
         dungeons.put(serverId, record);
@@ -174,7 +217,7 @@ public class CyberspaceDungeonSavedData extends SavedData {
         return record.endpointDimension().equals(dimension) && record.endpointPos().equals(pos);
     }
 
-    public void markGenerated(UUID serverId, BlockPos entryPos) {
+    public void markGenerated(UUID serverId, BlockPos entryPos, DungeonStats stats) {
         DungeonRecord existing = dungeons.get(serverId);
 
         if (existing == null || !existing.provisioned()) {
@@ -189,7 +232,8 @@ public class CyberspaceDungeonSavedData extends SavedData {
                 true,
                 existing.provisioned(),
                 existing.endpointDimension(),
-                existing.endpointPos()
+                existing.endpointPos(),
+                stats
         );
 
         dungeons.put(serverId, updated);
@@ -211,7 +255,8 @@ public class CyberspaceDungeonSavedData extends SavedData {
                 existing.generated(),
                 existing.provisioned(),
                 existing.endpointDimension(),
-                existing.endpointPos()
+                existing.endpointPos(),
+                existing.stats()
         );
 
         dungeons.put(serverId, updated);
@@ -291,6 +336,16 @@ public class CyberspaceDungeonSavedData extends SavedData {
             dungeonTag.putInt(NBT_ENTRY_Z, record.entryPos().getZ());
 
             dungeonTag.putBoolean(NBT_GENERATED, record.generated());
+            dungeonTag.putInt(NBT_ROOM_COUNT, record.stats().roomCount());
+            dungeonTag.putInt(NBT_ACCESS_NODE_COUNT, record.stats().accessNodeCount());
+            dungeonTag.putInt("AnchorCount", record.stats().anchorCount());
+            dungeonTag.putString("IceBoss", record.stats().ice().boss);
+            BossState boss = bosses.get(record.serverId());
+            if (boss != null) {
+                dungeonTag.putLong("BossAnchor", boss.anchor().asLong());
+                dungeonTag.putBoolean("BossAnchorBroken", boss.broken());
+                dungeonTag.putBoolean("BossKilled", boss.killed());
+            }
             dungeonTag.putBoolean(NBT_PROVISIONED, record.provisioned());
 
             if (record.provisioned() && record.endpointDimension() != null && record.endpointPos() != null) {
@@ -316,8 +371,36 @@ public class CyberspaceDungeonSavedData extends SavedData {
             boolean generated,
             boolean provisioned,
             ResourceLocation endpointDimension,
-            BlockPos endpointPos
+            BlockPos endpointPos,
+            DungeonStats stats
     ) {}
+
+    public enum IceProgram {
+        UNKNOWN(""), RED("s810"), ORANGE("wyrm"), YELLOW("k1ng"), GREEN("zbmb"),
+        BLUE("srphm"), PURPLE("spdr"), BLACK("wthr");
+
+        private final String boss;
+
+        IceProgram(String path) {
+            boss = path.isEmpty() ? "" : "createcybernetics:" + path;
+        }
+
+        public static IceProgram fromBoss(String id) {
+            for (IceProgram program : values()) {
+                if (program.boss.equals(id)) return program;
+            }
+            return UNKNOWN;
+        }
+    }
+
+    public record DungeonStats(int roomCount, int accessNodeCount, int anchorCount, IceProgram ice) {
+        public static final DungeonStats UNAVAILABLE = new DungeonStats(0, 0, -1, IceProgram.UNKNOWN);
+
+        public int defenseLevel() {
+            if (anchorCount < 0) return 0;
+            return ice == IceProgram.BLACK ? 5 : Math.min(4, 1 + anchorCount / 3);
+        }
+    }
 
     private record CellPos(int x, int z) {}
 }

@@ -27,6 +27,10 @@ public final class BiomonitorTargeting {
             return null;
         }
 
+        if (!Double.isFinite(range) || range <= 0.0D) {
+            return null;
+        }
+
         Level level = player.level();
 
         Vec3 start = player.getEyePosition(partialTick);
@@ -44,10 +48,16 @@ public final class BiomonitorTargeting {
         Vec3 effectiveEnd = requestedEnd;
 
         if (blockHit.getType() != HitResult.Type.MISS) {
-            effectiveEnd = blockHit.getLocation();
+            Vec3 hitLocation = blockHit.getLocation();
+
+            if (!isValidRayHit(start, requestedEnd, hitLocation)) {
+                return null;
+            }
+
+            effectiveEnd = hitLocation;
         }
 
-        AABB searchBounds = new AABB(start, effectiveEnd).inflate(1.0D);
+        AABB searchBounds = new AABB(start, requestedEnd).inflate(1.0D);
 
         List<Entity> candidates = level.getEntities(
                 player,
@@ -81,6 +91,32 @@ public final class BiomonitorTargeting {
         }
 
         return closestTarget;
+    }
+
+    private static boolean isValidRayHit(Vec3 start, Vec3 end, Vec3 hit) {
+        Vec3 segment = end.subtract(start);
+        Vec3 offset = hit.subtract(start);
+
+        double segmentLengthSquared = segment.lengthSqr();
+        double hitDistanceSquared = offset.lengthSqr();
+
+        if (!Double.isFinite(segmentLengthSquared) || !Double.isFinite(hitDistanceSquared)) {
+            return false;
+        }
+
+        if (segmentLengthSquared <= 0.0D || hitDistanceSquared > segmentLengthSquared + 0.0001D) {
+            return false;
+        }
+
+        double projection = offset.dot(segment) / segmentLengthSquared;
+
+        if (projection < -0.0001D || projection > 1.0001D) {
+            return false;
+        }
+
+        Vec3 projectedHit = start.add(segment.scale(projection));
+
+        return projectedHit.distanceToSqr(hit) <= 0.0001D;
     }
 
     private static boolean isValidTarget(LocalPlayer player, Entity entity) {

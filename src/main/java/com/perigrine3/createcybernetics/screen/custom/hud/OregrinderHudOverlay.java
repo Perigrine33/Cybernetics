@@ -3,6 +3,7 @@ package com.perigrine3.createcybernetics.screen.custom.hud;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.item.cyberware.organs.OregrinderItem;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -49,6 +50,8 @@ public final class OregrinderHudOverlay {
             event.setCanceled(true);
             return;
         }
+
+        if (mc.player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
 
         if (event.getName().equals(VanillaGuiLayers.PLAYER_HEALTH)) {
             event.setCanceled(true);

@@ -2,20 +2,46 @@ package com.perigrine3.createcybernetics.entity.client.renderers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.perigrine3.createcybernetics.entity.custom.WthrEntity;
 import com.perigrine3.createcybernetics.entity.custom.GuardianBeamEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class GuardianBeamRenderer extends EntityRenderer<GuardianBeamEntity> {
     private static final ResourceLocation TEX = ResourceLocation.withDefaultNamespace("textures/entity/guardian_beam.png");
+    private static final ResourceLocation BEACON_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
+
+    private static void renderRedBeacon(GuardianBeamEntity entity, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+        Vec3 start = entity.level().getEntity(entity.getShooterId()) instanceof WthrEntity boss
+                ? boss.chestCenter(partialTick) : entity.getStart();
+        Vec3 delta = entity.interpolatedBeaconDelta(partialTick);
+        float length = (float) delta.length();
+        if (length < 0.001F) return;
+
+        Vec3 origin = new Vec3(entity.xOld, entity.yOld, entity.zOld).lerp(entity.position(), partialTick);
+        int beamHeight = Mth.ceil(length);
+        pose.pushPose();
+        try {
+            pose.translate(start.x - origin.x, start.y - origin.y, start.z - origin.z);
+            pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), delta.normalize().toVector3f()));
+            pose.scale(1.0F, length / beamHeight, 1.0F);
+            pose.translate(-0.5, 0.0, -0.5);
+            BeaconRenderer.renderBeaconBeam(pose, buffers, BEACON_TEXTURE, partialTick, length / beamHeight,
+                    entity.level().getGameTime(), 0, beamHeight, 0xFFFF2525, 0.39F, WthrEntity.LASER_RADIUS);
+        } finally {
+            pose.popPose();
+        }
+    }
 
     public GuardianBeamRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -28,6 +54,10 @@ public class GuardianBeamRenderer extends EntityRenderer<GuardianBeamEntity> {
 
     @Override
     public void render(GuardianBeamEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (entity.isRedBeacon()) {
+            renderRedBeacon(entity, partialTick, poseStack, buffer);
+            return;
+        }
         Vec3 start = entity.getStart();
         Vec3 end = entity.getEnd();
         Vec3 delta = end.subtract(start);

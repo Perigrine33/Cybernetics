@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.common.macroprogram;
 
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
+import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.scheduling.StaggeredTickScheduler;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceHealingHandler;
@@ -33,10 +34,33 @@ public final class MacroprogramExecutionManager {
 
     private static final int SECURE_SHELL_MAX_BLOCKS = 10;
     private static final int NORMAL_INVENTORY_SLOT_COUNT = 36;
-    private static final float RECOVERY_HEAL_AMOUNT = 6.0F;
+    static final float RECOVERY_HEAL_AMOUNT = 12.0F;
     private static final int CLEANUP_INTERVAL_TICKS = 20;
 
     private MacroprogramExecutionManager() {}
+
+    public static void disruptRandomEquippedProgram(ServerPlayer player, int ticks) {
+        if (ticks <= 0 || !player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)
+                || !player.hasData(ModAttachments.CYBERWARE)) return;
+
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        List<String> choices = new ArrayList<>();
+        int start = PlayerCyberwareData.CYBERDECK_MACROPROGRAM_SLOT_START;
+        for (int slot = start; slot < start + PlayerCyberwareData.CYBERDECK_MACROPROGRAM_SLOT_COUNT; slot++) {
+            ItemStack stack = data.getCyberdeckStack(slot);
+            if (!stack.is(ModTags.Items.MACROPROGRAMS) || !(stack.getItem() instanceof MacroprogramItem item)) continue;
+            String id = item.getDefinition().id();
+            // Duplicate slots share a cooldown and should only enter the draw once.
+            if (!choices.contains(id) && getCooldownRemaining(player, id) == 0) choices.add(id);
+        }
+        if (choices.isEmpty()) return;
+
+        String id = choices.get(player.getRandom().nextInt(choices.size()));
+        getCooldowns(getRuntime(player)).putLong(id, player.level().getGameTime() + ticks);
+        // Ending a running program also cleans up its equipment and syncs the new cooldown.
+        if (isActive(player, id)) endProgram(player, id, false);
+        else sync(player);
+    }
 
     public static void execute(ServerPlayer player, int slot) {
         if (!player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
@@ -69,6 +93,7 @@ public final class MacroprogramExecutionManager {
         if (materializedProgram != null) {
             if (materializedProgram.type() == MaterializationType.HELD) {
                 activateHeldMaterialization(player, data, definition, materializedProgram.item());
+                if (IceDetectionManager.redIce(player)) derezzDefenses(player);
                 return;
             }
 
@@ -85,6 +110,7 @@ public final class MacroprogramExecutionManager {
 
         if (hasNonMaterializedImplementation(definition.id())) {
             activateNonMaterialized(player, data, definition);
+            if (IceDetectionManager.redIce(player)) derezzDefenses(player);
         }
     }
 
@@ -129,6 +155,11 @@ public final class MacroprogramExecutionManager {
 
                 CompoundTag active = activePrograms.getCompound(id);
                 long activeEnd = active.getLong(NBT_ACTIVE_END);
+
+                // Count the final full minute before the expiration check removes Shroud.
+                if (MacroprogramRegistry.VPN_SHROUD.id().equals(id)) {
+                    VPNShroudHandler.tickDetection(player, active, activeEnd, gameTime);
+                }
 
                 if (activeEnd >= 0L && gameTime >= activeEnd) {
                     endProgram(player, id, true);
@@ -185,6 +216,20 @@ public final class MacroprogramExecutionManager {
 
         player.inventoryMenu.broadcastChanges();
         sync(player);
+    }
+
+    public static void derezzDefenses(ServerPlayer player) {
+        for (String id : List.copyOf(getActivePrograms(getRuntime(player)).getAllKeys())) {
+            if (isArmorProgram(id) || MacroprogramRegistry.FIREWALL.id().equals(id)) endProgram(player, id, true);
+        }
+    }
+
+    public static void derezzRandomActiveProgram(ServerPlayer player) {
+        if (!player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
+        List<String> active = List.copyOf(getActivePrograms(getRuntime(player)).getAllKeys());
+        if (!active.isEmpty()) {
+            endProgram(player, active.get(player.getRandom().nextInt(active.size())), true);
+        }
     }
 
     public static void endAllActivePrograms(ServerPlayer player, boolean startCooldowns) {

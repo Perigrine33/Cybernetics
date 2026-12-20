@@ -27,6 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
             builder.put(ModEntities.SMASHER.get(), 20.0F);
             builder.put(ModEntities.CYBERZOMBIE.get(), 12.0F);
             builder.put(ModEntities.CYBERSKELETON.get(), 12.0F);
+            builder.put(ModEntities.CYBERPILLAGER.get(), 15.0F);
+            builder.put(ModEntities.TECHNOMANCER.get(), 15.0F);
 
             ACCEPTABLE_DISTANCE_FROM_HOSTILES = builder.build();
         }

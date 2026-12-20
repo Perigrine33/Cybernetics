@@ -1,0 +1,19 @@
+{
+  "values": [
+    "createcybernetics:armupgrades_armcannon",
+    "createcybernetics:armupgrades_arccannon",
+    "createcybernetics:boneupgrades_spinalinjector",
+    "createcybernetics:boneupgrades_sandevistan",
+    "createcybernetics:brainupgrades_cyberdeck",
+    "createcybernetics:brainupgrades_iceprotocol",
+    "createcybernetics:brainupgrades_idem",
+    "createcybernetics:brainupgrades_kerenzikov",
+    "createcybernetics:brainupgrades_berserk",
+    "createcybernetics:heartupgrades_stemcell",
+    "createcybernetics:organsupgrades_adrenaline",
+    {
+      "id": "createcybernetics:skinupgrades_ultraviolent",
+      "required": false
+    }
+  ]
+}

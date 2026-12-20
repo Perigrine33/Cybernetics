@@ -1,6 +1,9 @@
 package com.perigrine3.createcybernetics.screen.custom.cyberspace;
 
 import com.perigrine3.createcybernetics.client.IceDetectionClientState;
+import com.perigrine3.createcybernetics.client.MacroprogramClientRuntimeState;
+import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
+import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
 import com.perigrine3.createcybernetics.network.payload.BreachProtocolPayloads;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -118,14 +121,10 @@ public final class BreachProtocolScreen extends Screen {
 
         int currentDetection = IceDetectionClientState.getDetection();
 
-        guiGraphics.drawString(
-                font,
-                Component.literal("ICE DETECTION " + currentDetection + "%"),
-                panelX + 10,
-                panelY + 24,
-                TEXT,
-                false
-        );
+        if (IceDetectionClientState.isActive()) {
+            guiGraphics.drawString(font, Component.translatable("gui.createcybernetics.ice_detection", currentDetection),
+                    panelX + 10, panelY + 24, TEXT, false);
+        }
 
         if (!timerStarted) {
             guiGraphics.drawString(
@@ -253,7 +252,10 @@ public final class BreachProtocolScreen extends Screen {
         for (List<String> code : codes) {
             boolean valid = startsWith(code, input);
 
-            int detectionChange = detectionChangeForLength(code.size());
+            int detectionChange = IceDetectionManager.gateChange(code.size());
+            if (MacroprogramClientRuntimeState.get(MacroprogramRegistry.VPN_SHROUD.id()).active()) {
+                detectionChange = Math.min(0, detectionChange);
+            }
             int projectedDetection = Mth.clamp(currentDetection + detectionChange, 0, 100);
 
             int color = valid ? TEXT : INVALID_CODE;
@@ -277,7 +279,8 @@ public final class BreachProtocolScreen extends Screen {
 
             guiGraphics.drawString(
                     font,
-                    Component.literal(code.size() + " BYTE  |  ICE " + deltaText + "  |  " + currentDetection + " → " + projectedDetection),
+                    Component.literal(code.size() + " BYTE" + (IceDetectionClientState.isActive()
+                            ? "  |  ICE " + deltaText + "  |  " + currentDetection + " → " + projectedDetection : "")),
                     x,
                     codeY + 11,
                     valid ? DIM_TEXT : INVALID_CODE,
@@ -353,15 +356,7 @@ public final class BreachProtocolScreen extends Screen {
         return column == requiredIndex;
     }
 
-    private static int detectionChangeForLength(int length) {
-        return switch (length) {
-            case 3 -> 10;
-            case 4 -> 5;
-            case 5 -> 0;
-            case 6 -> -5;
-            default -> 0;
-        };
-    }
+
 
     private static boolean startsWith(List<String> code, List<String> input) {
         if (input.size() > code.size()) {

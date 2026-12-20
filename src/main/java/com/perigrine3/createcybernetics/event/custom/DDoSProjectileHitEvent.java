@@ -1,6 +1,8 @@
 package com.perigrine3.createcybernetics.event.custom;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
+import com.perigrine3.createcybernetics.entity.custom.WthrEntity;
 import com.perigrine3.createcybernetics.item.macroprogram.MaterializedDDoSItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -13,8 +15,8 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class DDoSProjectileHitEvent {
-    private static final int DDOS_DURATION_TICKS = 900;
-    private static final int MAX_AMPLIFIER = 2;
+    private static final int DDOS_DURATION_TICKS = 15 * 20;
+    private static final int SLOWNESS_AMPLIFIER = 5;
 
     private DDoSProjectileHitEvent() {}
 
@@ -27,13 +29,11 @@ public final class DDoSProjectileHitEvent {
         if (!(event.getRayTraceResult() instanceof EntityHitResult hitResult)) return;
         if (!(hitResult.getEntity() instanceof LivingEntity target)) return;
 
-        MobEffectInstance existing = target.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
-        int amplifier = 0;
-
-        if (existing != null) {
-            amplifier = Math.min(MAX_AMPLIFIER, existing.getAmplifier() + 1);
+        boolean fromHunter = projectile.getOwner() instanceof TechnomancerEntity;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, fromHunter ? 80 : DDOS_DURATION_TICKS,
+                fromHunter ? 2 : SLOWNESS_AMPLIFIER, false, true, true));
+        if (target instanceof WthrEntity wthr) {
+            wthr.suppressLaser(DDOS_DURATION_TICKS);
         }
-
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, DDOS_DURATION_TICKS, amplifier, false, true, true));
     }
 }

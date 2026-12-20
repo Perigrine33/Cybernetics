@@ -1,11 +1,15 @@
 package com.perigrine3.createcybernetics.common.capabilities;
 
+import com.perigrine3.createcybernetics.common.energy.EnergyFailover;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareData;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.client.TrimColorPresets;
+import com.perigrine3.createcybernetics.common.quickhack.QuickhackProgramData;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
+import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +26,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 public class EntityCyberwareData implements ICyberwareData {
@@ -30,6 +36,7 @@ public class EntityCyberwareData implements ICyberwareData {
     private static final String NBT_CYBERWARE = "Cyberware";
     private static final String NBT_ENERGY = "Energy";
     private static final String NBT_CHIPWARE = "Chipware";
+    private static final String NBT_QUICKHACKS = "CyberdeckQuickhacks";
 
     private final EnumMap<CyberwareSlot, InstalledCyberware[]> slots =
             new EnumMap<>(CyberwareSlot.class);
@@ -38,6 +45,7 @@ public class EntityCyberwareData implements ICyberwareData {
             new EnumMap<>(CyberwareSlot.class);
 
     private final ItemStack[] chipware = new ItemStack[PlayerCyberwareData.CHIPWARE_SLOT_COUNT];
+    private final List<ItemStack> quickhacks = new ArrayList<>();
 
     private boolean dirty = false;
     private int energyStored = 0;
@@ -168,6 +176,7 @@ public class EntityCyberwareData implements ICyberwareData {
             chipware[i] = ItemStack.EMPTY;
         }
 
+        quickhacks.clear();
         energyStored = 0;
         incrementLoadoutVersion();
         dirty = true;
@@ -442,6 +451,7 @@ public class EntityCyberwareData implements ICyberwareData {
     }
 
     public void resetToDefaultOrgans() {
+        quickhacks.clear();
         for (CyberwareSlot slot : CyberwareSlot.values()) {
             InstalledCyberware[] arr = getAll().get(slot);
             if (arr == null) continue;
@@ -457,7 +467,7 @@ public class EntityCyberwareData implements ICyberwareData {
 
                 int humanityCost = 0;
                 if (def.getItem() instanceof ICyberwareItem cyberwareItem) {
-                    humanityCost = cyberwareItem.getHumanityCost();
+                    humanityCost = cyberwareItem.getHumanityCost(def);
                 }
 
                 arr[i] = new InstalledCyberware(def, slot, i, humanityCost);
@@ -526,6 +536,7 @@ public class EntityCyberwareData implements ICyberwareData {
         if (after != before) {
             energyStored = after;
             dirty = true;
+            EnergyFailover.onRecharge(slots, before, after, cap);
         }
 
         return after - before;
@@ -547,9 +558,13 @@ public class EntityCyberwareData implements ICyberwareData {
 
     public boolean tryConsumeEnergy(int amount) {
         if (amount <= 0) return true;
-        if (energyStored < amount) return false;
 
-        energyStored -= amount;
+        int released = 0;
+        if (amount > energyStored) {
+            released = EnergyFailover.release(slots, null, amount - energyStored, true);
+            if (released == 0) return false;
+        }
+        energyStored = (int) ((long) energyStored + released - amount);
         dirty = true;
         return true;
     }
@@ -576,13 +591,19 @@ public class EntityCyberwareData implements ICyberwareData {
         InstallTarget place = findInstallTarget(installStack, cw);
         if (place == null) return false;
 
-        if (cw.replacesOrgan()) {
+        if (CustomCyberwareItem.getReplacement(installStack, place.slot()) != null) {
+            InstalledCyberware removed = remove(place.slot(), place.index());
+            if (target instanceof LivingEntity living && removed != null
+                    && removed.getItem().getItem() instanceof ICyberwareItem replaced) {
+                replaced.onRemoved(living, removed.getItem());
+            }
+        } else if (cw.replacesOrgan()) {
             for (CyberwareSlot replaced : cw.getReplacedOrgans()) {
                 removeFirstDefaultOrNonEmptyInSlotGroup(replaced);
             }
         }
 
-        int humanityCost = cw.getHumanityCost();
+        int humanityCost = cw.getHumanityCost(installStack);
         InstalledCyberware installed = new InstalledCyberware(installStack, place.slot(), place.index(), humanityCost);
         installed.setPowered(true);
 
@@ -689,7 +710,7 @@ public class EntityCyberwareData implements ICyberwareData {
         }
 
         for (CyberwareSlot slot : CyberwareSlot.values()) {
-            if (!cw.supportsSlot(slot)) continue;
+            if (!cw.supportsSlot(incoming, slot)) continue;
 
             InstallTarget t = findFirstValidSpaceInSlotGroup(incoming, cw, slot);
             if (t != null) return t;
@@ -733,6 +754,14 @@ public class EntityCyberwareData implements ICyberwareData {
         InstalledCyberware[] arr = slots.get(slot);
         if (arr == null) return null;
 
+        if (cw instanceof CustomCyberwareItem custom) {
+            var replacement = CustomCyberwareItem.getReplacement(incoming, slot);
+            if (replacement != null) {
+                int index = custom.findReplacementPosition(incoming, arr, replacement);
+                return index < 0 ? null : new InstallTarget(slot, index);
+            }
+        }
+
         int max = Math.max(1, cw.maxStacksPerSlotType(incoming, slot));
         int already = 0;
 
@@ -740,7 +769,10 @@ public class EntityCyberwareData implements ICyberwareData {
             if (installed == null) continue;
             ItemStack st = installed.getItem();
             if (st == null || st.isEmpty()) continue;
-            if (ItemStack.isSameItemSameComponents(st, incoming)) already++;
+            boolean sameImplant = incoming.getItem() instanceof CustomCyberwareItem
+                    ? CustomCyberwareItem.isSameImplant(st, incoming)
+                    : ItemStack.isSameItemSameComponents(st, incoming);
+            if (sameImplant) already++;
         }
 
         if (already >= max) return null;
@@ -759,6 +791,17 @@ public class EntityCyberwareData implements ICyberwareData {
         }
 
         return null;
+    }
+
+    public List<ItemStack> getQuickhackShards() {
+        return List.copyOf(quickhacks);
+    }
+
+    public void addQuickhackShard(ItemStack stack) {
+        if (quickhacks.size() >= PlayerCyberwareData.CYBERDECK_QUICKHACK_SLOT_COUNT
+                || !stack.is(ModTags.Items.QUICKHACK_SHARDS) || !QuickhackProgramData.hasProgram(stack)) return;
+        quickhacks.add(stack.copyWithCount(1));
+        dirty = true;
     }
 
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
@@ -798,6 +841,13 @@ public class EntityCyberwareData implements ICyberwareData {
 
         tag.put(NBT_CYBERWARE, list);
         tag.put(NBT_CHIPWARE, chipwareList);
+        if (!quickhacks.isEmpty()) {
+            ListTag programs = new ListTag();
+            for (ItemStack shard : quickhacks) {
+                programs.add(shard.save(provider));
+            }
+            tag.put(NBT_QUICKHACKS, programs);
+        }
         tag.putInt(NBT_ENERGY, energyStored);
         return tag;
     }
@@ -834,6 +884,11 @@ public class EntityCyberwareData implements ICyberwareData {
             if (!c.contains("Stack", Tag.TAG_COMPOUND)) continue;
 
             chipware[index] = ItemStack.parse(provider, c.getCompound("Stack")).orElse(ItemStack.EMPTY);
+        }
+
+        ListTag programs = tag.getList(NBT_QUICKHACKS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < programs.size() && i < PlayerCyberwareData.CYBERDECK_QUICKHACK_SLOT_COUNT; i++) {
+            ItemStack.parse(provider, programs.getCompound(i)).ifPresent(this::addQuickhackShard);
         }
 
         energyStored = tag.contains(NBT_ENERGY, Tag.TAG_INT) ? tag.getInt(NBT_ENERGY) : 0;

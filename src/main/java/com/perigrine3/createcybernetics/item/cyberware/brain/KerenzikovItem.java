@@ -3,6 +3,7 @@ package com.perigrine3.createcybernetics.item.cyberware.brain;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import com.perigrine3.createcybernetics.util.ModTags;
@@ -177,7 +178,9 @@ public class KerenzikovItem extends Item implements ICyberwareItem {
         if (pd.contains(NBT_LAST_DODGE_TICK)) {
             long lastDodge = pd.getLong(NBT_LAST_DODGE_TICK);
 
-            if ((now - lastDodge) < DODGE_COOLDOWN_TICKS) {
+            int cooldown = CyberwareEnchantments.cooldown(player, CyberwareSlot.BRAIN,
+                    ModItems.BRAINUPGRADES_KERENZIKOV.get(), DODGE_COOLDOWN_TICKS);
+            if ((now - lastDodge) < cooldown) {
                 return;
             }
         }

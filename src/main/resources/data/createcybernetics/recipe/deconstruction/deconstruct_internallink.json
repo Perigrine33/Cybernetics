@@ -1,0 +1,29 @@
+{
+  "type": "createcybernetics:engineering_deconstruct",
+  "inputs": [
+    {
+      "item": "createcybernetics:armupgrades_internallink"
+    },
+    {
+      "item": "createcybernetics:scavenged_internallink"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "createcybernetics:link_cable",
+      "count": 1
+    },
+    {
+      "id": "createcybernetics:component_plating",
+      "count": 3
+    },
+    {
+      "id": "createcybernetics:component_storage",
+      "count": 1
+    },
+    {
+      "id": "createcybernetics:component_synthnerves",
+      "count": 1
+    }
+  ]
+}

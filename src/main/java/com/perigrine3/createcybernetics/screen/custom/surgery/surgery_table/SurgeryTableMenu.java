@@ -9,6 +9,7 @@ import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.screen.ModMenuTypes;
 import com.perigrine3.createcybernetics.screen.custom.surgery.robosurgeon.RobosurgeonSlotItemHandler;
 import net.minecraft.core.BlockPos;
@@ -312,7 +313,6 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
 
         ItemStack sourceStack = sourceSlot.getItem();
         ItemStack copy = sourceStack.copy();
-        boolean replacesOrgan = stackReplacesOrgan(sourceStack);
 
         if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
 
@@ -364,7 +364,7 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
                         if (!targetSlot.hasItem()) continue;
                         if (staged) continue;
 
-                        if (!replacesOrgan) continue;
+                        if (!stackReplacesOrgan(sourceStack, targetType)) continue;
                         if (!canReplaceExisting(sourceStack, targetSlot.getItem(), targetType)) continue;
 
                         ItemStack moved = sourceStack.split(1);
@@ -396,6 +396,9 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
 
         TagKey<Item> tag = getReplacementTag(incoming, targetType);
         if (tag == null) return true;
+        if (existing.getItem() instanceof CustomCyberwareItem custom) {
+            return custom.matchesCyberwareTagAsInstalled(existing, targetType, tag);
+        }
         return existing.is(tag);
     }
 
@@ -426,9 +429,9 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
         return true;
     }
 
-    private static boolean stackReplacesOrgan(ItemStack stack) {
+    private static boolean stackReplacesOrgan(ItemStack stack, CyberwareSlot slot) {
         if (!(stack.getItem() instanceof ICyberwareItem cw)) return false;
-        return cw.replacesOrgan();
+        return cw.replacesOrgan(stack, slot);
     }
 
     private static int getMaxStacksPerSlotType(ItemStack stack, CyberwareSlot slotType) {
@@ -450,7 +453,7 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
             ItemStack inTe = blockEntity.inventory.getStackInSlot(invIndex);
             if (inTe.isEmpty()) continue;
 
-            if (ItemStack.isSameItem(inTe, stack)) {
+            if (CustomCyberwareItem.isSameImplant(inTe, stack)) {
                 count++;
             }
         }

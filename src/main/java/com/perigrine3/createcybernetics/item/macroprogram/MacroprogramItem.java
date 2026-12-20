@@ -29,6 +29,5 @@ public class MacroprogramItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("macroprogram.createcybernetics.category." + definition.category().name().toLowerCase()).withStyle(ChatFormatting.DARK_AQUA));
-        tooltip.add(definition.getDescription().copy().withStyle(ChatFormatting.GRAY));
     }
 }

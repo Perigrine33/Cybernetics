@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.client.render.attachment;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.perigrine3.createcybernetics.client.model.AttachmentModelRenderer;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -8,7 +9,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
@@ -41,8 +41,9 @@ public final class CyberwarePlayerAttachmentLayer extends RenderLayer<AbstractCl
             try {
                 attachment.setupPose(poseStack, player, parentModel, partialTick);
 
-                var vertexConsumer = buffer.getBuffer(RenderType.entityTranslucent(texture));
-                model.renderToBuffer(poseStack, vertexConsumer, attachment.packedLight(player, packedLight), OverlayTexture.NO_OVERLAY, attachment.color(player));
+                AttachmentModelRenderer.render(model, texture, RenderType.entityTranslucent(texture), poseStack, buffer,
+                        attachment.packedLight(player, packedLight), attachment.color(player),
+                        attachment.sourceStack(player).isEnchanted());
             } finally {
                 poseStack.popPose();
             }

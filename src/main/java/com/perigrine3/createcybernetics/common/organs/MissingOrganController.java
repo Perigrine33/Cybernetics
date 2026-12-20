@@ -3,6 +3,7 @@ package com.perigrine3.createcybernetics.common.organs;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.block.ModBlocks;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
@@ -28,7 +29,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -54,7 +54,6 @@ public final class MissingOrganController {
     private static final ResourceLocation NO_MUSCLE_ATTACK = ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "missing_muscle_attack");
     private static final ResourceLocation NO_MUSCLE_JUMP = ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "missing_muscle_jump");
 
-    private static final String DEFAULTS_PATCHED = "cc_defaults_patched";
     private static final String FORCED_MAIN_ARM = "cc_forced_main_arm";
     private static final String ORIGINAL_MAIN_ARM = "cc_original_main_arm";
     private static final String PENALTIES_ACTIVE = "cc_missing_organ_penalties_active";
@@ -80,8 +79,6 @@ public final class MissingOrganController {
         if (player.level().isClientSide) return;
 
         if (player.getPersistentData().getBoolean(HOLO_SNAPSHOT_FLAG)) return;
-
-        ensureFakePlayerDefaultOrgans(player);
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
@@ -274,9 +271,14 @@ public final class MissingOrganController {
 
             if (stack.is(tag)) return true;
 
+            if (stack.getItem() instanceof CustomCyberwareItem custom) {
+                if (tag.equals(custom.getReplacedOrganItemTag(stack, slot))) return true;
+                continue;
+            }
+
             if (stack.getItem() instanceof ICyberwareItem cyberwareItem
-                    && cyberwareItem.replacesOrgan()
-                    && cyberwareItem.getReplacedOrgans().contains(slot)) {
+                    && cyberwareItem.replacesOrgan(stack, slot)
+                    && cyberwareItem.getReplacedOrgans(stack, slot).contains(slot)) {
                 return true;
             }
         }
@@ -326,8 +328,6 @@ public final class MissingOrganController {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
 
-        ensureFakePlayerDefaultOrgans(player);
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
 
@@ -342,7 +342,7 @@ public final class MissingOrganController {
         Player player = event.getPlayer();
         if (player == null) return;
         if (player.level().isClientSide) return;
-        if (player instanceof FakePlayer) return;
+        if (player.isFakePlayer()) return;
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
@@ -358,8 +358,6 @@ public final class MissingOrganController {
     public static void onItemUse(LivingEntityUseItemEvent.Start event) {
         if (!(event.getEntity() instanceof Player player)) return;
 
-        ensureFakePlayerDefaultOrgans(player);
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
 
@@ -373,8 +371,6 @@ public final class MissingOrganController {
     public static void onAttack(AttackEntityEvent event) {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
-
-        ensureFakePlayerDefaultOrgans(player);
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
@@ -402,20 +398,6 @@ public final class MissingOrganController {
                 if (installed != null && !installed.getItem().isEmpty()) {
                     return true;
                 }
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasAnyTagged(PlayerCyberwareData data, TagKey<Item> tag, CyberwareSlot... slots) {
-        for (CyberwareSlot slot : slots) {
-            var arr = data.getAll().get(slot);
-            if (arr == null) continue;
-
-            for (var installed : arr) {
-                if (installed == null) continue;
-                if (installed.getItem().isEmpty()) continue;
-                if (installed.getItem().is(tag)) return true;
             }
         }
         return false;
@@ -508,8 +490,6 @@ public final class MissingOrganController {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
 
-        ensureFakePlayerDefaultOrgans(player);
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
 
@@ -543,8 +523,6 @@ public final class MissingOrganController {
             return;
         }
 
-        ensureFakePlayerDefaultOrgans(player);
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) return;
 
@@ -564,39 +542,4 @@ public final class MissingOrganController {
         }
     }
 
-    private static boolean ensureFakePlayerDefaultOrgans(Player player) {
-        if (!(player instanceof FakePlayer)) {
-            return false;
-        }
-
-        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        if (data == null) {
-            return true;
-        }
-
-        if (!hasCompleteDefaultOrganBaseline(data)) {
-            data.resetToDefaultOrgans();
-            data.setDirty();
-            player.syncData(ModAttachments.CYBERWARE);
-        }
-
-        player.getPersistentData().putBoolean(DEFAULTS_PATCHED, true);
-        return true;
-    }
-
-    private static boolean hasCompleteDefaultOrganBaseline(PlayerCyberwareData data) {
-        return hasAnyTagged(data, ModTags.Items.BRAIN_ITEMS, CyberwareSlot.BRAIN)
-                && hasAnyTagged(data, ModTags.Items.EYE_ITEMS, CyberwareSlot.EYES)
-                && hasAnyTagged(data, ModTags.Items.HEART_ITEMS, CyberwareSlot.HEART)
-                && hasAnyTagged(data, ModTags.Items.LUNGS_ITEMS, CyberwareSlot.LUNGS)
-                && hasAnyTagged(data, ModTags.Items.LIVER_ITEMS, CyberwareSlot.ORGANS)
-                && hasAnyTagged(data, ModTags.Items.INTESTINES_ITEMS, CyberwareSlot.ORGANS)
-                && hasAnyTagged(data, ModTags.Items.BONE_ITEMS, CyberwareSlot.BONE)
-                && hasAnyTagged(data, ModTags.Items.MUSCLE_ITEMS, CyberwareSlot.MUSCLE)
-                && hasAnyTagged(data, ModTags.Items.SKIN_ITEMS, CyberwareSlot.SKIN)
-                && hasAnyTagged(data, ModTags.Items.LEFTARM_ITEMS, CyberwareSlot.LARM)
-                && hasAnyTagged(data, ModTags.Items.RIGHTARM_ITEMS, CyberwareSlot.RARM)
-                && hasAnyTagged(data, ModTags.Items.LEFTLEG_ITEMS, CyberwareSlot.LLEG)
-                && hasAnyTagged(data, ModTags.Items.RIGHTLEG_ITEMS, CyberwareSlot.RLEG);
-    }
 }

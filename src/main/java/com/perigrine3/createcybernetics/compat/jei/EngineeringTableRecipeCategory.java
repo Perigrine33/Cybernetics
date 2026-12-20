@@ -5,6 +5,7 @@ import com.perigrine3.createcybernetics.block.ModBlocks;
 import com.perigrine3.createcybernetics.recipe.EngineeringTableRecipe;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -15,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 
@@ -65,30 +67,21 @@ public class EngineeringTableRecipeCategory implements IRecipeCategory<RecipeHol
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<EngineeringTableRecipe> holder, IFocusGroup focuses) {
         EngineeringTableRecipe recipe = holder.value();
 
-        builder.addSlot(RecipeIngredientRole.INPUT, 7, 5)
-                .addIngredients(recipe.getIngredients().get(0));
-
         final int startX = 7;
         final int startY = 5;
         final int spacing = 18;
 
-        int ingredientIndex = 1;
-
+        // Keep all 25 input positions so JEI can map them to the menu's crafting slots.
         for (int row = 0; row < 5; row++) {
             for (int col = 0; col < 5; col++) {
-                if (row == 0 && col == 0) continue;
-
-                int x = startX + col * spacing;
-                int y = startY + row * spacing;
-
-                if (ingredientIndex < recipe.getIngredients().size()) {
-                    builder.addSlot(RecipeIngredientRole.INPUT, x, y)
-                            .addIngredients(recipe.getIngredients().get(ingredientIndex));
-                } else {
-                    builder.addSlot(RecipeIngredientRole.INPUT, x, y);
+                IRecipeSlotBuilder slot = builder.addSlot(RecipeIngredientRole.INPUT,
+                        startX + col * spacing, startY + row * spacing);
+                if (row < recipe.height() && col < recipe.width()) {
+                    Ingredient ingredient = recipe.getIngredients().get(row * recipe.width() + col);
+                    if (!ingredient.isEmpty()) {
+                        slot.addIngredients(ingredient);
+                    }
                 }
-
-                ingredientIndex++;
             }
         }
 

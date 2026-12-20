@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "createcybernetics:human_flesh",
+      "required": false
+    },
+    {
+      "id": "createcybernetics:cooked_human_flesh",
+      "required": false
+    }
+  ]
+}

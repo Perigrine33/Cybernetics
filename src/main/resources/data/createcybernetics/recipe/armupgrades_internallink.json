@@ -1,0 +1,33 @@
+{
+  "type": "createcybernetics:engineering_table",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "P": {
+      "item": "createcybernetics:component_plating"
+    },
+    "W": {
+      "item": "createcybernetics:component_wiring"
+    },
+    "A": {
+      "item": "createcybernetics:component_storage"
+    },
+    "N": {
+      "item": "createcybernetics:component_synthnerves"
+    },
+    "L": {
+      "item": "createcybernetics:link_cable"
+    }
+  },
+  "pattern": [
+    "     ",
+    " PAP ",
+    "NWLWN",
+    " PAP ",
+    "     "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:armupgrades_internallink"
+  }
+}

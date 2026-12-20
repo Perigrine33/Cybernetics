@@ -51,6 +51,8 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
     private static final int GRID_W = 5;
     private static final int GRID_H = 5;
     private static final int GRID_SLOTS = GRID_W * GRID_H;
+    public static final int PLAYER_INVENTORY_START = 1 + GRID_SLOTS
+            + EngineeringTableBlockEntity.DECONSTRUCT_INPUT_SIZE + EngineeringTableBlockEntity.DECONSTRUCT_OUTPUT_SIZE;
 
     private final ContainerLevelAccess access;
     private final Level level;
@@ -198,7 +200,7 @@ public class EngineeringTableMenu extends AbstractContainerMenu {
         final int DECON_INPUT = 26;
         final int DECON_OUT_START = 27;
         final int DECON_OUT_END_EXCL = 33;
-        final int PLAYER_INV_START = 33;
+        final int PLAYER_INV_START = PLAYER_INVENTORY_START;
         final int PLAYER_INV_END_EXCL = 69;
 
         if (index == CRAFT_RESULT) {

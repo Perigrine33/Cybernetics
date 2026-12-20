@@ -345,9 +345,7 @@ public final class PlayerAttachmentManager {
                 || stack.is(ModItems.ARMUPGRADES_MANTISBLADE_NETHERITE.get());
     }
 
-    public static ResourceLocation mantisBladeTextureFor(ItemStack stack, boolean enabled) {
-        if (!enabled) return MANTIS_BLADE_CLOSED_TEXTURE;
-
+    public static ResourceLocation mantisBladeTextureFor(ItemStack stack) {
         if (stack.is(ModItems.ARMUPGRADES_MANTISBLADE_IRON.get())) return MANTIS_BLADE_IRON_TEXTURE;
         if (stack.is(ModItems.ARMUPGRADES_MANTISBLADE_COPPER.get())) return MANTIS_BLADE_COPPER_TEXTURE;
         if (stack.is(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM.get())) return MANTIS_BLADE_TITANIUM_TEXTURE;
@@ -434,12 +432,12 @@ public final class PlayerAttachmentManager {
 
                 if (isMantisBladeItem(stack)) {
                     boolean enabled = data.isEnabled(slot, idx);
-                    state.add(new MantisBladeAttachment(anchor, mantisBladeTextureFor(stack, enabled)));
+                    state.add(new MantisBladeAttachment(anchor, slot, idx, stack, enabled), stack.isEnchanted());
                     continue;
                 }
 
                 if (arcCannonItem != null && stack.is(arcCannonItem)) {
-                    state.add(new ArcCannonAttachment(anchor));
+                    state.add(new ArcCannonAttachment(anchor), stack.isEnchanted());
                 }
 
 
@@ -447,47 +445,47 @@ public final class PlayerAttachmentManager {
                 if (!data.isEnabled(slot, idx)) continue;
 
                 if (vampyresItem != null && stack.is(vampyresItem)) {
-                    state.add(new VampyresAttachment(AttachmentAnchor.HEAD));
+                    state.add(new VampyresAttachment(AttachmentAnchor.HEAD), stack.isEnchanted());
                     continue;
                 }
 
                 if (clawsItem != null && stack.is(clawsItem)) {
-                    state.add(new ClawAttachment(anchor));
+                    state.add(new ClawAttachment(anchor), stack.isEnchanted());
                     continue;
                 }
 
                 if (drillItem != null && stack.is(drillItem)) {
-                    state.add(new DrillFistAttachment(anchor));
+                    state.add(new DrillFistAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (pawsItem != null && stack.is(pawsItem)) {
-                    state.add(new OcelotPawsAttachment(anchor));
+                    state.add(new OcelotPawsAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (calfPropellerItem != null && stack.is(calfPropellerItem)) {
-                    state.add(new CalfPropellerAttachment(anchor));
+                    state.add(new CalfPropellerAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (spurItem != null && stack.is(spurItem)) {
-                    state.add(new SpursAttachment(anchor));
+                    state.add(new SpursAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (guardianEyeItem != null && stack.is(guardianEyeItem)) {
                     if (player.isCrouching()) {
-                        state.add(new GuardianEyeAttachment(anchor));
+                        state.add(new GuardianEyeAttachment(anchor), stack.isEnchanted());
                     }
                 }
 
                 if (wardenAntlersItem != null && stack.is(wardenAntlersItem)) {
-                    state.add(new WardenAntlersAttachment(anchor));
+                    state.add(new WardenAntlersAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (neuralProcessorItem != null && stack.is(neuralProcessorItem)) {
-                    state.add(new NeuralProcessorAttachment(anchor));
+                    state.add(new NeuralProcessorAttachment(anchor), stack.isEnchanted());
                 }
 
                 if (ripperClawItem != null && stack.is(ripperClawItem)) {
-                    state.add(new RipperClawAttachment(anchor));
+                    state.add(new RipperClawAttachment(anchor), stack.isEnchanted());
                 }
             }
         }
@@ -656,19 +654,9 @@ public final class PlayerAttachmentManager {
     }
 
     public static void applyMantisBladeTransform(PoseStack pose, AttachmentAnchor armAnchor) {
-        pose.translate(0F, -0.1F, 0.0F);
-        pose.scale(1F, 1F, 1F);
-
-        if (armAnchor == AttachmentAnchor.LEFT_ARM) {
-            pose.translate(-0.3F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
+        if (armAnchor == AttachmentAnchor.RIGHT_ARM) {
             pose.scale(-1.0F, 1.0F, 1.0F);
-        } else if (armAnchor == AttachmentAnchor.RIGHT_ARM) {
-            pose.translate(0.3F, 0.0F, 0.0F);
-            pose.mulPose(Axis.ZP.rotationDegrees(0.0F));
         }
-
-        pose.scale(1F, 1F, 1F);
     }
 
 
@@ -1095,11 +1083,17 @@ public final class PlayerAttachmentManager {
 
     private static final class MantisBladeAttachment implements PlayerAttachment {
         private final AttachmentAnchor anchor;
-        private final ResourceLocation texture;
+        private final CyberwareSlot slot;
+        private final int index;
+        private final ItemStack stack;
+        private final boolean enabled;
 
-        private MantisBladeAttachment(AttachmentAnchor anchor, ResourceLocation texture) {
+        private MantisBladeAttachment(AttachmentAnchor anchor, CyberwareSlot slot, int index, ItemStack stack, boolean enabled) {
             this.anchor = anchor;
-            this.texture = texture;
+            this.slot = slot;
+            this.index = index;
+            this.stack = stack;
+            this.enabled = enabled;
         }
 
         @Override
@@ -1109,7 +1103,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public ResourceLocation texture(PlayerSkin.Model modelType) {
-            return texture;
+            return mantisBladeTextureFor(stack);
         }
 
         @Override
@@ -1129,7 +1123,12 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
+            if (modelType == PlayerSkin.Model.SLIM) {
+                float inwardOffset = anchor == AttachmentAnchor.RIGHT_ARM ? 1.0F / 16.0F : -1.0F / 16.0F;
+                poseStack.translate(inwardOffset, 0.0F, 0.0F);
+            }
             applyMantisBladeTransform(poseStack, anchor);
+            MantisBladeRenderAnimation.apply(mantisBladeModel(), player, slot, index, stack.getItem(), enabled, partialTick);
         }
     }
 
