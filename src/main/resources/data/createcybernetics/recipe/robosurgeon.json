@@ -14,7 +14,7 @@
       "tag": "c:glass_panes"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "Q": {
       "item": "createcybernetics:netherite_qpu"

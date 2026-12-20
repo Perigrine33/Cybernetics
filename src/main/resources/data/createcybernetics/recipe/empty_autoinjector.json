@@ -17,7 +17,7 @@
       "item": "createcybernetics:titaniumnugget"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     }
   },
   "result": {

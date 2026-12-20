@@ -22,7 +22,7 @@
       "item": "createcybernetics:titanium_block"
     },
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "S": {
       "item": "createcybernetics:component_ssd"

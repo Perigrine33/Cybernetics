@@ -5,7 +5,7 @@
 
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "A": {
       "item": "createcybernetics:component_actuator"

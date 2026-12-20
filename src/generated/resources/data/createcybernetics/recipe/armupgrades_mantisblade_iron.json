@@ -1,7 +1,7 @@
 {
   "type": "minecraft:smithing_transform",
   "addition": {
-    "item": "createcybernetics:titaniumingot"
+    "tag": "c:ingots/titanium"
   },
   "base": {
     "item": "createcybernetics:armupgrades_mantisblade_titanium"

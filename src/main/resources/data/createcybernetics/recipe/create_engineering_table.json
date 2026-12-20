@@ -11,13 +11,13 @@
 
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "C": {
       "item": "minecraft:crafting_table"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "W": {
       "item": "createcybernetics:component_wiring"

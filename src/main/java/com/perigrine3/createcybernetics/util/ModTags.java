@@ -39,6 +39,10 @@ public class ModTags {
         public static final TagKey<Item> ORIGINS_MEAT = ItemTags.create(ResourceLocation.fromNamespaceAndPath("origins", "meat"));
         public static final TagKey<Item> FD_KNIVES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "tools/knife"));
         public static final TagKey<Item> C_TITANIUM = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/titanium"));
+        public static final TagKey<Item> C_PLATES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "plates"));
+        public static final TagKey<Item> C_TITANIUM_PLATES = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "plates/titanium"));
+        public static final TagKey<Item> C_SHEETS = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "sheets"));
+        public static final TagKey<Item> C_TITANIUM_SHEETS = ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "sheets/titanium"));
         public static final TagKey<Item> CRUSHED_RAW_MATERIALS = createTag("crushed_raw_materials");
 
         public static final TagKey<Item> TOGGLEABLE_CYBERWARE = createTag("toggleable_cyberware");

@@ -1,7 +1,7 @@
 {
   "replace": false,
   "values": [
-    "createcybernetics:titaniumsheet",
-    { "id": "northstar:titanium_sheet", "required": false }
+    "#c:plates/titanium",
+    "#c:sheets/titanium"
   ]
 }

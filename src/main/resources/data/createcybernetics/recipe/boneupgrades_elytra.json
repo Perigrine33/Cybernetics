@@ -20,7 +20,7 @@
       "item": "createcybernetics:component_synthnerves"
     },
     "I": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "E": {
       "item": "minecraft:elytra"

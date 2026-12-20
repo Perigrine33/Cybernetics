@@ -17,7 +17,7 @@
       "item": "createcybernetics:component_plating"
     },
     "V": {
-      "item": "createcybernetics:titaniumsheet"
+      "tag": "c:plates/titanium"
     },
     "S": {
       "item": "createcybernetics:component_titaniumrod"

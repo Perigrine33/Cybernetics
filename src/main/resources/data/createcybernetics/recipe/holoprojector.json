@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "T": {
-      "item": "createcybernetics:titaniumingot"
+      "tag": "c:ingots/titanium"
     },
     "L": {
       "item": "createcybernetics:component_fiberoptics"

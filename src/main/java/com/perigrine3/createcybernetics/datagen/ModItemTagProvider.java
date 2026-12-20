@@ -1189,7 +1189,7 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.TITANIUMNUGGET.get());
 
         tag(Tags.Items.INGOTS)
-                .add(ModItems.TITANIUMINGOT.get());
+                .addTag(ModTags.Items.C_TITANIUM);
 
         tag(Tags.Items.MUSIC_DISCS)
                 .add(ModItems.MUSIC_DISC_CYBERPSYCHO.get())
@@ -1251,7 +1251,22 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.BONE_SAW.get());
 
         tag(ModTags.Items.C_TITANIUM)
-                .add(ModItems.TITANIUMINGOT.get());
+                .add(ModItems.TITANIUMINGOT.get())
+                .addOptional(ResourceLocation.fromNamespaceAndPath("northstar", "titanium_ingot"));
+
+        tag(ModTags.Items.C_TITANIUM_PLATES)
+                .add(ModItems.TITANIUMSHEET.get())
+                .addOptional(ResourceLocation.fromNamespaceAndPath("northstar", "titanium_sheet"));
+
+        tag(ModTags.Items.C_PLATES)
+                .addTag(ModTags.Items.C_TITANIUM_PLATES);
+
+        tag(ModTags.Items.C_TITANIUM_SHEETS)
+                .add(ModItems.TITANIUMSHEET.get())
+                .addOptional(ResourceLocation.fromNamespaceAndPath("northstar", "titanium_sheet"));
+
+        tag(ModTags.Items.C_SHEETS)
+                .addTag(ModTags.Items.C_TITANIUM_SHEETS);
 
         tag(Tags.Items.RAW_MATERIALS)
                 .add(ModItems.RAWTITANIUM.get());
