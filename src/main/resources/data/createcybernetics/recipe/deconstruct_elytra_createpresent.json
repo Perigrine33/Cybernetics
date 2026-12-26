@@ -1,0 +1,38 @@
+{
+ "neoforge:conditions": [{
+    "type": "neoforge:and",
+    "values": [
+        {
+         "type": "neoforge:mod_loaded",
+         "modid": "create"
+        },
+        {
+         "type": "neoforge:mod_loaded",
+         "modid": "caelus"
+        }
+    ]}
+ ],
+  "type": "createcybernetics:engineering_deconstruct",
+  "inputs": [
+    {
+      "item": "createcybernetics:boneupgrades_elytra"
+    },
+    {
+      "item": "createcybernetics:scavenged_elytra"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "createcybernetics:component_plating",
+      "count": 8
+    },
+    {
+      "id": "createcybernetics:component_synthnerves",
+      "count": 2
+    },
+    {
+      "id": "create:electron_tube",
+      "count": 2
+    }
+  ]
+}

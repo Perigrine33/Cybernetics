@@ -1,0 +1,29 @@
+{
+ "neoforge:conditions": [{
+	"type": "neoforge:and",
+	"values": [
+		{
+		 "type": "neoforge:mod_loaded",
+		 "modid": "create"
+		},
+		{
+		 "type": "neoforge:mod_loaded",
+		 "modid": "create_enchantment_industry"
+		}
+	]}
+ ],
+  "type": "minecraft:smithing_transform",
+  "addition": {
+    "item": "createcybernetics:component_wiring"
+  },
+  "base": {
+    "item": "createcybernetics:expcapsule"
+  },
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:brainupgrades_corticalstack"
+  },
+  "template": {
+    "item": "createcybernetics:titaniumsheet"
+  }
+}

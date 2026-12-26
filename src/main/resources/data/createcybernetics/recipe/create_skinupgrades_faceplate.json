@@ -1,4 +1,10 @@
 {
+ "neoforge:conditions": [
+    {
+	 "type": "neoforge:mod_loaded",
+	 "modid": "create"
+    }
+ ],
   "type": "create:mechanical_crafting",
   "accept_mirrored": true,
   "category": "misc",
