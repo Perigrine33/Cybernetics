@@ -166,8 +166,9 @@ dependencies {
 
     //implementation "curse.maven:create-creating-space-858897:8034284"
 
-    compileOnly "io.redspace:irons_spellbooks:1.21.1-3.15.2:api"
-    localRuntime "io.redspace:irons_spellbooks:1.21.1-3.15.2"
+    // Switched from code.redspace.io (timed out in CI) to Modrinth Maven mirror
+    compileOnly "maven.modrinth:irons-spells-n-spellbooks:1.21.1-3.15.2"
+    localRuntime "maven.modrinth:irons-spells-n-spellbooks:1.21.1-3.15.2"
 
     compileOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1"
