@@ -34,6 +34,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.*;
 
@@ -96,9 +97,18 @@ import java.util.*;
  * - Consider performance when adding multiple modifiers
  */
 public class SkinModifierManager {
-    private static final Map<UUID, SkinModifierState> PLAYER_STATES = new HashMap<>();
+    private static final int PLAYER_SKIN_REFRESH_TICKS = 10;
+    private static final Map<UUID, PlayerSkinCacheEntry> PLAYER_STATES = new HashMap<>();
     private static final Map<EntityCyberwareData, MobSkinState> MOB_STATES = new WeakHashMap<>();
 
+    private record PlayerSkinCacheEntry(
+            WeakReference<PlayerCyberwareData> dataRef,
+            int loadoutVersion,
+            int chipwareVersion,
+            int dynamicKey,
+            int tickCount,
+            SkinModifierState skin
+    ) {}
     private record MobSkinState(int loadoutVersion, SkinModifierState skin) {}
 
     private static final String ENTITY_HOLO_SNAPSHOT_KEY = "cc_holo_snapshot";
@@ -933,15 +943,52 @@ public class SkinModifierManager {
         }
         if (data == null) return null;
 
-        UUID playerId = player.getUUID();
-        SkinModifierState state = PLAYER_STATES.computeIfAbsent(playerId, k -> new SkinModifierState());
-        state.clearModifiers();
-
         // Style Over Substance redirects the third hasSpecificItem call in this method.
         boolean hasCybereyes = data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
         boolean hasNaturalSkin = data.hasSpecificItem(ModItems.BODYPART_SKIN.get(), CyberwareSlot.SKIN);
         boolean hasSynthSkin = data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN);
-        return collectSkinState(data, state, player, hasCybereyes, hasNaturalSkin, hasSynthSkin);
+
+        int loadoutVersion = data.getLoadoutVersion();
+        int chipwareVersion = data.getChipwareVersion();
+        int dynamicKey = computePlayerDynamicKey(player, hasCybereyes, hasNaturalSkin, hasSynthSkin);
+        int tick = player.tickCount;
+
+        UUID playerId = player.getUUID();
+        PlayerSkinCacheEntry cached = PLAYER_STATES.get(playerId);
+        if (cached != null
+                && cached.dataRef().get() == data
+                && cached.loadoutVersion() == loadoutVersion
+                && cached.chipwareVersion() == chipwareVersion
+                && cached.dynamicKey() == dynamicKey
+                && tick >= cached.tickCount()
+                && (tick - cached.tickCount()) < PLAYER_SKIN_REFRESH_TICKS) {
+            return cached.skin();
+        }
+
+        SkinModifierState rebuilt = collectSkinState(data, new SkinModifierState(), player, hasCybereyes, hasNaturalSkin, hasSynthSkin);
+        PLAYER_STATES.put(playerId, new PlayerSkinCacheEntry(
+                new WeakReference<>(data), loadoutVersion, chipwareVersion, dynamicKey, tick, rebuilt));
+        return rebuilt;
+    }
+
+    private static int computePlayerDynamicKey(AbstractClientPlayer player, boolean hasCybereyes,
+                                               boolean hasNaturalSkin, boolean hasSynthSkin) {
+        int key = 0;
+        if (hasCybereyes) key |= 1;
+        if (hasNaturalSkin) key |= 1 << 1;
+        if (hasSynthSkin) key |= 1 << 2;
+        if (player.getSkin().model() == PlayerSkin.Model.SLIM) key |= 1 << 3;
+        if (player.isInWaterOrBubble()) key |= 1 << 4;
+        if (player.isCrouching()) key |= 1 << 5;
+        if (player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) key |= 1 << 6;
+        if (player.getPersistentData().getBoolean(JACKED_IN_STANDIN_FLAG)) key |= 1 << 7;
+
+        key = 31 * key + System.identityHashCode(player.getItemBySlot(EquipmentSlot.CHEST).getItem());
+        Component customName = player.getCustomName();
+        if (customName != null) {
+            key = 31 * key + customName.getString().hashCode();
+        }
+        return key;
     }
 
     public static SkinModifierState getCyberzombieSkinState(CyberzombieEntity zombie) {

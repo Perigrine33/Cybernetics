@@ -57,7 +57,6 @@ public final class TattooApplicationService {
 
         data.setDirty();
         ModAttachments.syncCyberware(player);
-        player.syncData(ModAttachments.CYBERWARE);
 
         return ApplyResult.success(Component.literal("Tattoo applied: " + tattoo.displayName()));
     }

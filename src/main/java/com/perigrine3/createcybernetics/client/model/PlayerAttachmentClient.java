@@ -1,8 +1,6 @@
 package com.perigrine3.createcybernetics.client.model;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.resources.PlayerSkin;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,11 +29,7 @@ public final class PlayerAttachmentClient {
 
     @SubscribeEvent
     public static void addLayers(EntityRenderersEvent.AddLayers event) {
-        PlayerRenderer wide = event.getSkin(PlayerSkin.Model.WIDE);
-        if (wide != null) wide.addLayer(new PlayerAttachmentLayer(wide));
-
-        PlayerRenderer slim = event.getSkin(PlayerSkin.Model.SLIM);
-        if (slim != null) slim.addLayer(new PlayerAttachmentLayer(slim));
+        // Consolidated into UnifiedCyberwarePlayerLayer (registered in SkinLayerRegistration).
     }
 }
 

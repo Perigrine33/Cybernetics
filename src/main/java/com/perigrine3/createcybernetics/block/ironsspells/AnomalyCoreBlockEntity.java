@@ -490,7 +490,6 @@ public class AnomalyCoreBlockEntity extends net.minecraft.world.level.block.enti
             data.setDirty();
 
             ModAttachments.syncCyberware(player);
-            player.syncData(ModAttachments.CYBERWARE);
 
             return true;
         }

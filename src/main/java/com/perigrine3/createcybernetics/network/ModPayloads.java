@@ -138,8 +138,14 @@ public final class ModPayloads {
                     data.setChipwareStack(slot, stack);
 
                     data.setDirty();
-                    sp.syncData(ModAttachments.CYBERWARE);
+                    ModAttachments.syncCyberware(sp);
                 })
+        );
+
+        r.playToServer(
+                SetHideUnderArmorC2SPayload.TYPE,
+                SetHideUnderArmorC2SPayload.STREAM_CODEC,
+                SetHideUnderArmorC2SPayload::handle
         );
 
         r.playToServer(

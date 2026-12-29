@@ -16,6 +16,7 @@ import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CerebralProcessingUnitItem;
+import com.perigrine3.createcybernetics.network.payload.SetHideUnderArmorC2SPayload;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -27,6 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +39,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -136,9 +139,49 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     private static final int MARKER_TOGGLE_H = ROT_TOGGLE_H;
     private static final int MARKER_TOGGLE_SPACING_Y = -4;
 
+    private static final int HIDE_ARMOR_TOGGLE_W = ROT_TOGGLE_W;
+    private static final int HIDE_ARMOR_TOGGLE_H = ROT_TOGGLE_H;
+
     private static final float TOGGLE_LABEL_SCALE = 0.5f;
     private static final int TOGGLE_LABEL_GAP_PX = 3;
     private static final int TOGGLE_LABEL_COLOR = 0xFFE7E7E7;
+
+    // -----------------------
+    // Zone tabs & stats panel
+    // -----------------------
+    private static final int TAB_PREFERRED_W = 54;
+    private static final int TAB_H = 16;
+    private static final int TAB_GAP = 3;
+    private static final int TAB_OFFSET_X = 5;
+    private static final int TAB_OFFSET_Y = 20;
+
+    private static final int STATS_PANEL_PREFERRED_W = 114;
+    private static final int STATS_PANEL_MIN_W = 72;
+    private static final int STATS_PANEL_OFFSET_X = 6;
+    private static final int STATS_PANEL_OFFSET_Y = 14;
+
+    private static final int PANEL_BG = 0xE00D1117;
+    private static final int PANEL_BORDER = 0xFF2B3A48;
+    private static final int PANEL_ACCENT = 0xFF34D5EB;
+    private static final int PANEL_SEPARATOR = 0xFF22303D;
+
+    private static final int TAB_BG = 0xE010141A;
+    private static final int TAB_BG_HOVER = 0xE81A2430;
+    private static final int TAB_BG_ACTIVE = 0xF0152B36;
+    private static final int TAB_BORDER = 0xFF2B3A48;
+    private static final int TAB_BORDER_HOVER = 0xFF4AD2E8;
+    private static final int TAB_BORDER_ACTIVE = 0xFF34E5FF;
+
+    private int statsWarnRectX = -1;
+    private int statsWarnRectY = -1;
+    private int statsWarnRectW = 0;
+    private int statsWarnRectH = 0;
+
+    private enum ZoneTab {
+        BODY, HEAD, TORSO, ARMS, LEGS, SKIN
+    }
+
+    private record TabRect(ZoneTab tab, int x, int y, int w, int h) {}
 
     private static final ResourceLocation ROT_TOGGLE_ON_ICON =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID,
@@ -160,7 +203,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     protected void init() {
         super.init();
 
-        this.topPos -= 10;
+        this.topPos = Math.max(4, this.topPos - 10);
         modelViewer.triggerZoomReset();
         modelViewer.setAutoRotateEnabled(RobosurgeonClientConfig.AUTO_ROTATE.get());
         markerManager.setEnabled(RobosurgeonClientConfig.SHOW_MARKERS.get());
@@ -768,14 +811,20 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     // -----------------------
     // Apply STATIC scissor box
     // -----------------------
-    private void applyScissor(GuiGraphics gui) {
+    private boolean applyScissor(GuiGraphics gui) {
+        int screenW = gui.guiWidth();
+        int screenH = gui.guiHeight();
+        int x1 = Mth.clamp(leftPos + 3, 0, screenW);
+        int y1 = Mth.clamp(topPos + 15, 0, screenH);
+        int x2 = Mth.clamp(leftPos + 173, x1, screenW);
+        int y2 = Mth.clamp(topPos + 128, y1, screenH);
 
-        int y1 = topPos  + 15;   // TOP edge
-        int x1 = leftPos + 3;   // LEFT edge
-        int x2 = leftPos + 173;  // RIGHT edge
-        int y2 = topPos  + 128;  // BOTTOM edge
+        if (x2 <= x1 || y2 <= y1) {
+            return false;
+        }
 
         gui.enableScissor(x1, y1, x2, y2);
+        return true;
     }
 
     // -----------------------
@@ -870,6 +919,91 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         return false;
     }
 
+    // -----------------------
+    // Hide under armor toggle
+    // -----------------------
+    private boolean isHideUnderArmorEnabled() {
+        Player player = minecraft.player;
+        if (player != null && player.hasData(ModAttachments.CYBERWARE)) {
+            PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+            if (data != null) {
+                return data.isHideUnderArmor();
+            }
+        }
+        return RobosurgeonClientConfig.HIDE_UNDER_ARMOR.get();
+    }
+
+    private int getHideArmorToggleX() {
+        // Avoid overlapping top slot (151, 20) in HEART/LUNGS/ORGANS views
+        if (viewMode == ViewMode.HEART || viewMode == ViewMode.LUNGS || viewMode == ViewMode.ORGANS) {
+            return leftPos + 135;
+        }
+        return leftPos + imageWidth - ROT_TOGGLE_PAD_X - HIDE_ARMOR_TOGGLE_W;
+    }
+
+    private int getHideArmorToggleY() {
+        return topPos + ROT_TOGGLE_PAD_Y + (ROT_TOGGLE_H + MARKER_TOGGLE_SPACING_Y) * 2;
+    }
+
+    private void renderHideArmorToggle(GuiGraphics gui, int mouseX, int mouseY) {
+        int x = getHideArmorToggleX();
+        int y = getHideArmorToggleY();
+
+        boolean hovering = isMouseOverRect(x, y, HIDE_ARMOR_TOGGLE_W, HIDE_ARMOR_TOGGLE_H, mouseX, mouseY);
+
+        gui.pose().pushPose();
+        gui.pose().translate(0, 0, 350);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        float alpha = hovering ? 1f : 0.75f;
+        gui.setColor(1f, 1f, 1f, alpha);
+
+        ResourceLocation icon = isHideUnderArmorEnabled() ? ROT_TOGGLE_ON_ICON : ROT_TOGGLE_OFF_ICON;
+        gui.blit(icon, x, y, 0, 0, HIDE_ARMOR_TOGGLE_W, HIDE_ARMOR_TOGGLE_H, HIDE_ARMOR_TOGGLE_W, HIDE_ARMOR_TOGGLE_H);
+
+        gui.setColor(1f, 1f, 1f, 1f);
+
+        RenderSystem.disableBlend();
+        gui.pose().popPose();
+    }
+
+    private boolean clickHideArmorToggle(double mouseX, double mouseY) {
+        int x = getHideArmorToggleX();
+        int y = getHideArmorToggleY();
+
+        if (mouseX >= x && mouseX < x + HIDE_ARMOR_TOGGLE_W && mouseY >= y && mouseY < y + HIDE_ARMOR_TOGGLE_H) {
+            boolean next = !isHideUnderArmorEnabled();
+            RobosurgeonClientConfig.HIDE_UNDER_ARMOR.set(next);
+            RobosurgeonClientConfig.SPEC.save();
+
+            Player player = minecraft.player;
+            if (player != null && player.hasData(ModAttachments.CYBERWARE)) {
+                PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+                if (data != null) {
+                    data.setHideUnderArmor(next);
+                }
+            }
+
+            PacketDistributor.sendToServer(new SetHideUnderArmorC2SPayload(next));
+
+            if (player != null) {
+                player.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1f, 1f);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isMouseOverHideArmorToggle(int mouseX, int mouseY) {
+        int x = getHideArmorToggleX();
+        int y = getHideArmorToggleY();
+        int labelW = Math.round(this.font.width("HIDE ARMOR:") * TOGGLE_LABEL_SCALE);
+        int left = x - TOGGLE_LABEL_GAP_PX - labelW;
+        return isMouseOverRect(left, y, (x + HIDE_ARMOR_TOGGLE_W) - left, HIDE_ARMOR_TOGGLE_H, mouseX, mouseY);
+    }
+
     private void renderRotationToggleLabel(GuiGraphics gui) {
         int toggleX = leftPos + imageWidth - ROT_TOGGLE_PAD_X - ROT_TOGGLE_W;
         int toggleY = topPos + ROT_TOGGLE_PAD_Y;
@@ -882,6 +1016,13 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         int toggleY = topPos + ROT_TOGGLE_PAD_Y + ROT_TOGGLE_H + MARKER_TOGGLE_SPACING_Y;
 
         renderToggleLabel(gui, "MARKERS:", toggleX, toggleY, MARKER_TOGGLE_H);
+    }
+
+    private void renderHideArmorToggleLabel(GuiGraphics gui) {
+        int toggleX = getHideArmorToggleX();
+        int toggleY = getHideArmorToggleY();
+
+        renderToggleLabel(gui, "HIDE ARMOR:", toggleX, toggleY, HIDE_ARMOR_TOGGLE_H);
     }
 
     private void renderToggleLabel(GuiGraphics gui, String text, int toggleX, int toggleY, int toggleH) {
@@ -899,6 +1040,393 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     }
 
     // -----------------------
+    // Quick Zone Tabs
+    // -----------------------
+    private List<TabRect> computeZoneTabRects() {
+        ZoneTab[] tabs = ZoneTab.values();
+        List<TabRect> rects = new ArrayList<>(tabs.length);
+
+        if (leftPos >= 32) {
+            int tabW = leftPos >= TAB_PREFERRED_W + TAB_OFFSET_X + 2
+                    ? TAB_PREFERRED_W
+                    : Math.max(28, leftPos - 4);
+            int gapX = leftPos >= TAB_PREFERRED_W + TAB_OFFSET_X + 2 ? TAB_OFFSET_X : 2;
+            int tabX = Mth.clamp(leftPos - tabW - gapX, 2, Math.max(2, this.width - tabW - 2));
+            int totalH = tabs.length * TAB_H + (tabs.length - 1) * TAB_GAP;
+            int startY = Mth.clamp(topPos + TAB_OFFSET_Y, 4, Math.max(4, this.height - totalH - 4));
+
+            for (int i = 0; i < tabs.length; i++) {
+                rects.add(new TabRect(tabs[i], tabX, startY + i * (TAB_H + TAB_GAP), tabW, TAB_H));
+            }
+        } else if (topPos >= 16) {
+            int availW = Math.max(tabs.length * 24, this.width - 4);
+            int tabW = Math.min(44, (availW - (tabs.length - 1) * 2) / tabs.length);
+            int totalW = tabs.length * tabW + (tabs.length - 1) * 2;
+            int startX = Mth.clamp(leftPos + (imageWidth - totalW) / 2, 2, Math.max(2, this.width - totalW - 2));
+            int tabY = Math.max(2, topPos - 14);
+
+            for (int i = 0; i < tabs.length; i++) {
+                rects.add(new TabRect(tabs[i], startX + i * (tabW + 2), tabY, tabW, 12));
+            }
+        }
+
+        return rects;
+    }
+
+    private boolean isZoneTabActive(ZoneTab tab) {
+        return switch (tab) {
+            case BODY -> viewMode == ViewMode.FULL_BODY;
+            case HEAD -> viewMode == ViewMode.HEAD || viewMode == ViewMode.BRAIN || viewMode == ViewMode.EYES;
+            case TORSO -> viewMode == ViewMode.TORSO || viewMode == ViewMode.HEART
+                    || viewMode == ViewMode.LUNGS || viewMode == ViewMode.ORGANS;
+            case ARMS -> viewMode == ViewMode.LARM || viewMode == ViewMode.RARM;
+            case LEGS -> viewMode == ViewMode.LLEG || viewMode == ViewMode.RLEG;
+            case SKIN -> viewMode == ViewMode.SKIN;
+        };
+    }
+
+    private String getZoneTabLabel(ZoneTab tab, boolean compact) {
+        return switch (tab) {
+            case BODY -> compact ? "BDY" : "Body";
+            case HEAD -> compact ? "HD" : "Head";
+            case TORSO -> compact ? "TRS" : "Torso";
+            case ARMS -> {
+                if (viewMode == ViewMode.LARM) yield compact ? "AL" : "Arm L";
+                if (viewMode == ViewMode.RARM) yield compact ? "AR" : "Arm R";
+                yield compact ? "ARM" : "Arms";
+            }
+            case LEGS -> {
+                if (viewMode == ViewMode.LLEG) yield compact ? "LL" : "Leg L";
+                if (viewMode == ViewMode.RLEG) yield compact ? "LR" : "Leg R";
+                yield compact ? "LEG" : "Legs";
+            }
+            case SKIN -> compact ? "SKN" : "Skin";
+        };
+    }
+
+    private Component getZoneTabTooltip(ZoneTab tab) {
+        return switch (tab) {
+            case BODY -> Component.translatableWithFallback("gui.createcybernetics.surgery.tab.body", "Full Body");
+            case HEAD -> Component.translatableWithFallback("gui.createcybernetics.surgery.tab.head", "Head (Brain / Eyes)");
+            case TORSO -> Component.translatableWithFallback("gui.createcybernetics.surgery.tab.torso", "Torso (Heart / Lungs / Organs)");
+            case ARMS -> {
+                if (viewMode == ViewMode.LARM) {
+                    yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.arms_l", "Left Arm (Click for Right Arm)");
+                } else if (viewMode == ViewMode.RARM) {
+                    yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.arms_r", "Right Arm (Click for Left Arm)");
+                }
+                yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.arms", "Arms (Click to toggle L / R)");
+            }
+            case LEGS -> {
+                if (viewMode == ViewMode.LLEG) {
+                    yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.legs_l", "Left Leg (Click for Right Leg)");
+                } else if (viewMode == ViewMode.RLEG) {
+                    yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.legs_r", "Right Leg (Click for Left Leg)");
+                }
+                yield Component.translatableWithFallback("gui.createcybernetics.surgery.tab.legs", "Legs (Click to toggle L / R)");
+            }
+            case SKIN -> Component.translatableWithFallback("gui.createcybernetics.surgery.tab.skin", "Skin, Muscle & Bone");
+        };
+    }
+
+    private ViewMode nextViewModeForTab(ZoneTab tab) {
+        return switch (tab) {
+            case BODY -> ViewMode.FULL_BODY;
+            case HEAD -> ViewMode.HEAD;
+            case TORSO -> ViewMode.TORSO;
+            case ARMS -> (viewMode == ViewMode.LARM) ? ViewMode.RARM : ViewMode.LARM;
+            case LEGS -> (viewMode == ViewMode.LLEG) ? ViewMode.RLEG : ViewMode.LLEG;
+            case SKIN -> ViewMode.SKIN;
+        };
+    }
+
+    private void renderZoneTabs(GuiGraphics gui, int mouseX, int mouseY) {
+        List<TabRect> rects = computeZoneTabRects();
+        if (rects.isEmpty()) return;
+
+        gui.pose().pushPose();
+        gui.pose().translate(0, 0, 120);
+
+        for (TabRect rect : rects) {
+            boolean active = isZoneTabActive(rect.tab);
+            boolean hover = isMouseOverRect(rect.x, rect.y, rect.w, rect.h, mouseX, mouseY);
+            boolean compact = rect.w < 40;
+
+            int bg = active ? TAB_BG_ACTIVE : (hover ? TAB_BG_HOVER : TAB_BG);
+            int border = active ? TAB_BORDER_ACTIVE : (hover ? TAB_BORDER_HOVER : TAB_BORDER);
+            int accent = active ? 0xFF34E5FF : (hover ? 0xFF7BE8F7 : 0xFF3A4D5E);
+            int textColor = active ? 0xFF5CF2FF : (hover ? 0xFFE7F2F5 : 0xFF9EB4BF);
+
+            drawPanelBox(gui, rect.x, rect.y, rect.w, rect.h, bg, border);
+            gui.fill(rect.x + 1, rect.y + 1, rect.x + 3, rect.y + rect.h - 1, accent);
+
+            String label = getZoneTabLabel(rect.tab, compact);
+            float scale = compact ? 0.65f : 0.72f;
+            int labelW = Math.round(this.font.width(label) * scale);
+            int maxTextW = Math.max(8, rect.w - 6);
+            if (labelW > maxTextW) {
+                scale *= maxTextW / (float) labelW;
+                labelW = Math.round(this.font.width(label) * scale);
+            }
+            int tx = rect.x + 3 + Math.max(0, (rect.w - 4 - labelW) / 2);
+            int ty = rect.y + Math.round((rect.h - this.font.lineHeight * scale) / 2f);
+
+            gui.pose().pushPose();
+            gui.pose().scale(scale, scale, 1f);
+            gui.drawString(this.font, label, Math.round(tx / scale), Math.round(ty / scale), textColor, false);
+            gui.pose().popPose();
+        }
+
+        gui.pose().popPose();
+    }
+
+    private boolean clickZoneTab(double mouseX, double mouseY) {
+        for (TabRect rect : computeZoneTabRects()) {
+            if (mouseX >= rect.x && mouseX < rect.x + rect.w && mouseY >= rect.y && mouseY < rect.y + rect.h) {
+                viewMode = nextViewModeForTab(rect.tab);
+                modelViewer.triggerZoomReset();
+
+                if (minecraft.player != null) {
+                    minecraft.player.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1f, 1f);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private TabRect getHoveredZoneTab(int mouseX, int mouseY) {
+        for (TabRect rect : computeZoneTabRects()) {
+            if (isMouseOverRect(rect.x, rect.y, rect.w, rect.h, mouseX, mouseY)) {
+                return rect;
+            }
+        }
+        return null;
+    }
+
+    // -----------------------
+    // Structured Stats Panel
+    // -----------------------
+    private void renderStatsPanel(GuiGraphics gui, int mouseX, int mouseY) {
+        statsWarnRectX = -1;
+        statsWarnRectY = -1;
+        statsWarnRectW = 0;
+        statsWarnRectH = 0;
+
+        int availRight = this.width - (leftPos + imageWidth) - 8;
+        if (availRight < STATS_PANEL_MIN_W) {
+            return;
+        }
+
+        Player player = minecraft.player;
+        if (player == null) return;
+        PlayerCyberwareData data = player.hasData(ModAttachments.CYBERWARE)
+                ? player.getData(ModAttachments.CYBERWARE)
+                : null;
+        if (data == null) return;
+
+        int panelW = Math.min(STATS_PANEL_PREFERRED_W, availRight);
+        int panelX = Mth.clamp(leftPos + imageWidth + STATS_PANEL_OFFSET_X, 2, Math.max(2, this.width - panelW - 2));
+        int innerX = panelX + 5;
+        int innerW = panelW - 10;
+
+        float textScale = panelW < 92 ? 0.56f : 0.65f;
+        int lineStep = Math.max(7, Math.round(this.font.lineHeight * textScale) + 2);
+
+        // Prepare warnings list wrapped to panel width
+        List<Component> warnings = currentDiagnostics.warnings();
+        int maxWarnLines = 3;
+        List<FormattedCharSequence> wrappedWarnings = new ArrayList<>();
+        int maxUnscaledWarnW = Math.max(24, (int) (innerW / textScale));
+        boolean truncatedWarnings = false;
+
+        for (Component warning : warnings) {
+            List<FormattedCharSequence> lines = this.font.split(warning, maxUnscaledWarnW);
+            for (FormattedCharSequence line : lines) {
+                if (wrappedWarnings.size() < maxWarnLines) {
+                    wrappedWarnings.add(line);
+                } else {
+                    truncatedWarnings = true;
+                    break;
+                }
+            }
+            if (truncatedWarnings) break;
+        }
+
+        // Compute dynamic panel height
+        int h = 5; // top pad
+        h += lineStep + 3; // header + separator
+        h += lineStep + 7 + 4; // energy label + bar + gap
+        h += lineStep * 3 + 4; // Gen / Use / Net + gap
+        h += lineStep + 7 + 4; // humanity label + bar + gap
+        h += 4; // separator
+        h += lineStep; // status/warnings header
+        if (!wrappedWarnings.isEmpty()) {
+            h += wrappedWarnings.size() * lineStep + (truncatedWarnings ? lineStep : 0);
+        }
+        h += 5; // bottom pad
+
+        int panelY = Mth.clamp(topPos + STATS_PANEL_OFFSET_Y, 4, Math.max(4, this.height - h - 4));
+
+        gui.pose().pushPose();
+        gui.pose().translate(0, 0, 120);
+
+        drawPanelBox(gui, panelX, panelY, panelW, h, PANEL_BG, PANEL_BORDER);
+        gui.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2, PANEL_ACCENT);
+
+        int cy = panelY + 5;
+
+        // Header
+        drawScaledText(gui, "DIAGNOSTICS", innerX, cy, textScale, PANEL_ACCENT);
+        cy += lineStep;
+        gui.fill(innerX, cy, innerX + innerW, cy + 1, PANEL_SEPARATOR);
+        cy += 3;
+
+        // Energy Storage
+        int stored = Math.max(0, data.getEnergyStored());
+        int capacity = Math.max(0, data.getTotalEnergyCapacity(player));
+        float energyPct = capacity > 0 ? Mth.clamp(stored / (float) capacity, 0f, 1f) : 0f;
+        String energyVal = formatCompactInt(stored) + "/" + formatCompactInt(capacity);
+        drawScaledText(gui, "ENERGY", innerX, cy, textScale, 0xFF9EB4BF);
+        drawScaledTextRight(gui, energyVal, innerX + innerW, cy, textScale, 0xFF5CF2FF);
+        cy += lineStep;
+        drawMiniBar(gui, innerX, cy, innerW, 5, energyPct, 0xFF2BC4FF);
+        cy += 7 + 4;
+
+        // Power Rate
+        SurgeryPreviewDiagnostics.EnergyPreview energy = currentDiagnostics.energy();
+        int gen = energy.generatedPerTick();
+        int req = energy.requiredPerTick();
+        int net = gen - req;
+
+        drawScaledText(gui, "Gen:", innerX, cy, textScale, 0xFF8FA3B0);
+        drawScaledTextRight(gui, "+" + gen + "/t", innerX + innerW, cy, textScale, 0xFF4CB8FF);
+        cy += lineStep;
+
+        drawScaledText(gui, "Use:", innerX, cy, textScale, 0xFF8FA3B0);
+        drawScaledTextRight(gui, "-" + req + "/t", innerX + innerW, cy, textScale,
+                energy.sufficient() ? 0xFF44E36D : 0xFFFF5555);
+        cy += lineStep;
+
+        drawScaledText(gui, "Net:", innerX, cy, textScale, 0xFF8FA3B0);
+        drawScaledTextRight(gui, (net >= 0 ? "+" : "") + net + "/t", innerX + innerW, cy, textScale,
+                net >= 0 ? 0xFF44E36D : 0xFFFF5555);
+        cy += lineStep + 4;
+
+        // Humanity / Data Integrity
+        boolean usingDataIntegrity = usesDataIntegrityPreview(data);
+        int integrityVal = usingDataIntegrity ? data.getDataIntegrity() : calculatePreviewHumanity();
+        int integrityMax = Math.max(1, usingDataIntegrity
+                ? HumanityAttributeModifiers.getConfiguredBaseHumanity()
+                : getConfiguredBaseHumanity(player));
+        float integrityPct = Mth.clamp(integrityVal / (float) integrityMax, 0f, 1f);
+        int integrityColor = getStatsBarColor(integrityPct);
+
+        drawScaledText(gui, usingDataIntegrity ? "INTEGRITY" : "HUMANITY", innerX, cy, textScale, 0xFF9EB4BF);
+        drawScaledTextRight(gui, integrityVal + "/" + integrityMax, innerX + innerW, cy, textScale, integrityColor);
+        cy += lineStep;
+        drawMiniBar(gui, innerX, cy, innerW, 5, integrityPct, integrityColor);
+        cy += 7 + 4;
+
+        // Separator
+        gui.fill(innerX, cy, innerX + innerW, cy + 1, PANEL_SEPARATOR);
+        cy += 4;
+
+        // Warnings section
+        int warnStartY = cy;
+        if (!currentDiagnostics.hasWarnings()) {
+            drawScaledText(gui, "STATUS", innerX, cy, textScale, 0xFF9EB4BF);
+            drawScaledTextRight(gui, "OK", innerX + innerW, cy, textScale, 0xFF44E36D);
+            cy += lineStep;
+        } else {
+            drawScaledText(gui, "WARNINGS", innerX, cy, textScale, 0xFFFF8855);
+            drawScaledTextRight(gui, "(" + warnings.size() + ")", innerX + innerW, cy, textScale, 0xFFFF5555);
+            cy += lineStep;
+
+            for (FormattedCharSequence line : wrappedWarnings) {
+                gui.pose().pushPose();
+                gui.pose().scale(textScale, textScale, 1f);
+                gui.drawString(this.font, line, Math.round(innerX / textScale), Math.round(cy / textScale), 0xFFFFB454, false);
+                gui.pose().popPose();
+                cy += lineStep;
+            }
+
+            if (truncatedWarnings) {
+                drawScaledText(gui, "...", innerX, cy, textScale, 0xFFFF6666);
+                cy += lineStep;
+            }
+
+            statsWarnRectX = panelX;
+            statsWarnRectY = warnStartY - 2;
+            statsWarnRectW = panelW;
+            statsWarnRectH = (cy - warnStartY) + 4;
+        }
+
+        gui.pose().popPose();
+    }
+
+    private void drawPanelBox(GuiGraphics gui, int x, int y, int w, int h, int bg, int border) {
+        gui.fill(x, y, x + w, y + h, bg);
+        gui.fill(x, y, x + w, y + 1, border);
+        gui.fill(x, y + h - 1, x + w, y + h, border);
+        gui.fill(x, y, x + 1, y + h, border);
+        gui.fill(x + w - 1, y, x + w, y + h, border);
+    }
+
+    private void drawMiniBar(GuiGraphics gui, int x, int y, int w, int h, float pct, int fillColor) {
+        gui.fill(x, y, x + w, y + h, 0xFF1A222C);
+        gui.fill(x, y, x + w, y + 1, 0xFF2E3D4B);
+        gui.fill(x, y + h - 1, x + w, y + h, 0xFF2E3D4B);
+        gui.fill(x, y, x + 1, y + h, 0xFF2E3D4B);
+        gui.fill(x + w - 1, y, x + w, y + h, 0xFF2E3D4B);
+
+        int innerW = Math.max(0, w - 2);
+        int fillW = Math.round(innerW * Mth.clamp(pct, 0f, 1f));
+        if (fillW > 0) {
+            gui.fill(x + 1, y + 1, x + 1 + fillW, y + h - 1, fillColor);
+        }
+    }
+
+    private void drawScaledText(GuiGraphics gui, String text, int x, int y, float scale, int color) {
+        gui.pose().pushPose();
+        gui.pose().scale(scale, scale, 1f);
+        gui.drawString(this.font, text, Math.round(x / scale), Math.round(y / scale), color, false);
+        gui.pose().popPose();
+    }
+
+    private void drawScaledTextRight(GuiGraphics gui, String text, int rightX, int y, float scale, int color) {
+        int scaledW = Math.round(this.font.width(text) * scale);
+        drawScaledText(gui, text, rightX - scaledW, y, scale, color);
+    }
+
+    private int getStatsBarColor(float percent) {
+        if (percent > 0.50f) {
+            return 0xFF39D955; // green >50%
+        } else if (percent >= 0.25f) {
+            return 0xFFFFCC22; // yellow 25-50%
+        } else {
+            return 0xFFFF3B3B; // red <25%
+        }
+    }
+
+    private String formatCompactInt(int value) {
+        if (value >= 1_000_000) {
+            int tenths = (value % 1_000_000) / 100_000;
+            return (value / 1_000_000) + "." + tenths + "M";
+        }
+        if (value >= 10_000) {
+            int tenths = (value % 1_000) / 100;
+            return (value / 1_000) + "." + tenths + "k";
+        }
+        return Integer.toString(value);
+    }
+
+    private boolean isMouseOverPreviewArea(double mouseX, double mouseY) {
+        return mouseX >= leftPos + 36 && mouseX <= leftPos + 172
+                && mouseY >= topPos + 16 && mouseY <= topPos + 128;
+    }
+
+    // -----------------------
     // Renderer Methods
     // -----------------------
     @Override
@@ -912,15 +1440,13 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         super.render(gui, mouseX, mouseY, partialTick);
 
         if (viewMode.allowRotation) {
-            modelViewer.updateRotation(mouseX);
+            modelViewer.updateRotation(mouseX, mouseY);
         }
 
         int modelX = leftPos + 88 + viewMode.horizontalOffset;
         int modelY = baseModelY + viewMode.verticalOffset;
         boolean cropping = (viewMode != ViewMode.FULL_BODY);
-        if (cropping) {
-            applyScissor(gui);
-        }
+        boolean scissorApplied = cropping && applyScissor(gui);
 
         boolean isHeadGroup =
                 viewMode == ViewMode.HEAD ||
@@ -942,40 +1468,42 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         boolean isSkin =
                 viewMode == ViewMode.SKIN;
 
-        if (isHeadGroup) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderHeadModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isTorsoGroup) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderTorsoModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isRightArm) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderRightArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isLeftArm) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderLeftArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isLeftLeg) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderLeftLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isRightLeg) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderRightLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isSkin) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderSkinModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else {
-            modelFade = Math.max(modelFade - 0.06f, 0f);
-            modelViewer.render(gui, modelX, modelY, viewMode.baseScale, minecraft.player, viewMode);
+        if (!cropping || scissorApplied) {
+            if (isHeadGroup) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderHeadModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isTorsoGroup) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderTorsoModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isRightArm) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderRightArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isLeftArm) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderLeftArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isLeftLeg) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderLeftLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isRightLeg) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderRightLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else if (isSkin) {
+                modelFade = Math.min(modelFade + 0.06f, 1f);
+                renderSkinModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
+            }
+            else {
+                modelFade = Math.max(modelFade - 0.06f, 0f);
+                modelViewer.render(gui, modelX, modelY, viewMode.baseScale, minecraft.player, viewMode);
+            }
         }
 
-        if (cropping) {
+        if (scissorApplied) {
             gui.disableScissor();
         }
 
@@ -1012,6 +1540,12 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
 
         renderMarkerToggleLabel(gui);
         renderMarkerToggle(gui, mouseX, mouseY);
+
+        renderHideArmorToggleLabel(gui);
+        renderHideArmorToggle(gui, mouseX, mouseY);
+
+        renderZoneTabs(gui, mouseX, mouseY);
+        renderStatsPanel(gui, mouseX, mouseY);
 
         renderSurgeryWarning(gui, mouseX, mouseY);
         this.renderTooltip(gui, mouseX, mouseY);
@@ -1279,8 +1813,10 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
 
+        if (button == 0 && clickZoneTab(mouseX, mouseY)) return true;
         if (button == 0 && clickRotationToggle(mouseX, mouseY)) return true;
         if (button == 0 && clickMarkerToggle(mouseX, mouseY)) return true;
+        if (button == 0 && clickHideArmorToggle(mouseX, mouseY)) return true;
 
         if (button == 0 && viewMode != ViewMode.FULL_BODY) {
             int bx = leftPos + backX;
@@ -1299,11 +1835,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
             }
         }
 
-        if (button == 0) {
-            modelViewer.beginDrag(mouseX);
-        }
-
-        int modelX = leftPos + 88;
+        int modelX = leftPos + 88 + viewMode.horizontalOffset;
         int modelY = topPos + 105 + viewMode.verticalOffset;
 
         RobosurgeonScreen.ViewMode clicked =
@@ -1315,12 +1847,19 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         if (clicked != null) {
             viewMode = clicked;
             modelViewer.triggerZoomReset();
+            if (minecraft.player != null) {
+                minecraft.player.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1f, 1f);
+            }
             return true;
         }
 
         Slot hovered = this.getSlotUnderMouse();
         if (hovered != null && !isSlotVisible(hovered)) {
             return false;
+        }
+
+        if (button == 0 && viewMode.allowRotation && hovered == null && isMouseOverPreviewArea(mouseX, mouseY)) {
+            modelViewer.beginDrag(mouseX, mouseY);
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
@@ -1348,6 +1887,33 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
 
     @Override
     protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        TabRect hoveredTab = getHoveredZoneTab(mouseX, mouseY);
+        if (hoveredTab != null) {
+            guiGraphics.renderTooltip(this.font, getZoneTabTooltip(hoveredTab.tab), mouseX, mouseY);
+            return;
+        }
+
+        if (isMouseOverHideArmorToggle(mouseX, mouseY)) {
+            List<Component> tooltip = List.of(
+                    Component.translatableWithFallback("gui.createcybernetics.surgery.hide_armor.title", "Hide Under Armor")
+                            .withStyle(ChatFormatting.AQUA),
+                    Component.translatableWithFallback("gui.createcybernetics.surgery.hide_armor.desc",
+                            "Hides visual implants on slots covered by armor.")
+                            .withStyle(ChatFormatting.GRAY)
+            );
+            guiGraphics.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
+            return;
+        }
+
+        if (statsWarnRectW > 0 && currentDiagnostics.hasWarnings()
+                && isMouseOverRect(statsWarnRectX, statsWarnRectY, statsWarnRectW, statsWarnRectH, mouseX, mouseY)) {
+            List<Component> tooltip = new ArrayList<>();
+            tooltip.add(Component.translatable("gui.createcybernetics.surgery.warning.title").withStyle(ChatFormatting.RED));
+            tooltip.addAll(currentDiagnostics.warnings());
+            guiGraphics.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
+            return;
+        }
+
         if (isMouseOverEnergyBar(mouseX, mouseY)) {
             SurgeryPreviewDiagnostics.EnergyPreview energy = currentDiagnostics.energy();
             List<Component> tooltip = List.of(

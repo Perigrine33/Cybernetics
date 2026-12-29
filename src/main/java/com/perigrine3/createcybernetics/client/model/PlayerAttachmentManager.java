@@ -21,7 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
-import java.awt.datatransfer.Clipboard;
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -30,7 +30,45 @@ public final class PlayerAttachmentManager {
 
     private PlayerAttachmentManager() {}
 
-    private static final Map<UUID, PlayerAttachmentState> STATES = new HashMap<>();
+    private static final class CachedState {
+        WeakReference<PlayerCyberwareData> dataRef;
+        int loadoutVersion;
+        boolean crouching;
+        final PlayerAttachmentState state = new PlayerAttachmentState();
+    }
+
+    private static final Map<UUID, CachedState> STATES = new HashMap<>();
+
+    private static boolean itemsResolved = false;
+    private static Item cachedClawsItem;
+    private static Item cachedDrillItem;
+    private static Item cachedPawsItem;
+    private static Item cachedCalfPropellerItem;
+    private static Item cachedSpurItem;
+    private static Item cachedGuardianEyeItem;
+    private static Item cachedWardenAntlersItem;
+    private static Item cachedNeuralProcessorItem;
+    private static Item cachedRipperClawItem;
+    private static Item cachedArcCannonItem;
+    private static Item cachedVampyresItem;
+    private static boolean cachedHasMantisBladeItems;
+
+    private static void ensureItemsResolved() {
+        if (itemsResolved) return;
+        cachedClawsItem = clawsItemOrNull();
+        cachedDrillItem = drillFistItemOrNull();
+        cachedPawsItem = ocelotPawsItemOrNull();
+        cachedCalfPropellerItem = calfPropellerItemOrNull();
+        cachedSpurItem = spurItemOrNull();
+        cachedGuardianEyeItem = guardianEyeItemOrNull();
+        cachedWardenAntlersItem = wardenAntlersItemOrNull();
+        cachedNeuralProcessorItem = neuralProcessorItemOrNull();
+        cachedRipperClawItem = ripperClawItemOrNull();
+        cachedArcCannonItem = arcCannonItemOrNull();
+        cachedVampyresItem = vampyresItemOrNull();
+        cachedHasMantisBladeItems = mantisBladeItemsRegistered();
+        itemsResolved = true;
+    }
 
     // =========================
     // CLAWS
@@ -397,28 +435,45 @@ public final class PlayerAttachmentManager {
         PlayerCyberwareData data = PlayerCyberwareData.getForVisual(player, player.registryAccess());
         if (data == null) return null;
 
-        PlayerAttachmentState state = STATES.computeIfAbsent(player.getUUID(), id -> new PlayerAttachmentState());
+        int version = data.getLoadoutVersion();
+        boolean crouching = player.isCrouching();
+
+        CachedState entry = STATES.computeIfAbsent(player.getUUID(), id -> new CachedState());
+        if (entry.dataRef != null
+                && entry.dataRef.get() == data
+                && entry.loadoutVersion == version
+                && entry.crouching == crouching) {
+            return entry.state;
+        }
+
+        ensureItemsResolved();
+
+        PlayerAttachmentState state = entry.state;
         state.clear();
 
-        Item clawsItem = clawsItemOrNull();
-        Item drillItem = drillFistItemOrNull();
-        Item pawsItem = ocelotPawsItemOrNull();
-        Item calfPropellerItem = calfPropellerItemOrNull();
-        Item spurItem = spurItemOrNull();
-        Item guardianEyeItem = guardianEyeItemOrNull();
-        Item wardenAntlersItem = wardenAntlersItemOrNull();
-        Item neuralProcessorItem = neuralProcessorItemOrNull();
-        Item ripperClawItem = ripperClawItemOrNull();
-        Item arcCannonItem = arcCannonItemOrNull();
-        Item vampyresItem = vampyresItemOrNull();
+        entry.dataRef = new WeakReference<>(data);
+        entry.loadoutVersion = version;
+        entry.crouching = crouching;
+
+        Item clawsItem = cachedClawsItem;
+        Item drillItem = cachedDrillItem;
+        Item pawsItem = cachedPawsItem;
+        Item calfPropellerItem = cachedCalfPropellerItem;
+        Item spurItem = cachedSpurItem;
+        Item guardianEyeItem = cachedGuardianEyeItem;
+        Item wardenAntlersItem = cachedWardenAntlersItem;
+        Item neuralProcessorItem = cachedNeuralProcessorItem;
+        Item ripperClawItem = cachedRipperClawItem;
+        Item arcCannonItem = cachedArcCannonItem;
+        Item vampyresItem = cachedVampyresItem;
 
         if (clawsItem == null && drillItem == null && ripperClawItem == null && pawsItem == null && calfPropellerItem == null
                 && spurItem == null && guardianEyeItem == null && wardenAntlersItem == null && arcCannonItem == null
-                && vampyresItem == null && !mantisBladeItemsRegistered()) return state;
+                && vampyresItem == null && neuralProcessorItem == null && !cachedHasMantisBladeItems) return state;
 
-        for (var entry : data.getAll().entrySet()) {
-            CyberwareSlot slot = entry.getKey();
-            InstalledCyberware[] arr = entry.getValue();
+        for (var entrySlot : data.getAll().entrySet()) {
+            CyberwareSlot slot = entrySlot.getKey();
+            InstalledCyberware[] arr = entrySlot.getValue();
             if (arr == null) continue;
             AttachmentAnchor anchor = mapSlotToAnchor(slot);
             if (anchor == null) continue;
@@ -430,7 +485,7 @@ public final class PlayerAttachmentManager {
 
 
 
-                if (isMantisBladeItem(stack)) {
+                if (cachedHasMantisBladeItems && isMantisBladeItem(stack)) {
                     boolean enabled = data.isEnabled(slot, idx);
                     state.add(new MantisBladeAttachment(anchor, slot, idx, stack, enabled), stack.isEnchanted());
                     continue;
@@ -471,7 +526,7 @@ public final class PlayerAttachmentManager {
                 }
 
                 if (guardianEyeItem != null && stack.is(guardianEyeItem)) {
-                    if (player.isCrouching()) {
+                    if (crouching) {
                         state.add(new GuardianEyeAttachment(anchor), stack.isEnchanted());
                     }
                 }
@@ -509,6 +564,13 @@ public final class PlayerAttachmentManager {
     // =========================
     // TRANSFORMS
     // =========================
+    private static void applySlimArmOffset(PoseStack pose, AttachmentAnchor anchor, PlayerSkin.Model modelType, boolean outerFace) {
+        if (modelType != PlayerSkin.Model.SLIM) return;
+        float magnitude = outerFace ? (1.0F / 16.0F) : (0.5F / 16.0F);
+        float inwardOffset = anchor == AttachmentAnchor.RIGHT_ARM ? magnitude : -magnitude;
+        pose.translate(inwardOffset, 0.0F, 0.0F);
+    }
+
     public static void applyKnuckleClawTransform(PoseStack pose, AttachmentAnchor armAnchor) {
         pose.translate(0.0F, 0.6, 0.0F);
         pose.translate(0.15F, 0.0F, 0.0F);
@@ -699,6 +761,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
+            applySlimArmOffset(poseStack, anchor, modelType, false);
             applyKnuckleClawTransform(poseStack, anchor);
         }
     }
@@ -737,6 +800,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
+            applySlimArmOffset(poseStack, anchor, modelType, false);
             applyDrillFistTransform(poseStack, anchor);
         }
     }
@@ -1039,6 +1103,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
+            applySlimArmOffset(poseStack, anchor, modelType, true);
             applyRipperClawTransform(poseStack, anchor);
         }
     }
@@ -1077,6 +1142,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
+            applySlimArmOffset(poseStack, anchor, modelType, true);
             applyArcCannonProngsTransform(poseStack, anchor);
         }
     }
@@ -1123,10 +1189,7 @@ public final class PlayerAttachmentManager {
 
         @Override
         public void setupPose(PoseStack poseStack, AbstractClientPlayer player, PlayerModel<AbstractClientPlayer> parentModel, PlayerSkin.Model modelType, float partialTick) {
-            if (modelType == PlayerSkin.Model.SLIM) {
-                float inwardOffset = anchor == AttachmentAnchor.RIGHT_ARM ? 1.0F / 16.0F : -1.0F / 16.0F;
-                poseStack.translate(inwardOffset, 0.0F, 0.0F);
-            }
+            applySlimArmOffset(poseStack, anchor, modelType, true);
             applyMantisBladeTransform(poseStack, anchor);
             MantisBladeRenderAnimation.apply(mantisBladeModel(), player, slot, index, stack.getItem(), enabled, partialTick);
         }

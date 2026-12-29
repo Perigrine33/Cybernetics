@@ -8,6 +8,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.damage.ModDamageTypes;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -25,6 +26,10 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 
 public final class DebugCommand {
     private DebugCommand() {}
@@ -49,6 +54,9 @@ public final class DebugCommand {
                                         ItemArgument.getItem(c, "implant_id").getItem()
                                 ))
                         )
+                )
+                .then(Commands.literal("load_full_kit")
+                        .executes(c -> loadFullKit(c.getSource()))
                 )
                 .then(Commands.literal("kill")
                         .then(Commands.literal("implant")
@@ -96,6 +104,107 @@ public final class DebugCommand {
         src.sendSuccess(() -> Component.literal("Installed implant " + key + " on ")
                 .append(player.getDisplayName()), true);
         return 1;
+    }
+
+    private static List<Supplier<? extends Item>> buildFullTestKit() {
+        List<Supplier<? extends Item>> kit = new ArrayList<>();
+
+        // Eyes (base replacing cyberware first, then visual/HUD upgrades)
+        kit.add(ModItems.BASECYBERWARE_CYBEREYES);
+        kit.add(ModItems.EYEUPGRADES_HUDJACK);
+        kit.add(ModItems.EYEUPGRADES_TARGETING);
+        kit.add(ModItems.WETWARE_GUARDIANEYE);
+
+        // Brain (base cyberbrain first, then deck & 3D neural processor port)
+        kit.add(ModItems.BRAINUPGRADES_CYBERBRAIN);
+        kit.add(ModItems.BRAINUPGRADES_CYBERDECK);
+        kit.add(ModItems.BRAINUPGRADES_NEURALPROCESSOR);
+
+        // Heart
+        kit.add(ModItems.HEARTUPGRADES_CYBERHEART);
+
+        // Lungs (including 3D vampyres head vials)
+        kit.add(ModItems.LUNGSUPGRADES_HYPEROXYGENATION);
+        kit.add(ModItems.LUNGSUPGRADES_OXYGEN);
+        kit.add(ModItems.LUNGSUPGRADES_VAMPYRES);
+
+        // Organs (power generation + high-capacity battery to prevent cyberheart softlock)
+        kit.add(ModItems.ORGANSUPGRADES_MAGICCATALYST);
+        kit.add(ModItems.ORGANSUPGRADES_CREATIVEBATTERY);
+
+        // Skin (visual plating + solar energy generation)
+        kit.add(ModItems.SKINUPGRADES_METALPLATING);
+        kit.add(ModItems.SKINUPGRADES_SOLARSKIN);
+
+        // Muscle
+        kit.add(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE);
+
+        // Bone (base linear frame first, then bone upgrades + optional elytra when caelus is loaded)
+        kit.add(ModItems.BASECYBERWARE_LINEARFRAME);
+        kit.add(ModItems.BONEUPGRADES_BONELACING);
+        kit.add(ModItems.BONEUPGRADES_SANDEVISTAN);
+        if (ModItems.BONEUPGRADES_ELYTRA != null) {
+            kit.add(ModItems.BONEUPGRADES_ELYTRA);
+        }
+
+        // Arms (both cyberarms + 3D visual attachments on RARM for attached vs bare comparison)
+        kit.add(ModItems.BASECYBERWARE_RIGHTARM);
+        kit.add(ModItems.BASECYBERWARE_LEFTARM);
+        kit.add(ModItems.ARMUPGRADES_MANTISBLADE_TITANIUM);
+        kit.add(ModItems.ARMUPGRADES_DRILLFIST);
+        kit.add(ModItems.ARMUPGRADES_ARMCANNON);
+
+        // Legs (both cyberlegs + 3D visual attachments on RLEG for attached vs bare comparison)
+        kit.add(ModItems.BASECYBERWARE_RIGHTLEG);
+        kit.add(ModItems.BASECYBERWARE_LEFTLEG);
+        kit.add(ModItems.LEGUPGRADES_OCELOTPAWS);
+        kit.add(ModItems.LEGUPGRADES_PROPELLERS);
+        kit.add(ModItems.LEGUPGRADES_SPURS);
+
+        return kit;
+    }
+
+    private static int loadFullKit(CommandSourceStack src) throws CommandSyntaxException {
+        ServerPlayer player = src.getPlayerOrException();
+
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        if (data == null) {
+            src.sendFailure(Component.literal("Player has no cyberware data attached."));
+            return 0;
+        }
+
+        List<Supplier<? extends Item>> kit = buildFullTestKit();
+        int installed = 0;
+        int skipped = 0;
+
+        for (Supplier<? extends Item> ref : kit) {
+            if (ref == null) {
+                skipped++;
+                continue;
+            }
+            Item item = ref.get();
+            if (item == null || !isCreateCyberneticsCyberwareItem(item)) {
+                skipped++;
+                continue;
+            }
+            if (data.commandInstall(player, new ItemStack(item))) {
+                installed++;
+            } else {
+                skipped++;
+            }
+        }
+
+        data.recomputeHumanityBaseFromInstalled(player);
+        data.setDirty();
+        ModAttachments.syncCyberware(player);
+
+        int installedCount = installed;
+        int skippedCount = skipped;
+        int totalCount = kit.size();
+        src.sendSuccess(() -> Component.literal("Loaded full test kit on ")
+                .append(player.getDisplayName())
+                .append(Component.literal(": " + installedCount + " installed, " + skippedCount + " skipped (already installed or slot full), " + totalCount + " total.")), true);
+        return installedCount;
     }
 
     private static int killWithImplantDamage(CommandSourceStack src) throws CommandSyntaxException {

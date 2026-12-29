@@ -466,7 +466,6 @@ public final class CyberneticsCommand {
         data.recomputeHumanityBaseFromInstalled(player);
         data.setDirty();
         ModAttachments.syncCyberware(player);
-        player.syncData(ModAttachments.CYBERWARE);
     }
 
     private static int countInstalled(PlayerCyberwareData data, Item item, CyberwareSlot... slots) {

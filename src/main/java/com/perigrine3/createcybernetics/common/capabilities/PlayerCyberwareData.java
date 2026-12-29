@@ -64,6 +64,9 @@ public class PlayerCyberwareData implements ICyberwareData {
 
     private boolean forcedChamberCrouch = false;
 
+    private static final String NBT_HIDE_UNDER_ARMOR = "HideUnderArmor";
+    private boolean hideUnderArmor = false;
+
     private static final String NBT_NEUROPOZYNE_APPLY_COUNT = "NeuropozyneApplyCount";
     private int neuropozyneApplyCount = 0;
 
@@ -157,6 +160,38 @@ public class PlayerCyberwareData implements ICyberwareData {
     private transient com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile lastDispatchedProfile;
     private transient int lastMovementBitmask = -1;
     private transient com.perigrine3.createcybernetics.event.custom.CyberwarePlayerMovementStateEvent.MovementSnapshot lastMovementSnapshot;
+    private transient int lastSyncedLoadoutVersion = -1;
+    private transient int lastSyncedChipwareVersion = -1;
+    private transient long lastSyncGameTime = Long.MIN_VALUE;
+
+    public boolean isHideUnderArmor() {
+        return hideUnderArmor;
+    }
+
+    public void setHideUnderArmor(boolean hide) {
+        if (this.hideUnderArmor == hide) return;
+        this.hideUnderArmor = hide;
+        incrementLoadoutVersion();
+        setDirty();
+    }
+
+    public int getLastSyncedLoadoutVersion() {
+        return lastSyncedLoadoutVersion;
+    }
+
+    public int getLastSyncedChipwareVersion() {
+        return lastSyncedChipwareVersion;
+    }
+
+    public long getLastSyncGameTime() {
+        return lastSyncGameTime;
+    }
+
+    public void markSynced(long gameTime) {
+        this.lastSyncedLoadoutVersion = this.loadoutVersion;
+        this.lastSyncedChipwareVersion = this.chipwareVersion;
+        this.lastSyncGameTime = gameTime;
+    }
 
     public int getLoadoutVersion() {
         return loadoutVersion;
@@ -1523,6 +1558,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         cyberdeckRam = -1;
         cyberdeckRamRegenTicks = 0;
         neuropozyneApplyCount = 0;
+        hideUnderArmor = false;
 
         incrementLoadoutVersion();
         incrementChipwareVersion();
@@ -2487,6 +2523,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         tag.putInt(NBT_NEUROPOZYNE_APPLY_COUNT, neuropozyneApplyCount);
 
         tag.putInt(NBT_COPERNICUS_OXYGEN, copernicusOxygen);
+        tag.putBoolean(NBT_HIDE_UNDER_ARMOR, hideUnderArmor);
 
         return tag;
     }
@@ -2726,6 +2763,8 @@ public class PlayerCyberwareData implements ICyberwareData {
         copernicusOxygen = tag.contains(NBT_COPERNICUS_OXYGEN, Tag.TAG_INT)
                 ? Math.max(0, tag.getInt(NBT_COPERNICUS_OXYGEN))
                 : 0;
+
+        hideUnderArmor = tag.getBoolean(NBT_HIDE_UNDER_ARMOR);
 
         incrementLoadoutVersion();
         incrementChipwareVersion();

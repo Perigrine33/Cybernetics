@@ -47,7 +47,12 @@ public final class ModAttachments {
 
     public static void syncCyberware(ServerPlayer player) {
         if (player == null) return;
+        PlayerCyberwareData data = player.getData(CYBERWARE);
         player.syncData(CYBERWARE);
+        if (data != null) {
+            data.markSynced(player.level().getGameTime());
+            data.clean();
+        }
     }
 
     private static final class CyberwareSyncHandler implements AttachmentSyncHandler<PlayerCyberwareData> {
