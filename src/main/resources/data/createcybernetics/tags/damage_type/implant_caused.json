@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "createcybernetics:surgery",
+    "createcybernetics:cyberware_rejection",
+    "createcybernetics:brain_damage",
+    "createcybernetics:heart_attack",
+    "createcybernetics:liver_failure",
+    "createcybernetics:missing_skin",
+    "createcybernetics:missing_lungs",
+    "createcybernetics:boneless",
+    "createcybernetics:missing_muscle",
+    "createcybernetics:davids_demise"
+  ]
+}

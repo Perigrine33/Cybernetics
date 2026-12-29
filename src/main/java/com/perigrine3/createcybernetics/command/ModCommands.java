@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.command.custom.CyberneticsCommand;
+import com.perigrine3.createcybernetics.command.custom.DebugCommand;
 import com.perigrine3.createcybernetics.common.cyberware.CustomCyberwareRegistry;
 import com.perigrine3.createcybernetics.common.datashard.CustomDatashard;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
@@ -24,6 +25,7 @@ public final class ModCommands {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         CyberneticsCommand.register(event.getDispatcher(), event.getBuildContext());
+        DebugCommand.register(event.getDispatcher(), event.getBuildContext());
         event.getDispatcher().register(Commands.literal("cybernetics")
                 .then(Commands.literal("give_custom").requires(source -> source.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player())

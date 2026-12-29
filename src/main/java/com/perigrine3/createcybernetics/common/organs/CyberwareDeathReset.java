@@ -12,6 +12,7 @@ import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.cybereyes.CybereyeVisualConfig;
+import com.perigrine3.createcybernetics.common.gamerules.ModGameRules;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.compat.corpse.CorpseCompat;
@@ -33,6 +34,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.Villager;
@@ -64,7 +66,20 @@ public final class CyberwareDeathReset {
     private static final float PUNKLIN_CYBERWARE_DROP_CHANCE = 0.15f;
     private static final float PIGSTROM_CYBERWARE_DROP_CHANCE = 0.20f;
 
+    private static final String KEY_LAST_DEATH_IMPLANT_CAUSED = "cc_last_death_implant_caused";
+
     private CyberwareDeathReset() {}
+
+    public static boolean isImplantCaused(DamageSource source) {
+        return source != null && source.is(ModTags.DamageTypes.IMPLANT_CAUSED);
+    }
+
+    public static boolean shouldKeepCyberware(ServerPlayer player, boolean implantCausedDeath) {
+        if (ConfigValues.KEEP_CYBERWARE) return true;
+        if (player == null || ModGameRules.RULE_KEEP_IMPLANTS_ON_EXTERNAL_DEATH == null) return false;
+        return player.serverLevel().getGameRules().getBoolean(ModGameRules.RULE_KEEP_IMPLANTS_ON_EXTERNAL_DEATH)
+                && !implantCausedDeath;
+    }
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
@@ -77,10 +92,25 @@ public final class CyberwareDeathReset {
 
         copyCybereyeCfg(original, newPlayer);
 
+        boolean implantCaused;
+        if (original.getPersistentData().contains(KEY_LAST_DEATH_IMPLANT_CAUSED)) {
+            implantCaused = original.getPersistentData().getBoolean(KEY_LAST_DEATH_IMPLANT_CAUSED);
+            original.getPersistentData().remove(KEY_LAST_DEATH_IMPLANT_CAUSED);
+        } else {
+            implantCaused = isImplantCaused(original.getLastDamageSource());
+        }
+        newPlayer.getPersistentData().remove(KEY_LAST_DEATH_IMPLANT_CAUSED);
+
         PlayerCyberwareData newData = newPlayer.getData(ModAttachments.CYBERWARE);
         if (newData == null) return;
 
-        if (ConfigValues.KEEP_CYBERWARE) {
+        boolean keepCyberware = newPlayer instanceof ServerPlayer sp
+                ? shouldKeepCyberware(sp, implantCaused)
+                : ConfigValues.KEEP_CYBERWARE || (ModGameRules.RULE_KEEP_IMPLANTS_ON_EXTERNAL_DEATH != null
+                        && newPlayer.level().getGameRules().getBoolean(ModGameRules.RULE_KEEP_IMPLANTS_ON_EXTERNAL_DEATH)
+                        && !implantCaused);
+
+        if (keepCyberware) {
             PlayerCyberwareData oldData = original.getData(ModAttachments.CYBERWARE);
             if (oldData == null) return;
 
@@ -95,13 +125,30 @@ public final class CyberwareDeathReset {
             reapplyInstalledCyberwareHooks(newPlayer instanceof ServerPlayer sp ? sp : null, newData);
 
             newData.setDirty();
-            newPlayer.syncData(ModAttachments.CYBERWARE);
+            if (newPlayer instanceof ServerPlayer sp) {
+                ModAttachments.syncCyberware(sp);
+            } else {
+                newPlayer.syncData(ModAttachments.CYBERWARE);
+            }
             return;
         }
 
         newData.resetToDefaultOrgans();
         newData.setDirty();
-        newPlayer.syncData(ModAttachments.CYBERWARE);
+        if (newPlayer instanceof ServerPlayer sp) {
+            ModAttachments.syncCyberware(sp);
+        } else {
+            newPlayer.syncData(ModAttachments.CYBERWARE);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        if (sp.level().isClientSide) return;
+
+        ModAttachments.syncCyberware(sp);
+        syncCybereyeCfgToClients(sp);
     }
 
     @SubscribeEvent
@@ -158,7 +205,9 @@ public final class CyberwareDeathReset {
                 event.setCanceled(false);
             }
 
-            handlePlayerDeath(player);
+            boolean implantCaused = isImplantCaused(event.getSource());
+            player.getPersistentData().putBoolean(KEY_LAST_DEATH_IMPLANT_CAUSED, implantCaused);
+            handlePlayerDeath(player, implantCaused);
             return;
         }
 
@@ -204,9 +253,9 @@ public final class CyberwareDeathReset {
         }
     }
 
-    private static void handlePlayerDeath(ServerPlayer player) {
+    private static void handlePlayerDeath(ServerPlayer player, boolean implantCaused) {
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        if (ConfigValues.KEEP_CYBERWARE) {
+        if (shouldKeepCyberware(player, implantCaused)) {
             transferDestroyedImplants(player, data);
             return;
         }
@@ -670,7 +719,11 @@ public final class CyberwareDeathReset {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.level().isClientSide) return;
         if (player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
-        if (ConfigValues.KEEP_CYBERWARE) return;
+
+        boolean implantCaused = player.getPersistentData().contains(KEY_LAST_DEATH_IMPLANT_CAUSED)
+                ? player.getPersistentData().getBoolean(KEY_LAST_DEATH_IMPLANT_CAUSED)
+                : isImplantCaused(player.getLastDamageSource());
+        if (shouldKeepCyberware(player, implantCaused)) return;
 
         if (hasCorticalStackInstalled(player)) {
             event.setDroppedExperience(0);

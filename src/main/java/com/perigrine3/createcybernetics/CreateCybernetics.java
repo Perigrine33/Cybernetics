@@ -10,6 +10,7 @@ import com.perigrine3.createcybernetics.common.attributes.ModAttributes;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.ModBlockCapabilities;
 import com.perigrine3.createcybernetics.common.capabilities.ModMobAttachments;
+import com.perigrine3.createcybernetics.common.gamerules.ModGameRules;
 import com.perigrine3.createcybernetics.compat.CompatBootstrap;
 import com.perigrine3.createcybernetics.compat.ModCompats;
 import com.perigrine3.createcybernetics.compat.corpse.CorpseCompat;
@@ -149,6 +150,7 @@ public class CreateCybernetics {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(ModGameRules::register);
         IronsSpellbooksCyberwareAttributes.register();
     }
 
