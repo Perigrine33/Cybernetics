@@ -1059,5 +1059,28 @@
 
 
 
-      "item.createcybernetics.anomalous_staff": "Аномальный жезл"
+      "item.createcybernetics.anomalous_staff": "Аномальный жезл",
+
+      "item.createcybernetics.organsupgrades_bioreactor": "Био-реактор",
+      "tooltip.createcybernetics.organsupgrades_bioreactor.desc": "§7Переваривает сырую органику в энергию и сытость; обычная еда даёт меньше насыщения",
+      "item.createcybernetics.organsupgrades_steamboiler": "Паровой котел-утилизатор",
+      "tooltip.createcybernetics.organsupgrades_steamboiler.desc": "§7Сжигает уголь или вёдра лавы для мгновенной энергии ценой нагрева",
+      "item.createcybernetics.organsupgrades_carbonfilter": "Углеродный фильтр",
+      "tooltip.createcybernetics.organsupgrades_carbonfilter.desc": "§7Фильтрует пищевые токсины и повышает насыщение от еды при наличии энергии",
+      "item.createcybernetics.organsupgrades_alchemicaldistiller": "Алхимический дистиллятор",
+      "tooltip.createcybernetics.organsupgrades_alchemicaldistiller.desc": "§7Хранит и вводит зелье с увеличенной длительностью при активации",
+      "item.createcybernetics.lungsupgrades_copperrebreather": "Медный ребризер",
+      "tooltip.createcybernetics.lungsupgrades_copperrebreather.desc": "§7Поддерживает дыхание под водой, расходуя энергию при погружении",
+      "item.createcybernetics.lungsupgrades_pneumaticboost": "Пневматический наддув",
+      "tooltip.createcybernetics.lungsupgrades_pneumaticboost.desc": "§7Даёт рывок с кратковременными Скоростью и Прыгучестью, вызывая нагрев",
+      "item.createcybernetics.lungsupgrades_airscrubber": "Воздушный скруббер",
+      "tooltip.createcybernetics.lungsupgrades_airscrubber.desc": "§7Блокирует урон от токсинов, удушья и дыхания за счёт голода",
+      "item.createcybernetics.lungsupgrades_cryocondenser": "Крио-конденсатор",
+      "tooltip.createcybernetics.lungsupgrades_cryocondenser.desc": "§7Активно отводит тепло и вдвое снижает урон от огня и лавы при наличии энергии",
+
+      "key.categories.createcybernetics.expansion": "Кибернетика: Расширение",
+      "key.createcybernetics.pneumatic_boost": "Активировать пневматический наддув",
+      "key.createcybernetics.thermal_toggle": "Переключить тепловизор",
+      "key.createcybernetics.mineral_sonar": "Импульс минерального сонара",
+      "key.createcybernetics.alchemical_trigger": "Активировать алхимический дистиллятор"
 }

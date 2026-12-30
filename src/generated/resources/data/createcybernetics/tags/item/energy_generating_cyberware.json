@@ -8,6 +8,8 @@
     "createcybernetics:organsupgrades_metabolic",
     "createcybernetics:skinupgrades_solarskin",
     "createcybernetics:skinupgrades_arterialturbine",
-    "createcybernetics:organsupgrades_heatengine"
+    "createcybernetics:organsupgrades_heatengine",
+    "createcybernetics:organsupgrades_bioreactor",
+    "createcybernetics:organsupgrades_steamboiler"
   ]
 }

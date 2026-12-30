@@ -1,6 +1,8 @@
 package com.perigrine3.createcybernetics.expansion;
 
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientSetup;
+import com.perigrine3.createcybernetics.expansion.event.LungsExpansionEvents;
+import com.perigrine3.createcybernetics.expansion.event.OrgansExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionOverheatHandler;
@@ -37,6 +39,8 @@ public final class ExpansionModule {
         ExpansionAttachments.setSyncHandler(ExpansionPayloads::sendStateSync);
 
         NeoForge.EVENT_BUS.register(ExpansionOverheatHandler.class);
+        OrgansExpansionEvents.register();
+        LungsExpansionEvents.register();
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ExpansionClientSetup.init(modEventBus);

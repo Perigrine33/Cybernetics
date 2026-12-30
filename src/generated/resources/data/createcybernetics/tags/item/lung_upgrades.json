@@ -3,6 +3,10 @@
     "createcybernetics:lungsupgrades_hyperoxygenation",
     "createcybernetics:lungsupgrades_oxygen",
     "createcybernetics:lungsupgrades_synthlungs",
-    "createcybernetics:lungsupgrades_vampyres"
+    "createcybernetics:lungsupgrades_vampyres",
+    "createcybernetics:lungsupgrades_copperrebreather",
+    "createcybernetics:lungsupgrades_pneumaticboost",
+    "createcybernetics:lungsupgrades_airscrubber",
+    "createcybernetics:lungsupgrades_cryocondenser"
   ]
 }

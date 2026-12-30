@@ -115,6 +115,14 @@
     "createcybernetics:muscleupgrades_reinforcedtendons",
     "createcybernetics:muscleupgrades_wiredreflexes",
     "createcybernetics:muscleupgrades_ballisticgel",
+    "createcybernetics:organsupgrades_bioreactor",
+    "createcybernetics:organsupgrades_steamboiler",
+    "createcybernetics:organsupgrades_carbonfilter",
+    "createcybernetics:organsupgrades_alchemicaldistiller",
+    "createcybernetics:lungsupgrades_copperrebreather",
+    "createcybernetics:lungsupgrades_pneumaticboost",
+    "createcybernetics:lungsupgrades_airscrubber",
+    "createcybernetics:lungsupgrades_cryocondenser",
     {
       "id": "createcybernetics:boneupgrades_elytra",
       "required": false

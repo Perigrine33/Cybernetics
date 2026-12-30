@@ -11,6 +11,10 @@
     "createcybernetics:organsupgrade_creativebattery",
     "createcybernetics:organsupgrades_heatengine",
     "createcybernetics:organsupgrades_oregrinder",
+    "createcybernetics:organsupgrades_bioreactor",
+    "createcybernetics:organsupgrades_steamboiler",
+    "createcybernetics:organsupgrades_carbonfilter",
+    "createcybernetics:organsupgrades_alchemicaldistiller",
     {
       "id": "createcybernetics:organsupgrades_manabattery",
       "required": false

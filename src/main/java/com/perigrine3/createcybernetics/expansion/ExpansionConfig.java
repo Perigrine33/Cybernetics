@@ -27,6 +27,12 @@ public final class ExpansionConfig {
     public static final OxygenScrubberConfig OXYGEN_SCRUBBER;
     public static final SubdermalReflectorConfig SUBDERMAL_REFLECTOR;
     public static final MyomerSpringMusclesConfig MYOMER_SPRING_MUSCLES;
+    public static final BioReactorConfig BIO_REACTOR;
+    public static final SteamBoilerConfig STEAM_BOILER;
+    public static final CarbonFilterConfig CARBON_FILTER;
+    public static final CopperRebreatherConfig COPPER_REBREATHER;
+    public static final AirScrubberConfig AIR_SCRUBBER;
+    public static final CryoCondenserConfig CRYO_CONDENSER;
 
     public static final ModConfigSpec SPEC;
 
@@ -49,6 +55,12 @@ public final class ExpansionConfig {
         OXYGEN_SCRUBBER = new OxygenScrubberConfig(BUILDER);
         SUBDERMAL_REFLECTOR = new SubdermalReflectorConfig(BUILDER);
         MYOMER_SPRING_MUSCLES = new MyomerSpringMusclesConfig(BUILDER);
+        BIO_REACTOR = new BioReactorConfig(BUILDER);
+        STEAM_BOILER = new SteamBoilerConfig(BUILDER);
+        CARBON_FILTER = new CarbonFilterConfig(BUILDER);
+        COPPER_REBREATHER = new CopperRebreatherConfig(BUILDER);
+        AIR_SCRUBBER = new AirScrubberConfig(BUILDER);
+        CRYO_CONDENSER = new CryoCondenserConfig(BUILDER);
         SPEC = BUILDER.build();
     }
 
@@ -153,6 +165,7 @@ public final class ExpansionConfig {
         public final ModConfigSpec.IntValue cooldownTicks;
         public final ModConfigSpec.DoubleValue heatGain;
         public final ModConfigSpec.DoubleValue boostStrength;
+        public final ModConfigSpec.IntValue effectDurationTicks;
 
         PneumaticBoosterConfig(ModConfigSpec.Builder builder) {
             builder.comment("Pneumatic Booster implant settings.").push("pneumatic_booster");
@@ -164,13 +177,16 @@ public final class ExpansionConfig {
                     .defineInRange("energyCost", 40, 0, 100000);
             cooldownTicks = builder
                     .comment("Cooldown in ticks between boosts.")
-                    .defineInRange("cooldownTicks", 60, 0, 6000);
+                    .defineInRange("cooldownTicks", 300, 0, 6000);
             heatGain = builder
                     .comment("Heat generated per boost activation.")
                     .defineInRange("heatGain", 18.0D, 0.0D, 1000.0D);
             boostStrength = builder
                     .comment("Velocity impulse strength for the boost.")
-                    .defineInRange("boostStrength", 1.35D, 0.1D, 10.0D);
+                    .defineInRange("boostStrength", 1.15D, 0.1D, 10.0D);
+            effectDurationTicks = builder
+                    .comment("Duration in ticks for Speed and Jump Boost after activation (100 = 5 seconds).")
+                    .defineInRange("effectDurationTicks", 100, 10, 1200);
             builder.pop();
         }
     }
@@ -241,6 +257,8 @@ public final class ExpansionConfig {
         public final ModConfigSpec.IntValue cooldownTicks;
         public final ModConfigSpec.DoubleValue heatGain;
         public final ModConfigSpec.DoubleValue durationMultiplier;
+        public final ModConfigSpec.DoubleValue positiveDurationMultiplier;
+        public final ModConfigSpec.DoubleValue negativeDurationMultiplier;
 
         AlchemicalDistillerConfig(ModConfigSpec.Builder builder) {
             builder.comment("Alchemical Distiller implant settings.").push("alchemical_distiller");
@@ -257,8 +275,14 @@ public final class ExpansionConfig {
                     .comment("Heat generated per distiller activation.")
                     .defineInRange("heatGain", 12.0D, 0.0D, 1000.0D);
             durationMultiplier = builder
-                    .comment("Duration multiplier applied to distilled potion effects.")
+                    .comment("Base duration multiplier applied to distilled potion effects.")
                     .defineInRange("durationMultiplier", 1.0D, 0.1D, 10.0D);
+            positiveDurationMultiplier = builder
+                    .comment("Duration multiplier applied to beneficial potion effects.")
+                    .defineInRange("positiveDurationMultiplier", 1.5D, 0.5D, 10.0D);
+            negativeDurationMultiplier = builder
+                    .comment("Duration multiplier applied to harmful potion effects.")
+                    .defineInRange("negativeDurationMultiplier", 1.15D, 0.5D, 10.0D);
             builder.pop();
         }
     }
@@ -535,6 +559,154 @@ public final class ExpansionConfig {
             sprintSpeedBonus = builder
                     .comment("Bonus sprint speed multiplier.")
                     .defineInRange("sprintSpeedBonus", 0.12D, 0.0D, 2.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class BioReactorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerOrganic;
+        public final ModConfigSpec.IntValue nutritionBonus;
+        public final ModConfigSpec.DoubleValue saturationBonus;
+        public final ModConfigSpec.DoubleValue normalFoodSaturationMultiplier;
+
+        BioReactorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Bio-Reactor gut implant settings.").push("organsupgrades_bioreactor");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerOrganic = builder
+                    .comment("Energy granted when digesting raw organic matter.")
+                    .defineInRange("energyPerOrganic", 80, 0, 100000);
+            nutritionBonus = builder
+                    .comment("Hunger points restored per organic item digested.")
+                    .defineInRange("nutritionBonus", 3, 0, 20);
+            saturationBonus = builder
+                    .comment("Saturation restored per organic item digested.")
+                    .defineInRange("saturationBonus", 0.3D, 0.0D, 10.0D);
+            normalFoodSaturationMultiplier = builder
+                    .comment("Saturation multiplier applied to normal cooked/standard food (0.8 = -20%).")
+                    .defineInRange("normalFoodSaturationMultiplier", 0.8D, 0.1D, 5.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class SteamBoilerConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue coalEnergy;
+        public final ModConfigSpec.IntValue lavaEnergy;
+        public final ModConfigSpec.DoubleValue coalHeatGain;
+        public final ModConfigSpec.DoubleValue lavaHeatGain;
+        public final ModConfigSpec.DoubleValue overheatFireDamageThreshold;
+        public final ModConfigSpec.IntValue fireSeconds;
+
+        SteamBoilerConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Steam Boiler gut implant settings.").push("organsupgrades_steamboiler");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            coalEnergy = builder
+                    .comment("Instant energy granted when burning coal or charcoal.")
+                    .defineInRange("coalEnergy", 250, 0, 100000);
+            lavaEnergy = builder
+                    .comment("Instant energy granted when burning a lava bucket.")
+                    .defineInRange("lavaEnergy", 1000, 0, 500000);
+            coalHeatGain = builder
+                    .comment("Overheat gained when burning coal or charcoal.")
+                    .defineInRange("coalHeatGain", 22.0D, 0.0D, 100.0D);
+            lavaHeatGain = builder
+                    .comment("Overheat gained when burning a lava bucket.")
+                    .defineInRange("lavaHeatGain", 55.0D, 0.0D, 100.0D);
+            overheatFireDamageThreshold = builder
+                    .comment("Overheat level above which uncooled boiler triggers brief fire ignition.")
+                    .defineInRange("overheatFireDamageThreshold", 80.0D, 0.0D, 100.0D);
+            fireSeconds = builder
+                    .comment("Seconds the player is ignited when boiler overheats without cryo cooling.")
+                    .defineInRange("fireSeconds", 2, 1, 20);
+            builder.pop();
+        }
+    }
+
+    public static final class CarbonFilterConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue saturationBonusMultiplier;
+
+        CarbonFilterConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Carbon Filter gut implant settings.").push("organsupgrades_carbonfilter");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 5, 0, 100);
+            energyPerTick = builder
+                    .comment("Passive energy consumed per tick while filtering food toxins.")
+                    .defineInRange("energyPerTick", 2, 0, 10000);
+            saturationBonusMultiplier = builder
+                    .comment("Saturation multiplier applied to food eaten (1.4 = +40%).")
+                    .defineInRange("saturationBonusMultiplier", 1.4D, 0.5D, 5.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class CopperRebreatherConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTickUnderwater;
+
+        CopperRebreatherConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Copper Rebreather lung implant settings.").push("lungsupgrades_copperrebreather");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 4, 0, 100);
+            energyPerTickUnderwater = builder
+                    .comment("Energy consumed per tick while submerged underwater.")
+                    .defineInRange("energyPerTickUnderwater", 3, 0, 10000);
+            builder.pop();
+        }
+    }
+
+    public static final class AirScrubberConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue foodCostPerBlock;
+        public final ModConfigSpec.IntValue cooldownTicks;
+
+        AirScrubberConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Air Scrubber lung implant settings.").push("lungsupgrades_airscrubber");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            foodCostPerBlock = builder
+                    .comment("Hunger points consumed when blocking toxin, suffocation, or breath damage.")
+                    .defineInRange("foodCostPerBlock", 1, 0, 20);
+            cooldownTicks = builder
+                    .comment("Minimum ticks between hunger deductions while continuously blocking damage.")
+                    .defineInRange("cooldownTicks", 20, 1, 200);
+            builder.pop();
+        }
+    }
+
+    public static final class CryoCondenserConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue coolingPerTick;
+        public final ModConfigSpec.DoubleValue fireDamageReduction;
+        public final ModConfigSpec.DoubleValue coldBiomeSlowThreshold;
+
+        CryoCondenserConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Cryo Condenser lung implant settings.").push("lungsupgrades_cryocondenser");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 7, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while actively cooling.")
+                    .defineInRange("energyPerTick", 4, 0, 10000);
+            coolingPerTick = builder
+                    .comment("Additional overheat removed per tick while powered.")
+                    .defineInRange("coolingPerTick", 0.35D, 0.0D, 50.0D);
+            fireDamageReduction = builder
+                    .comment("Fraction of incoming fire/lava damage reduced while powered (0.5 = 50%).")
+                    .defineInRange("fireDamageReduction", 0.5D, 0.0D, 1.0D);
+            coldBiomeSlowThreshold = builder
+                    .comment("Biome base temperature below which low energy applies mild slowness.")
+                    .defineInRange("coldBiomeSlowThreshold", 0.15D, -1.0D, 2.0D);
             builder.pop();
         }
     }

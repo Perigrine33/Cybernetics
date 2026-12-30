@@ -2110,5 +2110,28 @@
 
 
 
-      "item.createcybernetics.anomalous_staff": "Anomalous Staff"
+      "item.createcybernetics.anomalous_staff": "Anomalous Staff",
+
+      "item.createcybernetics.organsupgrades_bioreactor": "Bio-Reactor",
+      "tooltip.createcybernetics.organsupgrades_bioreactor.desc": "§7Digests raw organic matter for energy and hunger; normal food gives less saturation",
+      "item.createcybernetics.organsupgrades_steamboiler": "Steam Boiler Recycler",
+      "tooltip.createcybernetics.organsupgrades_steamboiler.desc": "§7Burns coal, charcoal, or lava buckets for instant energy at the cost of heat",
+      "item.createcybernetics.organsupgrades_carbonfilter": "Carbon Filter",
+      "tooltip.createcybernetics.organsupgrades_carbonfilter.desc": "§7Filters food toxins and boosts saturation gained from eating while powered",
+      "item.createcybernetics.organsupgrades_alchemicaldistiller": "Alchemical Distiller",
+      "tooltip.createcybernetics.organsupgrades_alchemicaldistiller.desc": "§7Stores and administers a potion with extended duration when triggered",
+      "item.createcybernetics.lungsupgrades_copperrebreather": "Copper Rebreather",
+      "tooltip.createcybernetics.lungsupgrades_copperrebreather.desc": "§7Sustains underwater breathing by drawing energy while submerged",
+      "item.createcybernetics.lungsupgrades_pneumaticboost": "Pneumatic Boost",
+      "tooltip.createcybernetics.lungsupgrades_pneumaticboost.desc": "§7Triggers a velocity boost with brief Speed and Jump Boost, generating heat",
+      "item.createcybernetics.lungsupgrades_airscrubber": "Air Scrubber",
+      "tooltip.createcybernetics.lungsupgrades_airscrubber.desc": "§7Blocks toxin, suffocation, and breath damage at the cost of hunger",
+      "item.createcybernetics.lungsupgrades_cryocondenser": "Cryo Condenser",
+      "tooltip.createcybernetics.lungsupgrades_cryocondenser.desc": "§7Actively dissipates heat and halves fire and lava damage while powered",
+
+      "key.categories.createcybernetics.expansion": "Cybernetics Expansion",
+      "key.createcybernetics.pneumatic_boost": "Trigger Pneumatic Boost",
+      "key.createcybernetics.thermal_toggle": "Toggle Thermal Optics",
+      "key.createcybernetics.mineral_sonar": "Pulse Mineral Sonar",
+      "key.createcybernetics.alchemical_trigger": "Trigger Alchemical Distiller"
 }
