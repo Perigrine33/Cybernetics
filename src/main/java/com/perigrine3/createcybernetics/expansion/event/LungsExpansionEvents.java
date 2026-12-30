@@ -145,6 +145,7 @@ public final class LungsExpansionEvents {
 
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, durationTicks, 1));
         player.addEffect(new MobEffectInstance(MobEffects.JUMP, durationTicks, 1));
+        state.setPneumaticActiveTicks(durationTicks);
 
         Vec3 look = player.getLookAngle();
         Vec3 horizontal = new Vec3(look.x, 0.0D, look.z);

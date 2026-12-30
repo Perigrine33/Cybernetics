@@ -13,6 +13,11 @@
     "createcybernetics:eyeupgrades_zoom",
     "createcybernetics:eyeupgrades_trajectorycalculator",
     "createcybernetics:eyeupgrades_biomonitor",
+    "createcybernetics:eyeupgrades_engineerlens",
+    "createcybernetics:eyeupgrades_thermalscanner",
+    "createcybernetics:eyeupgrades_mineralsonar",
+    "createcybernetics:eyeupgrades_opticaltelescope",
+    "createcybernetics:eyeupgrades_adaptivenightvision",
     {
       "id": "createcybernetics:eyeupgrades_navigationchip",
       "required": false

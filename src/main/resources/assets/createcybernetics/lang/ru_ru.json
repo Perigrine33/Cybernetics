@@ -1078,9 +1078,36 @@
       "item.createcybernetics.lungsupgrades_cryocondenser": "Крио-конденсатор",
       "tooltip.createcybernetics.lungsupgrades_cryocondenser.desc": "§7Активно отводит тепло и вдвое снижает урон от огня и лавы при наличии энергии",
 
+      "item.createcybernetics.heartupgrades_emergency_defibrillator": "Аварийный дефибриллятор",
+      "tooltip.createcybernetics.heartupgrades_emergency_defibrillator.desc": "§7Предотвращает смертельный урон, разряжая батареи, восстанавливая здоровье и отбрасывая ближайших мобов ценой сильного нагрева",
+      "item.createcybernetics.heartupgrades_adrenalinepump": "Адреналиновый насос",
+      "tooltip.createcybernetics.heartupgrades_adrenalinepump.desc": "§7При низком здоровье даёт всплеск Скорости, Силы и Сопротивления с последующим кратким упадком (Слабость и Голод)",
+      "item.createcybernetics.heartupgrades_kineticgenerator": "Кинетический генератор",
+      "tooltip.createcybernetics.heartupgrades_kineticgenerator.desc": "§7Вырабатывает энергию от движения, бега, прыжков и полёта на элитрах ценой небольшого нагрева и усталости",
+      "item.createcybernetics.heartupgrades_bloodcoagulator": "Коагулятор крови",
+      "tooltip.createcybernetics.heartupgrades_bloodcoagulator.desc": "§7Медленно восстанавливает здоровье при ранениях, расходуя накопленную энергию",
+      "item.createcybernetics.eyeupgrades_engineerlens": "Инженерные линзы",
+      "tooltip.createcybernetics.eyeupgrades_engineerlens.desc": "§7Встраивает оптику инженерных очков Create прямо в зрение при наличии энергии",
+      "item.createcybernetics.eyeupgrades_thermalscanner": "Тепловизор",
+      "tooltip.createcybernetics.eyeupgrades_thermalscanner.desc": "§7Подсвечивает теплокровных существ сквозь препятствия, расходуя энергию и вызывая нагрев",
+      "item.createcybernetics.eyeupgrades_mineralsonar": "Минеральный сонар",
+      "tooltip.createcybernetics.eyeupgrades_mineralsonar.desc": "§7Испускает импульс сонара, подсвечивая ближайшие руды ценой энергии и нагрева",
+      "item.createcybernetics.eyeupgrades_opticaltelescope": "Оптический телескоп",
+      "tooltip.createcybernetics.eyeupgrades_opticaltelescope.desc": "§7Обеспечивает регулируемое оптическое приближение и дальномер при наличии энергии",
+      "item.createcybernetics.eyeupgrades_adaptivenightvision": "Адаптивное ночное зрение",
+      "tooltip.createcybernetics.eyeupgrades_adaptivenightvision.desc": "§7Автоматически включает ночное зрение при слабом освещении, пока есть энергия",
+
+      "hud.createcybernetics.overheat": "НАГРЕВ",
+      "hud.createcybernetics.adrenaline": "АДР",
+      "hud.createcybernetics.pneumatic": "БУСТ",
+      "hud.createcybernetics.sonar": "СОН",
+      "hud.createcybernetics.thermal": "ТЕПЛ",
+      "hud.createcybernetics.distance": "%s м",
+
       "key.categories.createcybernetics.expansion": "Кибернетика: Расширение",
       "key.createcybernetics.pneumatic_boost": "Активировать пневматический наддув",
       "key.createcybernetics.thermal_toggle": "Переключить тепловизор",
       "key.createcybernetics.mineral_sonar": "Импульс минерального сонара",
-      "key.createcybernetics.alchemical_trigger": "Активировать алхимический дистиллятор"
+      "key.createcybernetics.alchemical_trigger": "Активировать алхимический дистиллятор",
+      "key.createcybernetics.optical_telescope": "Зум оптического телескопа"
 }

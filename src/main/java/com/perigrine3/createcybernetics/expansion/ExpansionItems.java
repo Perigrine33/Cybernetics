@@ -1,5 +1,14 @@
 package com.perigrine3.createcybernetics.expansion;
 
+import com.perigrine3.createcybernetics.expansion.item.eyes.AdaptiveNightVisionItem;
+import com.perigrine3.createcybernetics.expansion.item.eyes.EngineerLensItem;
+import com.perigrine3.createcybernetics.expansion.item.eyes.MineralSonarItem;
+import com.perigrine3.createcybernetics.expansion.item.eyes.OpticalTelescopeItem;
+import com.perigrine3.createcybernetics.expansion.item.eyes.ThermalScannerItem;
+import com.perigrine3.createcybernetics.expansion.item.heart.AdrenalinePumpItem;
+import com.perigrine3.createcybernetics.expansion.item.heart.BloodCoagulatorItem;
+import com.perigrine3.createcybernetics.expansion.item.heart.EmergencyDefibrillatorItem;
+import com.perigrine3.createcybernetics.expansion.item.heart.KineticGeneratorItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.AirScrubberItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.CopperRebreatherItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.CryoCondenserItem;
@@ -54,6 +63,48 @@ public final class ExpansionItems {
     public static final DeferredItem<Item> LUNGSUPGRADES_CRYOCONDENSER = ITEMS.register(
             "lungsupgrades_cryocondenser",
             () -> new CryoCondenserItem(new Item.Properties().stacksTo(1))
+    );
+
+    // Stage 3C — Cyber-heart (HEART slot)
+    // Note: base mod already registers "heartupgrades_defibrillator" (single-use),
+    // so the rechargeable expansion defibrillator uses a distinct ID.
+    public static final DeferredItem<Item> HEARTUPGRADES_EMERGENCY_DEFIBRILLATOR = ITEMS.register(
+            "heartupgrades_emergency_defibrillator",
+            () -> new EmergencyDefibrillatorItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> HEARTUPGRADES_ADRENALINEPUMP = ITEMS.register(
+            "heartupgrades_adrenalinepump",
+            () -> new AdrenalinePumpItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> HEARTUPGRADES_KINETICGENERATOR = ITEMS.register(
+            "heartupgrades_kineticgenerator",
+            () -> new KineticGeneratorItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> HEARTUPGRADES_BLOODCOAGULATOR = ITEMS.register(
+            "heartupgrades_bloodcoagulator",
+            () -> new BloodCoagulatorItem(new Item.Properties().stacksTo(1))
+    );
+
+    // Stage 3C — Eye modules (EYES slot)
+    public static final DeferredItem<Item> EYEUPGRADES_ENGINEERLENS = ITEMS.register(
+            "eyeupgrades_engineerlens",
+            () -> new EngineerLensItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> EYEUPGRADES_THERMALSCANNER = ITEMS.register(
+            "eyeupgrades_thermalscanner",
+            () -> new ThermalScannerItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> EYEUPGRADES_MINERALSONAR = ITEMS.register(
+            "eyeupgrades_mineralsonar",
+            () -> new MineralSonarItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> EYEUPGRADES_OPTICALTELESCOPE = ITEMS.register(
+            "eyeupgrades_opticaltelescope",
+            () -> new OpticalTelescopeItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> EYEUPGRADES_ADAPTIVENIGHTVISION = ITEMS.register(
+            "eyeupgrades_adaptivenightvision",
+            () -> new AdaptiveNightVisionItem(new Item.Properties().stacksTo(1))
     );
 
     private ExpansionItems() {

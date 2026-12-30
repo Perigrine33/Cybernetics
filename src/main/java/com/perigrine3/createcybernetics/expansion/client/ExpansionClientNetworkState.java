@@ -46,6 +46,11 @@ public final class ExpansionClientNetworkState {
         state.setCooldown(ExpansionAbility.THERMAL_TOGGLE, payload.thermalCooldown());
         state.setCooldown(ExpansionAbility.MINERAL_SONAR, payload.sonarCooldown());
         state.setCooldown(ExpansionAbility.ALCHEMICAL_TRIGGER, payload.alchemicalCooldown());
+        state.setAdrenalineActiveTicks(payload.adrenalineActiveTicks());
+        state.setAdrenalineCooldownTicks(payload.adrenalineCooldownTicks());
+        state.setDefibCooldownTicks(payload.defibCooldownTicks());
+        state.setPneumaticActiveTicks(payload.pneumaticActiveTicks());
+        state.setSonarActiveTicks(payload.sonarActiveTicks());
 
         ItemStack potion = payload.storedPotion();
         if (potion.isEmpty()) {
@@ -71,6 +76,10 @@ public final class ExpansionClientNetworkState {
 
     public static int getSonarRadius() {
         return sonarRadius;
+    }
+
+    public static long getSonarExpireGameTime() {
+        return sonarExpireGameTime;
     }
 
     public static boolean isSonarActive(long gameTime) {

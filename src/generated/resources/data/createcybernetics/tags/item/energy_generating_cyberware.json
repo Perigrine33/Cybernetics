@@ -10,6 +10,7 @@
     "createcybernetics:skinupgrades_arterialturbine",
     "createcybernetics:organsupgrades_heatengine",
     "createcybernetics:organsupgrades_bioreactor",
-    "createcybernetics:organsupgrades_steamboiler"
+    "createcybernetics:organsupgrades_steamboiler",
+    "createcybernetics:heartupgrades_kineticgenerator"
   ]
 }

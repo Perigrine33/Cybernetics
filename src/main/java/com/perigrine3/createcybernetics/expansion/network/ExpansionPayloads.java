@@ -114,6 +114,11 @@ public final class ExpansionPayloads {
                 state.getCooldown(ExpansionAbility.THERMAL_TOGGLE),
                 state.getCooldown(ExpansionAbility.MINERAL_SONAR),
                 state.getCooldown(ExpansionAbility.ALCHEMICAL_TRIGGER),
+                state.getAdrenalineActiveTicks(),
+                state.getAdrenalineCooldownTicks(),
+                state.getDefibCooldownTicks(),
+                state.getPneumaticActiveTicks(),
+                state.getSonarActiveTicks(),
                 safePotion
         ));
     }
@@ -277,6 +282,7 @@ public final class ExpansionPayloads {
         }
 
         sendSonarPulse(player, found, origin, radius, durationTicks);
+        ExpansionAttachments.get(player).setSonarActiveTicks(durationTicks);
     }
 
     private static List<BlockPos> clampPositions(List<BlockPos> orePositions) {
@@ -380,6 +386,11 @@ public final class ExpansionPayloads {
             int thermalCooldown,
             int sonarCooldown,
             int alchemicalCooldown,
+            int adrenalineActiveTicks,
+            int adrenalineCooldownTicks,
+            int defibCooldownTicks,
+            int pneumaticActiveTicks,
+            int sonarActiveTicks,
             ItemStack storedPotion
     ) implements CustomPacketPayload {
         public static final Type<StateSyncPayload> TYPE = new Type<>(ExpansionIds.of("state_sync"));
@@ -392,12 +403,22 @@ public final class ExpansionPayloads {
                     buf.writeVarInt(payload.thermalCooldown());
                     buf.writeVarInt(payload.sonarCooldown());
                     buf.writeVarInt(payload.alchemicalCooldown());
+                    buf.writeVarInt(payload.adrenalineActiveTicks());
+                    buf.writeVarInt(payload.adrenalineCooldownTicks());
+                    buf.writeVarInt(payload.defibCooldownTicks());
+                    buf.writeVarInt(payload.pneumaticActiveTicks());
+                    buf.writeVarInt(payload.sonarActiveTicks());
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, payload.storedPotion());
                 },
                 buf -> new StateSyncPayload(
                         buf.readFloat(),
                         buf.readBoolean(),
                         buf.readBoolean(),
+                        buf.readVarInt(),
+                        buf.readVarInt(),
+                        buf.readVarInt(),
+                        buf.readVarInt(),
+                        buf.readVarInt(),
                         buf.readVarInt(),
                         buf.readVarInt(),
                         buf.readVarInt(),

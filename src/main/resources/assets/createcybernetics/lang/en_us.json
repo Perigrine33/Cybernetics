@@ -2129,9 +2129,36 @@
       "item.createcybernetics.lungsupgrades_cryocondenser": "Cryo Condenser",
       "tooltip.createcybernetics.lungsupgrades_cryocondenser.desc": "§7Actively dissipates heat and halves fire and lava damage while powered",
 
+      "item.createcybernetics.heartupgrades_emergency_defibrillator": "Emergency Defibrillator",
+      "tooltip.createcybernetics.heartupgrades_emergency_defibrillator.desc": "§7Prevents fatal damage by discharging your batteries, restoring health and knocking back nearby mobs at high heat cost",
+      "item.createcybernetics.heartupgrades_adrenalinepump": "Adrenaline Pump",
+      "tooltip.createcybernetics.heartupgrades_adrenalinepump.desc": "§7Triggers a surge of Speed, Strength, and Resistance at low health, followed by a brief Weakness and Hunger crash",
+      "item.createcybernetics.heartupgrades_kineticgenerator": "Kinetic Generator",
+      "tooltip.createcybernetics.heartupgrades_kineticgenerator.desc": "§7Generates energy from movement, sprinting, jumping, and gliding at the cost of slight heat and extra exhaustion",
+      "item.createcybernetics.heartupgrades_bloodcoagulator": "Blood Coagulator",
+      "tooltip.createcybernetics.heartupgrades_bloodcoagulator.desc": "§7Slowly regenerates health while injured by drawing stored energy",
+      "item.createcybernetics.eyeupgrades_engineerlens": "Engineer Lens",
+      "tooltip.createcybernetics.eyeupgrades_engineerlens.desc": "§7Integrates Create Engineer's Goggles optics directly into your vision while powered",
+      "item.createcybernetics.eyeupgrades_thermalscanner": "Thermal Scanner",
+      "tooltip.createcybernetics.eyeupgrades_thermalscanner.desc": "§7Highlights warm-blooded entities through terrain while active, drawing energy and generating heat",
+      "item.createcybernetics.eyeupgrades_mineralsonar": "Mineral Sonar",
+      "tooltip.createcybernetics.eyeupgrades_mineralsonar.desc": "§7Emits a sonar pulse that reveals nearby ores at the cost of energy and heat",
+      "item.createcybernetics.eyeupgrades_opticaltelescope": "Optical Telescope",
+      "tooltip.createcybernetics.eyeupgrades_opticaltelescope.desc": "§7Provides adjustable long-range zoom and a distance rangefinder while powered",
+      "item.createcybernetics.eyeupgrades_adaptivenightvision": "Adaptive Night Vision",
+      "tooltip.createcybernetics.eyeupgrades_adaptivenightvision.desc": "§7Automatically enables night vision in low light levels while powered",
+
+      "hud.createcybernetics.overheat": "HEAT",
+      "hud.createcybernetics.adrenaline": "ADR",
+      "hud.createcybernetics.pneumatic": "BST",
+      "hud.createcybernetics.sonar": "SNR",
+      "hud.createcybernetics.thermal": "THM",
+      "hud.createcybernetics.distance": "%sm",
+
       "key.categories.createcybernetics.expansion": "Cybernetics Expansion",
       "key.createcybernetics.pneumatic_boost": "Trigger Pneumatic Boost",
       "key.createcybernetics.thermal_toggle": "Toggle Thermal Optics",
       "key.createcybernetics.mineral_sonar": "Pulse Mineral Sonar",
-      "key.createcybernetics.alchemical_trigger": "Trigger Alchemical Distiller"
+      "key.createcybernetics.alchemical_trigger": "Trigger Alchemical Distiller",
+      "key.createcybernetics.optical_telescope": "Optical Telescope Zoom"
 }

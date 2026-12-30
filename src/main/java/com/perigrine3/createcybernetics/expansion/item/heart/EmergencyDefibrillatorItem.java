@@ -1,0 +1,72 @@
+package com.perigrine3.createcybernetics.expansion.item.heart;
+
+import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.util.ModTags;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Rechargeable cyber-heart implant that prevents fatal damage by discharging a large
+ * fraction of the player's battery capacity, knocking back nearby entities, and entering a long cooldown.
+ */
+public class EmergencyDefibrillatorItem extends Item implements ICyberwareItem {
+
+    private static final int DEFAULT_HUMANITY_COST = 10;
+
+    public EmergencyDefibrillatorItem(Properties props) {
+        super(props);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (Screen.hasShiftDown()) {
+            tooltip.add(Component.translatable("tooltip.createcybernetics.humanity", getHumanityCost())
+                    .withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("tooltip.createcybernetics.heartupgrades_emergency_defibrillator.desc")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    @Override
+    public Set<CyberwareSlot> getSupportedSlots() {
+        return Set.of(CyberwareSlot.HEART);
+    }
+
+    @Override
+    public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(ModTags.Items.HEART_ITEMS);
+    }
+
+    @Override
+    public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(ModItems.HEARTUPGRADES_DEFIBRILLATOR.get());
+    }
+
+    @Override
+    public boolean replacesOrgan() {
+        return false;
+    }
+
+    @Override
+    public Set<CyberwareSlot> getReplacedOrgans() {
+        return Set.of();
+    }
+
+    @Override
+    public int getHumanityCost() {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.humanityCost.get()
+                : DEFAULT_HUMANITY_COST;
+    }
+}

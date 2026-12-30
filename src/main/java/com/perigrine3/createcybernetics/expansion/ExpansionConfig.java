@@ -33,6 +33,11 @@ public final class ExpansionConfig {
     public static final CopperRebreatherConfig COPPER_REBREATHER;
     public static final AirScrubberConfig AIR_SCRUBBER;
     public static final CryoCondenserConfig CRYO_CONDENSER;
+    public static final AdrenalinePumpConfig ADRENALINE_PUMP;
+    public static final BloodCoagulatorConfig BLOOD_COAGULATOR;
+    public static final EngineerLensConfig ENGINEER_LENS;
+    public static final OpticalTelescopeConfig OPTICAL_TELESCOPE;
+    public static final AdaptiveNightVisionConfig ADAPTIVE_NIGHT_VISION;
 
     public static final ModConfigSpec SPEC;
 
@@ -61,6 +66,11 @@ public final class ExpansionConfig {
         COPPER_REBREATHER = new CopperRebreatherConfig(BUILDER);
         AIR_SCRUBBER = new AirScrubberConfig(BUILDER);
         CRYO_CONDENSER = new CryoCondenserConfig(BUILDER);
+        ADRENALINE_PUMP = new AdrenalinePumpConfig(BUILDER);
+        BLOOD_COAGULATOR = new BloodCoagulatorConfig(BUILDER);
+        ENGINEER_LENS = new EngineerLensConfig(BUILDER);
+        OPTICAL_TELESCOPE = new OpticalTelescopeConfig(BUILDER);
+        ADAPTIVE_NIGHT_VISION = new AdaptiveNightVisionConfig(BUILDER);
         SPEC = BUILDER.build();
     }
 
@@ -109,6 +119,10 @@ public final class ExpansionConfig {
         public final ModConfigSpec.IntValue cooldownTicks;
         public final ModConfigSpec.DoubleValue heatGain;
         public final ModConfigSpec.DoubleValue reviveHealth;
+        public final ModConfigSpec.DoubleValue batteryBurnFraction;
+        public final ModConfigSpec.DoubleValue reviveHealthFraction;
+        public final ModConfigSpec.DoubleValue knockbackRadius;
+        public final ModConfigSpec.DoubleValue knockbackStrength;
 
         EmergencyDefibrillatorConfig(ModConfigSpec.Builder builder) {
             builder.comment("Emergency Defibrillator implant settings.").push("emergency_defibrillator");
@@ -116,17 +130,29 @@ public final class ExpansionConfig {
                     .comment("Humanity cost while installed.")
                     .defineInRange("humanityCost", 10, 0, 100);
             energyCost = builder
-                    .comment("Energy consumed when triggering resuscitation.")
+                    .comment("Minimum energy required when triggering resuscitation.")
                     .defineInRange("energyCost", 200, 0, 100000);
             cooldownTicks = builder
-                    .comment("Cooldown in ticks after resuscitation triggers.")
-                    .defineInRange("cooldownTicks", 6000, 0, 72000);
+                    .comment("Cooldown in ticks after resuscitation triggers (18000 = 15 minutes).")
+                    .defineInRange("cooldownTicks", 18000, 0, 72000);
             heatGain = builder
                     .comment("Heat generated when resuscitation triggers.")
                     .defineInRange("heatGain", 65.0D, 0.0D, 1000.0D);
             reviveHealth = builder
-                    .comment("Health restored when resuscitated.")
-                    .defineInRange("reviveHealth", 4.0D, 1.0D, 100.0D);
+                    .comment("Fallback flat health restored if max health scaling is disabled.")
+                    .defineInRange("reviveHealth", 8.0D, 1.0D, 100.0D);
+            batteryBurnFraction = builder
+                    .comment("Fraction of total battery capacity required and consumed on trigger (0.85 = 85%).")
+                    .defineInRange("batteryBurnFraction", 0.85D, 0.1D, 1.0D);
+            reviveHealthFraction = builder
+                    .comment("Fraction of max health restored on resuscitation (0.4 = 40%).")
+                    .defineInRange("reviveHealthFraction", 0.4D, 0.05D, 1.0D);
+            knockbackRadius = builder
+                    .comment("Radius in blocks to push away nearby hostile/living mobs on trigger.")
+                    .defineInRange("knockbackRadius", 6.0D, 1.0D, 24.0D);
+            knockbackStrength = builder
+                    .comment("Knockback impulse applied to nearby mobs on trigger.")
+                    .defineInRange("knockbackStrength", 1.6D, 0.1D, 10.0D);
             builder.pop();
         }
     }
@@ -137,6 +163,9 @@ public final class ExpansionConfig {
         public final ModConfigSpec.DoubleValue sprintBonusMultiplier;
         public final ModConfigSpec.IntValue cooldownTicks;
         public final ModConfigSpec.DoubleValue heatGainPerPulse;
+        public final ModConfigSpec.DoubleValue exhaustionMultiplier;
+        public final ModConfigSpec.DoubleValue elytraBonusMultiplier;
+        public final ModConfigSpec.IntValue jumpBonusEnergy;
 
         KineticGeneratorConfig(ModConfigSpec.Builder builder) {
             builder.comment("Kinetic Generator implant settings.").push("kinetic_generator");
@@ -155,6 +184,15 @@ public final class ExpansionConfig {
             heatGainPerPulse = builder
                     .comment("Heat generated per kinetic pulse.")
                     .defineInRange("heatGainPerPulse", 0.2D, 0.0D, 100.0D);
+            exhaustionMultiplier = builder
+                    .comment("Hunger exhaustion multiplier while generating energy (1.15 = +15%).")
+                    .defineInRange("exhaustionMultiplier", 1.15D, 1.0D, 5.0D);
+            elytraBonusMultiplier = builder
+                    .comment("Multiplier applied to generated energy while gliding with elytra.")
+                    .defineInRange("elytraBonusMultiplier", 1.75D, 1.0D, 10.0D);
+            jumpBonusEnergy = builder
+                    .comment("Bonus energy generated per jump.")
+                    .defineInRange("jumpBonusEnergy", 6, 0, 1000);
             builder.pop();
         }
     }
@@ -233,14 +271,14 @@ public final class ExpansionConfig {
                     .comment("Energy consumed per sonar pulse.")
                     .defineInRange("energyCost", 60, 0, 100000);
             cooldownTicks = builder
-                    .comment("Cooldown in ticks between sonar pulses.")
-                    .defineInRange("cooldownTicks", 160, 0, 6000);
+                    .comment("Cooldown in ticks between sonar pulses (400 = 20 seconds).")
+                    .defineInRange("cooldownTicks", 400, 0, 6000);
             heatGain = builder
                     .comment("Heat generated per sonar pulse.")
                     .defineInRange("heatGain", 22.0D, 0.0D, 1000.0D);
             radius = builder
                     .comment("Block scan radius for each sonar pulse.")
-                    .defineInRange("radius", 16, 4, 48);
+                    .defineInRange("radius", 12, 4, 48);
             maxResults = builder
                     .comment("Maximum ore positions returned per sonar pulse.")
                     .defineInRange("maxResults", 64, 1, 512);
@@ -707,6 +745,118 @@ public final class ExpansionConfig {
             coldBiomeSlowThreshold = builder
                     .comment("Biome base temperature below which low energy applies mild slowness.")
                     .defineInRange("coldBiomeSlowThreshold", 0.15D, -1.0D, 2.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class AdrenalinePumpConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.DoubleValue hpThreshold;
+        public final ModConfigSpec.IntValue buffDurationTicks;
+        public final ModConfigSpec.IntValue crashDurationTicks;
+        public final ModConfigSpec.IntValue cooldownTicks;
+
+        AdrenalinePumpConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Adrenaline Pump heart implant settings.").push("heartupgrades_adrenalinepump");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 7, 0, 100);
+            hpThreshold = builder
+                    .comment("Health fraction threshold that triggers adrenaline surge (0.3 = 30%).")
+                    .defineInRange("hpThreshold", 0.3D, 0.05D, 0.95D);
+            buffDurationTicks = builder
+                    .comment("Duration in ticks of Speed II, Strength I, Resistance I (200 = 10s).")
+                    .defineInRange("buffDurationTicks", 200, 20, 1200);
+            crashDurationTicks = builder
+                    .comment("Duration in ticks of Weakness I and Hunger after surge ends (100 = 5s).")
+                    .defineInRange("crashDurationTicks", 100, 0, 1200);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks before adrenaline pump can trigger again (1200 = 60s).")
+                    .defineInRange("cooldownTicks", 1200, 0, 24000);
+            builder.pop();
+        }
+    }
+
+    public static final class BloodCoagulatorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerHalfHeart;
+        public final ModConfigSpec.IntValue healIntervalTicks;
+
+        BloodCoagulatorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Blood Coagulator heart implant settings.").push("heartupgrades_bloodcoagulator");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerHalfHeart = builder
+                    .comment("Energy consumed per 1 HP (half heart) regenerated.")
+                    .defineInRange("energyPerHalfHeart", 25, 0, 10000);
+            healIntervalTicks = builder
+                    .comment("Ticks between regeneration pulses while injured.")
+                    .defineInRange("healIntervalTicks", 40, 10, 1200);
+            builder.pop();
+        }
+    }
+
+    public static final class EngineerLensConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+
+        EngineerLensConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Engineer Lens eye implant settings (Create Goggles soft-compat).").push("eyeupgrades_engineerlens");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 3, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while powered.")
+                    .defineInRange("energyPerTick", 1, 0, 1000);
+            builder.pop();
+        }
+    }
+
+    public static final class OpticalTelescopeConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue maxDistance;
+        public final ModConfigSpec.DoubleValue minFovMultiplier;
+        public final ModConfigSpec.DoubleValue maxFovMultiplier;
+
+        OpticalTelescopeConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Optical Telescope eye implant settings.").push("eyeupgrades_opticaltelescope");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 3, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while powered.")
+                    .defineInRange("energyPerTick", 1, 0, 1000);
+            maxDistance = builder
+                    .comment("Maximum rangefinder raycast distance in blocks.")
+                    .defineInRange("maxDistance", 96.0D, 8.0D, 256.0D);
+            minFovMultiplier = builder
+                    .comment("Minimum FOV multiplier at maximum zoom.")
+                    .defineInRange("minFovMultiplier", 0.15D, 0.05D, 0.9D);
+            maxFovMultiplier = builder
+                    .comment("Maximum FOV multiplier at minimum zoom.")
+                    .defineInRange("maxFovMultiplier", 0.75D, 0.2D, 1.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class AdaptiveNightVisionConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.IntValue lightThreshold;
+
+        AdaptiveNightVisionConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Adaptive Night Vision eye implant settings.").push("eyeupgrades_adaptivenightvision");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 4, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while darkness triggers night vision.")
+                    .defineInRange("energyPerTick", 3, 0, 1000);
+            lightThreshold = builder
+                    .comment("Light level below which adaptive night vision activates.")
+                    .defineInRange("lightThreshold", 7, 1, 15);
             builder.pop();
         }
     }
