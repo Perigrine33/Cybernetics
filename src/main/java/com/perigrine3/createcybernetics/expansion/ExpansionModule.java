@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.expansion;
 
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientSetup;
+import com.perigrine3.createcybernetics.expansion.command.ExpansionDebugCommands;
 import com.perigrine3.createcybernetics.expansion.compat.CreateGogglesCompat;
 import com.perigrine3.createcybernetics.expansion.event.EyesExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.event.HeartExpansionEvents;
@@ -47,6 +48,7 @@ public final class ExpansionModule {
         LungsExpansionEvents.register();
         HeartExpansionEvents.register();
         EyesExpansionEvents.register();
+        NeoForge.EVENT_BUS.addListener(ExpansionDebugCommands::onRegisterCommands);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(CreateGogglesCompat::register));
 
         if (FMLEnvironment.dist == Dist.CLIENT) {

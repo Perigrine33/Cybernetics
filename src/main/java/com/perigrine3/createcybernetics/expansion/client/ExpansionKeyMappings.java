@@ -52,6 +52,15 @@ public final class ExpansionKeyMappings {
                     CATEGORY
             ));
 
+    // Hold key (polled via isDown() in ExpansionTelescopeClient; no tap-toggle packet).
+    public static final Lazy<KeyMapping> OPTICAL_TELESCOPE = Lazy.of(() ->
+            new KeyMapping(
+                    ExpansionIds.key("key", "optical_telescope"),
+                    InputConstants.Type.KEYSYM,
+                    GLFW.GLFW_KEY_SEMICOLON,
+                    CATEGORY
+            ));
+
     private ExpansionKeyMappings() {
     }
 
@@ -60,6 +69,7 @@ public final class ExpansionKeyMappings {
         event.register(THERMAL_TOGGLE.get());
         event.register(MINERAL_SONAR.get());
         event.register(ALCHEMICAL_TRIGGER.get());
+        event.register(OPTICAL_TELESCOPE.get());
     }
 
     public static final class ClientInputHandler {
