@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "createcybernetics:item/eyeupgrades_mineralsonar"
+    "layer0": "createcybernetics:item/eyeupgrades_navigationchip"
   }
 }
