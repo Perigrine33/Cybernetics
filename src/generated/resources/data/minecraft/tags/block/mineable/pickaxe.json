@@ -23,6 +23,7 @@
     "createcybernetics:holoprojector",
     "createcybernetics:surgery_table",
     "createcybernetics:computer",
-    "createcybernetics:computer_tower"
+    "createcybernetics:computer_tower",
+    "createcybernetics:clone_capsule"
   ]
 }
