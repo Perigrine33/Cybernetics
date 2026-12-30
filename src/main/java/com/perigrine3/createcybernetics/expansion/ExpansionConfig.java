@@ -38,6 +38,8 @@ public final class ExpansionConfig {
     public static final EngineerLensConfig ENGINEER_LENS;
     public static final OpticalTelescopeConfig OPTICAL_TELESCOPE;
     public static final AdaptiveNightVisionConfig ADAPTIVE_NIGHT_VISION;
+    public static final CloneConfig CLONE;
+    public static final ModConfigSpec.BooleanValue emergencyCloneTransfer;
 
     public static final ModConfigSpec SPEC;
 
@@ -71,6 +73,8 @@ public final class ExpansionConfig {
         ENGINEER_LENS = new EngineerLensConfig(BUILDER);
         OPTICAL_TELESCOPE = new OpticalTelescopeConfig(BUILDER);
         ADAPTIVE_NIGHT_VISION = new AdaptiveNightVisionConfig(BUILDER);
+        CLONE = new CloneConfig(BUILDER);
+        emergencyCloneTransfer = CLONE.emergencyCloneTransfer;
         SPEC = BUILDER.build();
     }
 
@@ -857,6 +861,18 @@ public final class ExpansionConfig {
             lightThreshold = builder
                     .comment("Light level below which adaptive night vision activates.")
                     .defineInRange("lightThreshold", 7, 1, 15);
+            builder.pop();
+        }
+    }
+
+    public static final class CloneConfig {
+        public final ModConfigSpec.BooleanValue emergencyCloneTransfer;
+
+        CloneConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Clone body registry and consciousness transfer settings.").push("clone");
+            emergencyCloneTransfer = builder
+                    .comment("When true, fatal damage intercepts the death screen and transfers consciousness to a READY backup clone in a working capsule.")
+                    .define("emergencyCloneTransfer", true);
             builder.pop();
         }
     }

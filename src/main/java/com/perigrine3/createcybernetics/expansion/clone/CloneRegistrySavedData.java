@@ -1,0 +1,468 @@
+package com.perigrine3.createcybernetics.expansion.clone;
+
+import com.perigrine3.createcybernetics.expansion.ExpansionIds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Global Overworld-scoped {@link SavedData} storing player clone bodies and active body bindings.
+ * All public operations are thread-safe and return immutable copies/records.
+ */
+public final class CloneRegistrySavedData extends SavedData {
+
+    public static final ResourceLocation DATA_ID = ExpansionIds.of("clone_registry");
+    public static final String DATA_NAME = DATA_ID.getNamespace() + "_" + DATA_ID.getPath();
+
+    private static final int SCHEMA_VERSION = 1;
+
+    private static final String TAG_SCHEMA_VERSION = "SchemaVersion";
+    private static final String TAG_PLAYERS = "Players";
+    private static final String TAG_PLAYER_ID = "PlayerId";
+    private static final String TAG_ACTIVE_BODY_ID = "ActiveBodyId";
+    private static final String TAG_BODIES = "Bodies";
+
+    public static final SavedData.Factory<CloneRegistrySavedData> FACTORY =
+            new SavedData.Factory<>(CloneRegistrySavedData::new, CloneRegistrySavedData::load);
+
+    private final Object lock = new Object();
+    private final Map<UUID, PlayerCloneEntry> players = new HashMap<>();
+
+    public CloneRegistrySavedData() {
+    }
+
+    public static CloneRegistrySavedData get(MinecraftServer server) {
+        Objects.requireNonNull(server, "server");
+        ServerLevel overworld = server.getLevel(ServerLevel.OVERWORLD);
+        if (overworld == null) {
+            overworld = server.overworld();
+        }
+        return overworld.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
+    }
+
+    public static CloneRegistrySavedData get(ServerLevel level) {
+        Objects.requireNonNull(level, "level");
+        return get(level.getServer());
+    }
+
+    public static CloneRegistrySavedData load(CompoundTag tag, HolderLookup.Provider provider) {
+        CloneRegistrySavedData data = new CloneRegistrySavedData();
+        if (tag == null) {
+            return data;
+        }
+        synchronized (data.lock) {
+            if (tag.contains(TAG_PLAYERS, Tag.TAG_LIST)) {
+                ListTag playerList = tag.getList(TAG_PLAYERS, Tag.TAG_COMPOUND);
+                for (int i = 0; i < playerList.size(); i++) {
+                    CompoundTag entryTag = playerList.getCompound(i);
+                    if (!entryTag.hasUUID(TAG_PLAYER_ID)) {
+                        continue;
+                    }
+                    UUID playerId = entryTag.getUUID(TAG_PLAYER_ID);
+                    UUID activeBodyId = entryTag.hasUUID(TAG_ACTIVE_BODY_ID)
+                            ? entryTag.getUUID(TAG_ACTIVE_BODY_ID)
+                            : null;
+
+                    PlayerCloneEntry entry = new PlayerCloneEntry();
+                    entry.activeBodyId = activeBodyId;
+
+                    if (entryTag.contains(TAG_BODIES, Tag.TAG_LIST)) {
+                        ListTag bodyList = entryTag.getList(TAG_BODIES, Tag.TAG_COMPOUND);
+                        for (int j = 0; j < bodyList.size(); j++) {
+                            CloneBodyRecord record = CloneBodyRecord.load(bodyList.getCompound(j));
+                            if (record != null) {
+                                entry.upsert(record);
+                            }
+                        }
+                    }
+
+                    if (entry.activeBodyId != null && entry.findById(entry.activeBodyId) == null) {
+                        entry.activeBodyId = null;
+                    }
+                    data.players.put(playerId, entry);
+                }
+            }
+        }
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider provider) {
+        synchronized (this.lock) {
+            tag.putInt(TAG_SCHEMA_VERSION, SCHEMA_VERSION);
+            ListTag playerList = new ListTag();
+
+            for (Map.Entry<UUID, PlayerCloneEntry> mapEntry : this.players.entrySet()) {
+                PlayerCloneEntry entry = mapEntry.getValue();
+                if (entry.activeBodyId == null && entry.bodies.isEmpty()) {
+                    continue;
+                }
+                CompoundTag entryTag = new CompoundTag();
+                entryTag.putUUID(TAG_PLAYER_ID, mapEntry.getKey());
+                if (entry.activeBodyId != null) {
+                    entryTag.putUUID(TAG_ACTIVE_BODY_ID, entry.activeBodyId);
+                }
+
+                ListTag bodyList = new ListTag();
+                for (CloneBodyRecord record : entry.bodies) {
+                    bodyList.add(record.save());
+                }
+                entryTag.put(TAG_BODIES, bodyList);
+                playerList.add(entryTag);
+            }
+
+            tag.put(TAG_PLAYERS, playerList);
+        }
+        return tag;
+    }
+
+    public boolean hasPlayerData(UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            return entry != null && (!entry.bodies.isEmpty() || entry.activeBodyId != null);
+        }
+    }
+
+    public int getBodyCount(UUID playerId) {
+        if (playerId == null) {
+            return 0;
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            return entry == null ? 0 : entry.bodies.size();
+        }
+    }
+
+    public Optional<UUID> getActiveBodyId(UUID playerId) {
+        if (playerId == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            return entry == null ? Optional.empty() : Optional.ofNullable(entry.activeBodyId);
+        }
+    }
+
+    public void setActiveBodyId(UUID playerId, @Nullable UUID activeBodyId) {
+        Objects.requireNonNull(playerId, "playerId");
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = getOrCreateEntry(playerId);
+            if (!Objects.equals(entry.activeBodyId, activeBodyId)) {
+                entry.activeBodyId = activeBodyId;
+                setDirty();
+            }
+        }
+    }
+
+    /**
+     * Marks {@code bodyId} as the player's active body and sets its record status to {@link CloneBodyStatus#ACTIVE}.
+     */
+    public boolean setActiveBody(UUID playerId, UUID bodyId, long timestamp) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(bodyId, "bodyId");
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return false;
+            }
+            int idx = entry.indexOf(bodyId);
+            if (idx < 0) {
+                return false;
+            }
+            CloneBodyRecord current = entry.bodies.get(idx);
+            entry.bodies.set(idx, current.withStatusAndTimestamp(CloneBodyStatus.ACTIVE, timestamp));
+            entry.activeBodyId = bodyId;
+            setDirty();
+            return true;
+        }
+    }
+
+    public List<CloneBodyRecord> getBodies(UUID playerId) {
+        if (playerId == null) {
+            return List.of();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null || entry.bodies.isEmpty()) {
+                return List.of();
+            }
+            return List.copyOf(entry.bodies);
+        }
+    }
+
+    public List<CloneBodyRecord> getBodiesByStatus(UUID playerId, CloneBodyStatus status) {
+        if (playerId == null || status == null) {
+            return List.of();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null || entry.bodies.isEmpty()) {
+                return List.of();
+            }
+            List<CloneBodyRecord> out = new ArrayList<>();
+            for (CloneBodyRecord record : entry.bodies) {
+                if (record.status() == status) {
+                    out.add(record);
+                }
+            }
+            return List.copyOf(out);
+        }
+    }
+
+    /**
+     * Returns all {@link CloneBodyStatus#READY} bodies for a player sorted from newest to oldest timestamp.
+     */
+    public List<CloneBodyRecord> getReadyBodies(UUID playerId) {
+        if (playerId == null) {
+            return List.of();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null || entry.bodies.isEmpty()) {
+                return List.of();
+            }
+            List<CloneBodyRecord> out = new ArrayList<>();
+            for (CloneBodyRecord record : entry.bodies) {
+                if (record.status() == CloneBodyStatus.READY) {
+                    out.add(record);
+                }
+            }
+            out.sort(Comparator.comparingLong(CloneBodyRecord::timestamp).reversed());
+            return List.copyOf(out);
+        }
+    }
+
+    public Optional<CloneBodyRecord> getBody(UUID playerId, UUID bodyId) {
+        if (playerId == null || bodyId == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return Optional.empty();
+            }
+            return Optional.ofNullable(entry.findById(bodyId));
+        }
+    }
+
+    public Optional<CloneBodyRecord> getActiveBody(UUID playerId) {
+        if (playerId == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null || entry.activeBodyId == null) {
+                return Optional.empty();
+            }
+            return Optional.ofNullable(entry.findById(entry.activeBodyId));
+        }
+    }
+
+    public Optional<CloneBodyRecord> findBodyAtCapsule(UUID playerId, ResourceKey<Level> dimension, BlockPos capsulePos) {
+        if (playerId == null || dimension == null || capsulePos == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return Optional.empty();
+            }
+            for (CloneBodyRecord record : entry.bodies) {
+                if (record.dimension().equals(dimension) && capsulePos.equals(record.capsulePos())) {
+                    return Optional.of(record);
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    public Optional<CapsuleBodyMatch> findBodyAtCapsule(ResourceKey<Level> dimension, BlockPos capsulePos) {
+        if (dimension == null || capsulePos == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            for (Map.Entry<UUID, PlayerCloneEntry> mapEntry : this.players.entrySet()) {
+                for (CloneBodyRecord record : mapEntry.getValue().bodies) {
+                    if (record.dimension().equals(dimension) && capsulePos.equals(record.capsulePos())) {
+                        return Optional.of(new CapsuleBodyMatch(mapEntry.getKey(), record));
+                    }
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    public void upsertBody(UUID playerId, CloneBodyRecord record) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(record, "record");
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = getOrCreateEntry(playerId);
+            entry.upsert(record);
+            setDirty();
+        }
+    }
+
+    public boolean removeBody(UUID playerId, UUID bodyId) {
+        if (playerId == null || bodyId == null) {
+            return false;
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return false;
+            }
+            int idx = entry.indexOf(bodyId);
+            if (idx < 0) {
+                return false;
+            }
+            entry.bodies.remove(idx);
+            if (bodyId.equals(entry.activeBodyId)) {
+                entry.activeBodyId = null;
+            }
+            setDirty();
+            return true;
+        }
+    }
+
+    public boolean updateStatus(UUID playerId, UUID bodyId, CloneBodyStatus newStatus) {
+        if (playerId == null || bodyId == null || newStatus == null) {
+            return false;
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return false;
+            }
+            int idx = entry.indexOf(bodyId);
+            if (idx < 0) {
+                return false;
+            }
+            CloneBodyRecord current = entry.bodies.get(idx);
+            if (current.status() != newStatus) {
+                entry.bodies.set(idx, current.withStatus(newStatus));
+                setDirty();
+            }
+            return true;
+        }
+    }
+
+    public boolean updateGrowthProgress(UUID playerId, UUID bodyId, int progress, boolean markReadyAtHundred) {
+        if (playerId == null || bodyId == null) {
+            return false;
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return false;
+            }
+            int idx = entry.indexOf(bodyId);
+            if (idx < 0) {
+                return false;
+            }
+            CloneBodyRecord current = entry.bodies.get(idx);
+            CloneBodyRecord updated = current.withGrowthProgress(progress, markReadyAtHundred);
+            if (updated.growthProgress() != current.growthProgress() || updated.status() != current.status()) {
+                entry.bodies.set(idx, updated);
+                setDirty();
+            }
+            return true;
+        }
+    }
+
+    public void clearPlayer(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        synchronized (this.lock) {
+            if (this.players.remove(playerId) != null) {
+                setDirty();
+            }
+        }
+    }
+
+    /**
+     * Atomically applies a source body snapshot update and activates the target body in a single dirty write.
+     */
+    public boolean commitBodyTransfer(
+            UUID playerId,
+            CloneBodyRecord updatedPreviousBody,
+            UUID targetBodyId,
+            long timestamp
+    ) {
+        Objects.requireNonNull(playerId, "playerId");
+        Objects.requireNonNull(updatedPreviousBody, "updatedPreviousBody");
+        Objects.requireNonNull(targetBodyId, "targetBodyId");
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = getOrCreateEntry(playerId);
+            int targetIdx = entry.indexOf(targetBodyId);
+            if (targetIdx < 0) {
+                return false;
+            }
+            entry.upsert(updatedPreviousBody);
+            int refreshedTargetIdx = entry.indexOf(targetBodyId);
+            CloneBodyRecord target = entry.bodies.get(refreshedTargetIdx);
+            entry.bodies.set(refreshedTargetIdx, target.withStatusAndTimestamp(CloneBodyStatus.ACTIVE, timestamp));
+            entry.activeBodyId = targetBodyId;
+            setDirty();
+            return true;
+        }
+    }
+
+    private PlayerCloneEntry getOrCreateEntry(UUID playerId) {
+        return this.players.computeIfAbsent(playerId, ignored -> new PlayerCloneEntry());
+    }
+
+    public record CapsuleBodyMatch(UUID ownerId, CloneBodyRecord body) {
+    }
+
+    private static final class PlayerCloneEntry {
+        @Nullable
+        UUID activeBodyId;
+        final List<CloneBodyRecord> bodies = new ArrayList<>();
+
+        int indexOf(UUID bodyId) {
+            for (int i = 0; i < this.bodies.size(); i++) {
+                if (this.bodies.get(i).bodyId().equals(bodyId)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        @Nullable
+        CloneBodyRecord findById(UUID bodyId) {
+            int idx = indexOf(bodyId);
+            return idx >= 0 ? this.bodies.get(idx) : null;
+        }
+
+        void upsert(CloneBodyRecord record) {
+            int idx = indexOf(record.bodyId());
+            if (idx >= 0) {
+                this.bodies.set(idx, record);
+            } else {
+                this.bodies.add(record);
+            }
+        }
+    }
+}
