@@ -30,8 +30,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -54,6 +56,9 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     private static final double DEFAULT_KINETIC_SPEED_MULTIPLIER = 2.0D;
     private static final double DEFAULT_KINETIC_ENERGY_EFFICIENCY = 0.5D;
     private static final int DEFAULT_BIOMASS_COST = 4;
+    private static final int DEFAULT_REDSTONE_DUST_ENERGY = 2000;
+    private static final int DEFAULT_REDSTONE_BLOCK_ENERGY = 18000;
+    private static final int DEFAULT_REDSTONE_SIGNAL_ENERGY_PER_TICK = 20;
 
     private static final String TAG_OWNER_UUID = "OwnerUuid";
     private static final String TAG_STORED_BODY_ID = "StoredBodyId";
@@ -62,6 +67,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     private static final String TAG_LAST_KINETIC_RPM = "LastKineticRpm";
     private static final String TAG_ENERGY = "Energy";
     private static final String TAG_BODY_CYBERWARE = "BodyCyberware";
+    private static final String TAG_POWER_SLOT = "PowerSlot";
+    private static final String TAG_REDSTONE_POWERED = "RedstonePowered";
 
     @Nullable
     private UUID ownerUuid;
@@ -71,13 +78,45 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     private double growthTickAccumulator = 0.0D;
     private float lastKineticRpm = 0.0F;
     private int ticker = 0;
+    private boolean lastRedstonePowered = false;
     private final CapsuleEnergyStorage energyStorage;
+    private final ItemStackHandler powerSlot;
     @Nullable
     private PlayerCyberwareData bodyCyberware;
 
     public CloningCapsuleBlockEntity(BlockPos pos, BlockState state) {
         super(CloneBlocks.CLONING_CAPSULE_BE.get(), pos, state);
         this.energyStorage = new CapsuleEnergyStorage(this, getConfiguredEnergyCapacity(), getConfiguredEnergyMaxReceive());
+        this.powerSlot = new ItemStackHandler(1) {
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return isPowerItem(stack);
+            }
+
+            @Override
+            protected void onContentsChanged(int slot) {
+                CloningCapsuleBlockEntity.this.setChanged();
+            }
+        };
+    }
+
+    public static boolean isPowerItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        if (stack.is(Items.REDSTONE) || stack.is(Items.REDSTONE_BLOCK)) {
+            return true;
+        }
+        IEnergyStorage cap = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        return cap != null && cap.canExtract();
+    }
+
+    public ItemStackHandler getPowerSlot() {
+        return this.powerSlot;
+    }
+
+    public boolean isRedstoneSignalPowered() {
+        return this.lastRedstonePowered;
     }
 
     @Nullable
@@ -158,6 +197,23 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
 
         be.ticker++;
+
+        // Redstone signal trickle power into the capsule base.
+        boolean signalPowered = sl.hasNeighborSignal(pos);
+        if (signalPowered != be.lastRedstonePowered) {
+            be.lastRedstonePowered = signalPowered;
+            be.setChanged();
+            be.syncToClients();
+        }
+        if (signalPowered) {
+            int signalFe = getConfiguredRedstoneSignalEnergyPerTick();
+            if (signalFe > 0 && be.energyStorage.getEnergyStored() < be.energyStorage.getMaxEnergyStored()) {
+                be.energyStorage.receiveInternal(signalFe);
+            }
+        }
+
+        // Convert items in the redstone/FE power slot into internal capsule charge.
+        be.processPowerSlot();
 
         if (be.ticker % 10 == 0) {
             float sampledRpm = CreateKineticCompat.sampleAdjacentKineticRpm(sl, pos);
@@ -281,6 +337,124 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         setChanged();
         syncToClients();
         return true;
+    }
+
+    private void processPowerSlot() {
+        int space = this.energyStorage.getMaxEnergyStored() - this.energyStorage.getEnergyStored();
+        if (space <= 0) {
+            return;
+        }
+        ItemStack stack = this.powerSlot.getStackInSlot(0);
+        if (stack.isEmpty()) {
+            return;
+        }
+        if (stack.is(Items.REDSTONE)) {
+            int energy = getConfiguredRedstoneDustEnergy();
+            if (space >= Math.min(energy, 100)) {
+                this.powerSlot.extractItem(0, 1, false);
+                this.energyStorage.receiveInternal(energy);
+            }
+            return;
+        }
+        if (stack.is(Items.REDSTONE_BLOCK)) {
+            int energy = getConfiguredRedstoneBlockEnergy();
+            if (space >= Math.min(energy, 500)) {
+                this.powerSlot.extractItem(0, 1, false);
+                this.energyStorage.receiveInternal(energy);
+            }
+            return;
+        }
+        IEnergyStorage itemEnergy = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (itemEnergy != null && itemEnergy.canExtract()) {
+            int extractable = itemEnergy.extractEnergy(Math.min(space, getConfiguredEnergyMaxReceive()), true);
+            if (extractable > 0) {
+                int accepted = this.energyStorage.receiveInternal(extractable);
+                if (accepted > 0) {
+                    itemEnergy.extractEnergy(accepted, false);
+                    setChanged();
+                }
+            }
+        }
+    }
+
+    /**
+     * Clears the stored clone body binding from this capsule (e.g. when a player exits the clone).
+     */
+    public void clearStoredBody(ServerLevel sl) {
+        this.storedBodyId = null;
+        this.bodyCyberware = null;
+        this.growthProgress = 0;
+        this.growthTickAccumulator = 0.0D;
+        setChanged();
+        syncToClients();
+    }
+
+    /**
+     * Binds a {@link CloneBodyRecord} directly into this capsule (e.g. when swapping bodies).
+     */
+    public void bindStoredBody(ServerLevel sl, CloneBodyRecord record) {
+        if (record == null) {
+            clearStoredBody(sl);
+            return;
+        }
+        this.storedBodyId = record.bodyId();
+        this.growthProgress = Mth.clamp(record.growthProgress(), 0, 100);
+        this.growthTickAccumulator = (this.growthProgress / 100.0D) * Math.max(1, getConfiguredGrowthTicksBase());
+        this.bodyCyberware = loadCyberwareFromRecord(record, sl.registryAccess());
+        setChanged();
+        syncToClients();
+    }
+
+    /**
+     * Finds the best slot index inside {@code slot} for {@code incoming} and installs it automatically
+     * (used by Shift+click in the capsule GUI and carried-item auto-install).
+     */
+    public boolean tryAutoInstallImplant(ServerPlayer player, ItemStack incoming) {
+        if (player == null || incoming == null || incoming.isEmpty() || !(incoming.getItem() instanceof ICyberwareItem cwItem)) {
+            return false;
+        }
+        Set<CyberwareSlot> supported = cwItem.getSupportedSlots();
+        if (supported == null || supported.isEmpty()) {
+            return false;
+        }
+        if (!(this.level instanceof ServerLevel sl) || this.ownerUuid == null || this.storedBodyId == null) {
+            return false;
+        }
+        Optional<CloneBodyRecord> recordOpt = CloneRegistrySavedData.get(sl).getBody(this.ownerUuid, this.storedBodyId);
+        if (recordOpt.isEmpty()) {
+            return false;
+        }
+        PlayerCyberwareData data = ensureBodyCyberwareLoaded(recordOpt.get(), sl.registryAccess());
+
+        // Pass 1: empty slots. Pass 2: default organ slots. Pass 3: any other index.
+        for (CyberwareSlot slot : supported) {
+            for (int i = 0; i < slot.size; i++) {
+                InstalledCyberware existing = data.get(slot, i);
+                if (existing == null || existing.getItem() == null || existing.getItem().isEmpty()) {
+                    if (installImplant(player, incoming, slot, i)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        for (CyberwareSlot slot : supported) {
+            for (int i = 0; i < slot.size; i++) {
+                InstalledCyberware existing = data.get(slot, i);
+                if (existing != null && existing.getItem() != null && isDefaultOrganAt(existing.getItem(), slot, i)) {
+                    if (installImplant(player, incoming, slot, i)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        for (CyberwareSlot slot : supported) {
+            for (int i = 0; i < slot.size; i++) {
+                if (installImplant(player, incoming, slot, i)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -448,6 +622,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 record.timestamp()
         );
         registry.upsertBody(this.ownerUuid, updated);
+        sl.playSound(null, this.worldPosition, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55F, 1.35F);
         setChanged();
         syncToClients();
         return true;
@@ -458,6 +633,14 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
      * returns the removed implant to the player, and persists the change to {@link CloneRegistrySavedData}.
      */
     public boolean removeImplant(ServerPlayer player, CyberwareSlot slot, int index) {
+        return removeImplant(player, slot, index, false);
+    }
+
+    /**
+     * Removes a non-default implant either onto the player's menu cursor (when {@code toCursor} is true
+     * and the cursor is empty) or directly into the player's inventory.
+     */
+    public boolean removeImplant(ServerPlayer player, CyberwareSlot slot, int index, boolean toCursor) {
         if (player == null || !(this.level instanceof ServerLevel sl)) {
             return false;
         }
@@ -501,7 +684,12 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
 
         data.recomputeHumanityBaseFromInstalled();
-        giveOrDropItem(player, removedStack);
+        if (toCursor && player.containerMenu != null && player.containerMenu.getCarried().isEmpty()) {
+            player.containerMenu.setCarried(removedStack);
+        } else {
+            giveOrDropItem(player, removedStack);
+        }
+        player.containerMenu.broadcastChanges();
         player.inventoryMenu.broadcastChanges();
 
         CloneBodyRecord updated = record.withSnapshot(
@@ -513,6 +701,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 record.timestamp()
         );
         registry.upsertBody(this.ownerUuid, updated);
+        sl.playSound(null, this.worldPosition, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.45F, 1.4F);
         setChanged();
         syncToClients();
         return true;
@@ -622,6 +811,21 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
         }
 
+        // Drop contents of the redstone/FE power slot without duplication.
+        ItemStack powerStack = this.powerSlot.getStackInSlot(0);
+        if (!powerStack.isEmpty()) {
+            ItemEntity powerDrop = new ItemEntity(
+                    sl,
+                    this.worldPosition.getX() + 0.5D,
+                    this.worldPosition.getY() + 0.5D,
+                    this.worldPosition.getZ() + 0.5D,
+                    powerStack.copy()
+            );
+            powerDrop.setDefaultPickUpDelay();
+            sl.addFreshEntity(powerDrop);
+            this.powerSlot.setStackInSlot(0, ItemStack.EMPTY);
+        }
+
         this.storedBodyId = null;
         this.bodyCyberware = null;
         this.growthProgress = 0;
@@ -642,6 +846,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         tag.putDouble(TAG_GROWTH_TICK_ACCUMULATOR, this.growthTickAccumulator);
         tag.putFloat(TAG_LAST_KINETIC_RPM, this.lastKineticRpm);
         tag.putInt(TAG_ENERGY, this.energyStorage.getEnergyStored());
+        tag.putBoolean(TAG_REDSTONE_POWERED, this.lastRedstonePowered);
+        tag.put(TAG_POWER_SLOT, this.powerSlot.serializeNBT(registries));
         if (this.bodyCyberware != null) {
             tag.put(TAG_BODY_CYBERWARE, this.bodyCyberware.serializeNBT(registries));
         }
@@ -663,6 +869,10 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 : 0.0F;
         if (tag.contains(TAG_ENERGY, Tag.TAG_INT)) {
             this.energyStorage.setEnergyInternalSilent(tag.getInt(TAG_ENERGY));
+        }
+        this.lastRedstonePowered = tag.getBoolean(TAG_REDSTONE_POWERED);
+        if (tag.contains(TAG_POWER_SLOT, Tag.TAG_COMPOUND)) {
+            this.powerSlot.deserializeNBT(registries, tag.getCompound(TAG_POWER_SLOT));
         }
         if (tag.contains(TAG_BODY_CYBERWARE, Tag.TAG_COMPOUND)) {
             PlayerCyberwareData loaded = new PlayerCyberwareData();
@@ -834,6 +1044,24 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 : DEFAULT_BIOMASS_COST;
     }
 
+    private static int getConfiguredRedstoneDustEnergy() {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.CLONE.redstoneDustEnergy.get()
+                : DEFAULT_REDSTONE_DUST_ENERGY;
+    }
+
+    private static int getConfiguredRedstoneBlockEnergy() {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.CLONE.redstoneBlockEnergy.get()
+                : DEFAULT_REDSTONE_BLOCK_ENERGY;
+    }
+
+    private static int getConfiguredRedstoneSignalEnergyPerTick() {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.CLONE.redstoneSignalEnergyPerTick.get()
+                : DEFAULT_REDSTONE_SIGNAL_ENERGY_PER_TICK;
+    }
+
     /**
      * FE buffer for a Cloning Capsule that notifies the owning block entity on mutation
      * and enforces external receive limits from {@link ExpansionConfig.CloneConfig}.
@@ -880,6 +1108,17 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 this.pendingSync = false;
                 this.owner.syncToClients();
             }
+        }
+
+        public int receiveInternal(int amount) {
+            if (amount <= 0 || this.energy >= this.capacity) {
+                return 0;
+            }
+            int accepted = Math.min(amount, this.capacity - this.energy);
+            this.energy += accepted;
+            this.owner.setChanged();
+            markDirtyOrSyncNow();
+            return accepted;
         }
 
         public boolean consumeInternal(int amount) {

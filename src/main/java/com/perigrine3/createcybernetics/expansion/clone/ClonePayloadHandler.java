@@ -43,9 +43,10 @@ public final class ClonePayloadHandler {
         }
 
         switch (action) {
-            case START_GROWTH, INSTALL_IMPLANT_TO_CAPSULE, REMOVE_IMPLANT_FROM_CAPSULE ->
+            case START_GROWTH, INSTALL_IMPLANT_TO_CAPSULE, INSTALL_CARRIED_IMPLANT, REMOVE_IMPLANT_FROM_CAPSULE ->
                     handleCapsuleAction(player, payload, action);
             case RENAME_BODY -> handleRenameBody(player, server, payload);
+            case SET_RESPAWN_CLONE -> handleSetRespawnClone(player, server, payload);
             case TRANSFER_CONSCIOUSNESS -> handleTransfer(player, payload);
         }
 
@@ -108,12 +109,36 @@ public final class ClonePayloadHandler {
                     capsule.installImplant(player, incoming, slot, payload.slotIndex());
                 }
             }
+            case INSTALL_CARRIED_IMPLANT -> {
+                if (player.containerMenu == null) {
+                    return;
+                }
+                ItemStack carried = player.containerMenu.getCarried();
+                if (carried == null || carried.isEmpty()) {
+                    return;
+                }
+                boolean installed;
+                if (payload.slotIndex() >= 0) {
+                    CyberwareSlot slot = resolveSlot(payload.slotOrdinal());
+                    if (slot == null || payload.slotIndex() >= slot.size) {
+                        return;
+                    }
+                    installed = capsule.installImplant(player, carried, slot, payload.slotIndex());
+                } else {
+                    installed = capsule.tryAutoInstallImplant(player, carried);
+                }
+                if (installed) {
+                    player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
+                    player.containerMenu.broadcastChanges();
+                }
+            }
             case REMOVE_IMPLANT_FROM_CAPSULE -> {
                 CyberwareSlot slot = resolveSlot(payload.slotOrdinal());
                 if (slot == null || payload.slotIndex() < 0 || payload.slotIndex() >= slot.size) {
                     return;
                 }
-                capsule.removeImplant(player, slot, payload.slotIndex());
+                boolean toCursor = "cursor".equals(payload.text());
+                capsule.removeImplant(player, slot, payload.slotIndex(), toCursor);
             }
             default -> {
             }
@@ -141,11 +166,42 @@ public final class ClonePayloadHandler {
         });
     }
 
+    private static void handleSetRespawnClone(
+            ServerPlayer player,
+            MinecraftServer server,
+            ExpansionPayloads.CloneActionC2SPayload payload
+    ) {
+        CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
+        UUID playerId = player.getUUID();
+        if (!payload.hasBodyId() || payload.bodyId() == null) {
+            registry.setPreferredRespawnBodyId(playerId, null);
+            return;
+        }
+        registry.setPreferredRespawnBodyId(playerId, payload.bodyId());
+    }
+
     private static void handleTransfer(ServerPlayer player, ExpansionPayloads.CloneActionC2SPayload payload) {
         if (!payload.hasBodyId() || payload.bodyId() == null) {
             return;
         }
-        CloneTransferResult result = CloneTransferService.getInstance().transferToBody(player, payload.bodyId());
+        ServerLevel level = player.serverLevel();
+        BlockPos sourcePos = null;
+        BlockPos rawPos = payload.capsulePos();
+        if (rawPos != null && level.isInWorldBounds(rawPos) && level.hasChunkAt(rawPos)) {
+            BlockPos base = resolveBasePos(level, rawPos);
+            if (base != null
+                    && player.distanceToSqr(base.getX() + 0.5D, base.getY() + 0.5D, base.getZ() + 0.5D) <= MAX_CAPSULE_REACH_SQ
+                    && level.getBlockEntity(base) instanceof CloningCapsuleBlockEntity) {
+                sourcePos = base;
+            }
+        }
+        CloneTransferResult result = CloneTransferService.getInstance().transferToBody(
+                player,
+                payload.bodyId(),
+                sourcePos != null ? level.dimension() : null,
+                sourcePos,
+                false
+        );
         if (!result.isSuccess()) {
             player.sendSystemMessage(Component.literal(result.message()));
         }

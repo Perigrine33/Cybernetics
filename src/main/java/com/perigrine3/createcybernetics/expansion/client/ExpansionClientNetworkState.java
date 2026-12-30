@@ -23,6 +23,7 @@ public final class ExpansionClientNetworkState {
     private static long sonarExpireGameTime = 0L;
 
     private static @Nullable UUID activeBodyId = null;
+    private static @Nullable UUID preferredRespawnBodyId = null;
     private static List<ExpansionPayloads.CloneBodyEntry> cloneBodies = List.of();
 
     private ExpansionClientNetworkState() {
@@ -97,6 +98,7 @@ public final class ExpansionClientNetworkState {
             return;
         }
         activeBodyId = payload.hasActiveBody() ? payload.activeBodyId() : null;
+        preferredRespawnBodyId = payload.hasPreferredRespawnBody() ? payload.preferredRespawnBodyId() : null;
         cloneBodies = List.copyOf(payload.bodies());
     }
 
@@ -108,12 +110,17 @@ public final class ExpansionClientNetworkState {
         return activeBodyId;
     }
 
+    public static @Nullable UUID getPreferredRespawnBodyId() {
+        return preferredRespawnBodyId;
+    }
+
     public static void clear() {
         sonarOres = List.of();
         sonarOrigin = BlockPos.ZERO;
         sonarRadius = 0;
         sonarExpireGameTime = 0L;
         activeBodyId = null;
+        preferredRespawnBodyId = null;
         cloneBodies = List.of();
     }
 }

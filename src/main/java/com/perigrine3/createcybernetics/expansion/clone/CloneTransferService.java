@@ -227,11 +227,20 @@ public final class CloneTransferService {
             return false;
         }
 
+        // Strictly intercept death ONLY when the player's implants would NOT be kept on this death.
+        // Matches CyberwareDeathReset.shouldKeepCyberware:
+        //  - ConfigValues.KEEP_CYBERWARE == true -> do NOT intercept
+        //  - keepImplantsOnExternalDeath == true and non-#implant_caused source -> do NOT intercept
+        boolean implantCaused = CyberwareDeathReset.isImplantCaused(event.getSource());
+        if (CyberwareDeathReset.shouldKeepCyberware(player, implantCaused)) {
+            return false;
+        }
+
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
         UUID playerId = player.getUUID();
         UUID activeBodyId = registry.getActiveBodyId(playerId).orElse(null);
 
-        ResolvedTarget backup = findFirstWorkingBackup(server, registry, playerId, activeBodyId);
+        ResolvedTarget backup = findPreferredOrFirstWorkingBackup(server, registry, playerId, activeBodyId);
         if (backup == null) {
             return false;
         }
@@ -239,13 +248,11 @@ public final class CloneTransferService {
         // Capture death context before canceling or mutating player state.
         ServerLevel deathLevel = player.serverLevel();
         Vec3 deathPos = player.position();
-        boolean implantCaused = CyberwareDeathReset.isImplantCaused(event.getSource());
-        boolean keepImplants = CyberwareDeathReset.shouldKeepCyberware(player, implantCaused);
 
         // Cancel standard death screen so the player transfers straight into the backup clone.
         event.setCanceled(true);
 
-        // Snapshot current (dying) body BEFORE transfer so the DESTROYED record stays intact.
+        // Snapshot current (dying) body BEFORE transfer for logging/ID validation.
         CloneBodyRecord destroyedSnapshot = buildCurrentBodySnapshot(
                 player,
                 server,
@@ -258,17 +265,16 @@ public final class CloneTransferService {
 
         // Stage death drops in memory first so a failed transfer cannot duplicate drops or wipe XP.
         PlayerCyberwareData oldData = player.getData(ModAttachments.CYBERWARE);
-        PendingDeathDrops pendingDrops = PendingDeathDrops.EMPTY;
-        if (oldData != null) {
-            pendingDrops = keepImplants
-                    ? collectBrokenNonDefaultImplants(oldData)
-                    : collectOldBodyImplantsOnDeath(player, deathLevel, oldData);
-        }
+        PendingDeathDrops pendingDrops = (oldData != null)
+                ? collectOldBodyImplantsOnDeath(player, deathLevel, oldData)
+                : PendingDeathDrops.EMPTY;
 
         CloneTransferResult result = applyTransfer(
                 player,
                 registry,
                 destroyedSnapshot,
+                null,
+                null,
                 backup.body(),
                 backup.level(),
                 backup.capsulePos(),
@@ -324,42 +330,91 @@ public final class CloneTransferService {
             boolean emergency
     ) {
         UUID playerId = player.getUUID();
-        Optional<CloneBodyRecord> existingActiveOpt = registry.getActiveBody(playerId);
-
-        ResourceKey<Level> sourceDim = explicitSourceDimension != null
-                ? explicitSourceDimension
-                : existingActiveOpt.map(CloneBodyRecord::dimension).orElse(player.level().dimension());
-        BlockPos sourceCapsulePos = explicitSourceCapsulePos != null
-                ? explicitSourceCapsulePos
-                : existingActiveOpt.map(CloneBodyRecord::capsulePos).orElse(null);
-
-        boolean hasValidSourceCapsule = false;
-        if (!emergency && sourceCapsulePos != null) {
-            ServerLevel sourceLevel = server.getLevel(sourceDim);
-            hasValidSourceCapsule = sourceLevel != null && isCapsuleWorking(sourceLevel, sourceCapsulePos);
+        if (emergency) {
+            CloneBodyRecord destroyedSnapshot = buildCurrentBodySnapshot(
+                    player,
+                    server,
+                    registry,
+                    player.level().dimension(),
+                    player.blockPosition(),
+                    CloneBodyStatus.DESTROYED,
+                    System.currentTimeMillis()
+            );
+            return applyTransfer(player, registry, destroyedSnapshot, null, null, target, targetLevel, targetCapsulePos, true);
         }
 
-        CloneBodyStatus previousStatus = (!emergency && hasValidSourceCapsule)
-                ? CloneBodyStatus.READY
-                : CloneBodyStatus.DESTROYED;
+        // Determine which capsule will store the player's old body after the swap:
+        //  - Scenario A: Same capsule as target -> store old body directly back into that capsule.
+        //  - Scenario B: Explicit valid empty source capsule -> store old body in source capsule and clear target capsule.
+        //  - Fallback: Store old body in the vacated target capsule so no body is ever lost or overwritten.
+        ResourceKey<Level> storeDim = target.dimension();
+        BlockPos storePos = targetCapsulePos;
+        ServerLevel storeLevel = targetLevel;
 
-        CloneBodyRecord previousSnapshot = buildCurrentBodySnapshot(
-                player,
-                server,
-                registry,
-                sourceDim,
-                sourceCapsulePos,
-                previousStatus,
+        if (explicitSourceCapsulePos != null && explicitSourceDimension != null) {
+            boolean sameAsTarget = explicitSourceDimension.equals(target.dimension())
+                    && explicitSourceCapsulePos.equals(targetCapsulePos);
+            if (!sameAsTarget) {
+                ServerLevel sourceLevel = server.getLevel(explicitSourceDimension);
+                if (sourceLevel != null && isCapsuleWorking(sourceLevel, explicitSourceCapsulePos)) {
+                    CloningCapsuleBlockEntity sourceBe = getCapsuleBlockEntity(sourceLevel, explicitSourceCapsulePos);
+                    if (sourceBe != null && sourceBe.getStoredBodyId() == null) {
+                        storeDim = explicitSourceDimension;
+                        storePos = explicitSourceCapsulePos;
+                        storeLevel = sourceLevel;
+                    }
+                }
+            }
+        }
+
+        // Build a brand-new READY snapshot for the player's previous body (unique UUID, never collides with target).
+        HolderLookup.Provider provider = player.registryAccess();
+        PlayerCyberwareData currentCyberware = player.getData(ModAttachments.CYBERWARE);
+        CompoundTag cyberwareNbt = (currentCyberware != null)
+                ? currentCyberware.serializeNBT(provider)
+                : new CompoundTag();
+        ExpansionPlayerState currentExpansion = ExpansionAttachments.get(player);
+        CompoundTag expansionNbt = currentExpansion.serializeNBT(provider);
+
+        String storedName = "Body #" + (registry.getBodyCount(playerId) + 1);
+        if (storePos.equals(targetCapsulePos) && storeDim.equals(target.dimension())) {
+            storedName = target.customName().equals("Original") ? "Original" : ("Prev (" + storedName + ")");
+        }
+
+        CloneBodyRecord previousBodyRecord = new CloneBodyRecord(
+                UUID.randomUUID(),
+                storedName,
+                storeDim,
+                storePos,
+                cyberwareNbt,
+                expansionNbt,
+                player.getHealth(),
+                player.getFoodData().getFoodLevel(),
+                player.getFoodData().getSaturationLevel(),
+                CloneBodyStatus.READY,
+                CloneBodyRecord.MAX_GROWTH,
                 System.currentTimeMillis()
         );
 
-        return applyTransfer(player, registry, previousSnapshot, target, targetLevel, targetCapsulePos, emergency);
+        return applyTransfer(
+                player,
+                registry,
+                previousBodyRecord,
+                storeLevel,
+                storePos,
+                target,
+                targetLevel,
+                targetCapsulePos,
+                false
+        );
     }
 
     private CloneTransferResult applyTransfer(
             ServerPlayer player,
             CloneRegistrySavedData registry,
             CloneBodyRecord previousSnapshot,
+            @Nullable ServerLevel storeLevel,
+            @Nullable BlockPos storePos,
             CloneBodyRecord target,
             ServerLevel targetLevel,
             BlockPos targetCapsulePos,
@@ -383,7 +438,6 @@ public final class CloneTransferService {
                 );
             }
 
-            Optional<CloneBodyRecord> previousActiveOpt = registry.getActiveBody(playerId);
             HolderLookup.Provider provider = player.registryAccess();
             PlayerCyberwareData cyberwareData = player.getData(ModAttachments.CYBERWARE);
             ExpansionPlayerState expansionState = ExpansionAttachments.get(player);
@@ -400,7 +454,7 @@ public final class CloneTransferService {
                 player.setAirSupply(player.getMaxAirSupply());
             }
 
-            // 4. Load target body's cyberware & expansion state.
+            // Load target body's cyberware & expansion state.
             if (cyberwareData != null) {
                 // PlayerCyberwareData.clear() omits faceplateMaskInv; clear it explicitly to prevent cross-body leaks/dupes.
                 cyberwareData.clearFaceplateMaskInventory();
@@ -423,18 +477,25 @@ public final class CloneTransferService {
             expansionState.deserializeNBT(targetExpansionNbt, provider);
             expansionState.markDirty();
 
-            // Restore target body vitals after attributes (including max health) have been recalculated.
+            // Restore vitals: full health/food on emergency respawn, saved vitals on manual swap.
             float maxHealth = Math.max(1.0F, player.getMaxHealth());
-            float restoredHealth = target.health() > 0.0F
-                    ? Mth.clamp(target.health(), 1.0F, maxHealth)
-                    : maxHealth;
-            player.setHealth(restoredHealth);
-            player.getFoodData().setFoodLevel(target.foodLevel());
-            player.getFoodData().setSaturation(target.saturation());
+            if (emergency) {
+                player.setHealth(maxHealth);
+                player.getFoodData().setFoodLevel(20);
+                player.getFoodData().setSaturation(5.0F);
+            } else {
+                float restoredHealth = target.health() > 0.0F
+                        ? Mth.clamp(target.health(), 1.0F, maxHealth)
+                        : maxHealth;
+                player.setHealth(restoredHealth);
+                player.getFoodData().setFoodLevel(target.foodLevel());
+                player.getFoodData().setSaturation(target.saturation());
+            }
 
-            // Commit snapshot of old body + activate target body in global SavedData.
-            long now = System.currentTimeMillis();
-            boolean committed = registry.commitBodyTransfer(playerId, previousSnapshot, target.bodyId(), now);
+            // Commit atomically in SavedData.
+            boolean committed = emergency
+                    ? registry.commitEmergencyRespawn(playerId, target.bodyId())
+                    : registry.commitCapsuleSwap(playerId, target.bodyId(), previousSnapshot);
             if (!committed) {
                 return CloneTransferResult.failure(
                         CloneTransferResult.Status.TRANSFER_FAILED,
@@ -443,15 +504,25 @@ public final class CloneTransferService {
                 );
             }
 
-            // Immediately reconcile source & destination capsule block entities to avoid a 20-tick stale cache window.
-            MinecraftServer server = targetLevel.getServer();
-            previousActiveOpt.ifPresent(prev -> syncCapsuleBlockEntity(server, prev.dimension(), prev.capsulePos()));
-            if (previousSnapshot.capsulePos() != null) {
-                syncCapsuleBlockEntity(server, previousSnapshot.dimension(), previousSnapshot.capsulePos());
+            // Update capsule block entities immediately so visuals & inventories match registry state.
+            if (emergency) {
+                clearCapsuleBlockEntity(targetLevel, targetCapsulePos);
+            } else {
+                boolean sameCapsule = storeLevel != null
+                        && storePos != null
+                        && storeLevel.dimension().equals(targetLevel.dimension())
+                        && storePos.equals(targetCapsulePos);
+                if (sameCapsule) {
+                    bindCapsuleBlockEntity(storeLevel, storePos, previousSnapshot);
+                } else {
+                    clearCapsuleBlockEntity(targetLevel, targetCapsulePos);
+                    if (storeLevel != null && storePos != null) {
+                        bindCapsuleBlockEntity(storeLevel, storePos, previousSnapshot);
+                    }
+                }
             }
-            syncCapsuleBlockEntity(targetLevel, targetCapsulePos);
 
-            // 5. Safely teleport player into/beside the destination capsule.
+            // Safely teleport player out in front of the destination capsule.
             ensureChunkLoaded(targetLevel, targetCapsulePos);
             Vec3 dest = findSafeTeleportPos(targetLevel, targetCapsulePos);
             player.teleportTo(targetLevel, dest.x, dest.y, dest.z, player.getYRot(), player.getXRot());
@@ -460,10 +531,10 @@ public final class CloneTransferService {
             player.hurtMarked = true;
             player.onUpdateAbilities();
 
-            // 6. Clear transient per-player heart caches so old adrenaline/kinetic state cannot leak into the new body.
+            // Clear transient per-player heart caches so old adrenaline/kinetic state cannot leak into the new body.
             HeartExpansionEvents.clearTransientState(playerId);
 
-            // 7. Sync cyberware & expansion state payloads after teleport so cross-dimension respawns receive fresh data.
+            // Sync cyberware & expansion state payloads after teleport so cross-dimension respawns receive fresh data.
             ModAttachments.syncCyberware(player);
             ExpansionAttachments.syncNow(player);
 
@@ -519,6 +590,30 @@ public final class CloneTransferService {
                 growthProgress,
                 timestamp
         );
+    }
+
+    private @Nullable ResolvedTarget findPreferredOrFirstWorkingBackup(
+            MinecraftServer server,
+            CloneRegistrySavedData registry,
+            UUID playerId,
+            @Nullable UUID excludeBodyId
+    ) {
+        Optional<UUID> preferredOpt = registry.getPreferredRespawnBodyId(playerId);
+        if (preferredOpt.isPresent()) {
+            UUID prefId = preferredOpt.get();
+            if (excludeBodyId == null || !excludeBodyId.equals(prefId)) {
+                Optional<CloneBodyRecord> prefRecOpt = registry.getBody(playerId, prefId);
+                if (prefRecOpt.isPresent() && prefRecOpt.get().status() == CloneBodyStatus.READY) {
+                    CloneBodyRecord pref = prefRecOpt.get();
+                    BlockPos pos = pref.capsulePos();
+                    ServerLevel lvl = (pos != null) ? server.getLevel(pref.dimension()) : null;
+                    if (lvl != null && isCapsuleWorking(lvl, pos)) {
+                        return new ResolvedTarget(pref, lvl, pos);
+                    }
+                }
+            }
+        }
+        return findFirstWorkingBackup(server, registry, playerId, excludeBodyId);
     }
 
     private @Nullable ResolvedTarget findFirstWorkingBackup(
@@ -623,6 +718,27 @@ public final class CloneTransferService {
                     cw.onInstalled(player, stack);
                 }
             }
+        }
+    }
+
+    private static @Nullable CloningCapsuleBlockEntity getCapsuleBlockEntity(ServerLevel level, BlockPos pos) {
+        if (level == null || pos == null || !level.isInWorldBounds(pos) || !level.isLoaded(pos)) {
+            return null;
+        }
+        return level.getBlockEntity(pos) instanceof CloningCapsuleBlockEntity be ? be : null;
+    }
+
+    private static void clearCapsuleBlockEntity(ServerLevel level, BlockPos capsulePos) {
+        CloningCapsuleBlockEntity be = getCapsuleBlockEntity(level, capsulePos);
+        if (be != null) {
+            be.clearStoredBody(level);
+        }
+    }
+
+    private static void bindCapsuleBlockEntity(ServerLevel level, BlockPos capsulePos, CloneBodyRecord record) {
+        CloningCapsuleBlockEntity be = getCapsuleBlockEntity(level, capsulePos);
+        if (be != null) {
+            be.bindStoredBody(level, record);
         }
     }
 

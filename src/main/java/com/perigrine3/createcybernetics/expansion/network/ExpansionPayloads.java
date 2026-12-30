@@ -326,6 +326,7 @@ public final class ExpansionPayloads {
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
         UUID playerId = player.getUUID();
         Optional<UUID> activeBodyOpt = registry.getActiveBodyId(playerId);
+        Optional<UUID> preferredRespawnOpt = registry.getPreferredRespawnBodyId(playerId);
         List<CloneBodyRecord> records = registry.getBodies(playerId);
 
         int limit = Math.min(records.size(), MAX_CLONE_BODIES);
@@ -341,6 +342,8 @@ public final class ExpansionPayloads {
         PacketDistributor.sendToPlayer(player, new CloneListS2CPayload(
                 activeBodyOpt.isPresent(),
                 activeBodyOpt.orElse(ZERO_UUID),
+                preferredRespawnOpt.isPresent(),
+                preferredRespawnOpt.orElse(ZERO_UUID),
                 entries
         ));
     }
@@ -652,7 +655,9 @@ public final class ExpansionPayloads {
         RENAME_BODY,
         TRANSFER_CONSCIOUSNESS,
         INSTALL_IMPLANT_TO_CAPSULE,
-        REMOVE_IMPLANT_FROM_CAPSULE;
+        REMOVE_IMPLANT_FROM_CAPSULE,
+        SET_RESPAWN_CLONE,
+        INSTALL_CARRIED_IMPLANT;
 
         private static final CloneAction[] VALUES = values();
 
@@ -762,6 +767,8 @@ public final class ExpansionPayloads {
     public record CloneListS2CPayload(
             boolean hasActiveBody,
             UUID activeBodyId,
+            boolean hasPreferredRespawnBody,
+            UUID preferredRespawnBodyId,
             List<CloneBodyEntry> bodies
     ) implements CustomPacketPayload {
         public static final Type<CloneListS2CPayload> TYPE = new Type<>(ExpansionIds.of("clone_list"));
@@ -769,6 +776,8 @@ public final class ExpansionPayloads {
                 (buf, payload) -> {
                     buf.writeBoolean(payload.hasActiveBody());
                     buf.writeUUID(payload.activeBodyId());
+                    buf.writeBoolean(payload.hasPreferredRespawnBody());
+                    buf.writeUUID(payload.preferredRespawnBodyId());
                     List<CloneBodyEntry> list = payload.bodies();
                     int count = Math.min(list.size(), MAX_CLONE_BODIES);
                     buf.writeVarInt(count);
@@ -779,13 +788,21 @@ public final class ExpansionPayloads {
                 buf -> {
                     boolean hasActiveBody = buf.readBoolean();
                     UUID activeBodyId = buf.readUUID();
+                    boolean hasPreferredRespawnBody = buf.readBoolean();
+                    UUID preferredRespawnBodyId = buf.readUUID();
                     int rawCount = buf.readVarInt();
                     int count = Mth.clamp(rawCount, 0, MAX_CLONE_BODIES);
                     List<CloneBodyEntry> bodies = new ArrayList<>(count);
                     for (int i = 0; i < count; i++) {
                         bodies.add(CloneBodyEntry.STREAM_CODEC.decode(buf));
                     }
-                    return new CloneListS2CPayload(hasActiveBody, activeBodyId, bodies);
+                    return new CloneListS2CPayload(
+                            hasActiveBody,
+                            activeBodyId,
+                            hasPreferredRespawnBody,
+                            preferredRespawnBodyId,
+                            bodies
+                    );
                 }
         );
 
@@ -793,6 +810,10 @@ public final class ExpansionPayloads {
             if (!hasActiveBody || activeBodyId == null) {
                 hasActiveBody = false;
                 activeBodyId = ZERO_UUID;
+            }
+            if (!hasPreferredRespawnBody || preferredRespawnBodyId == null) {
+                hasPreferredRespawnBody = false;
+                preferredRespawnBodyId = ZERO_UUID;
             }
             bodies = clampCloneEntries(bodies);
         }

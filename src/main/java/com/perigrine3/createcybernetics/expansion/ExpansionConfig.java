@@ -899,11 +899,14 @@ public final class ExpansionConfig {
         public final ModConfigSpec.DoubleValue kineticStressImpact;
         public final ModConfigSpec.DoubleValue kineticEnergyEfficiency;
         public final ModConfigSpec.IntValue biomassCostPerGrowth;
+        public final ModConfigSpec.IntValue redstoneDustEnergy;
+        public final ModConfigSpec.IntValue redstoneBlockEnergy;
+        public final ModConfigSpec.IntValue redstoneSignalEnergyPerTick;
 
         CloneConfig(ModConfigSpec.Builder builder) {
             builder.comment("Clone body registry, capsule, and consciousness transfer settings.").push("clone");
             emergencyCloneTransfer = builder
-                    .comment("When true, fatal damage intercepts the death screen and transfers consciousness to a READY backup clone in a working capsule.")
+                    .comment("When true, fatal damage intercepts the death screen and transfers consciousness to a READY backup clone in a working capsule (only when implants would NOT be kept on death).")
                     .define("emergencyCloneTransfer", true);
             energyCapacity = builder
                     .comment("Maximum FE energy buffer inside each Cloning Capsule.")
@@ -929,6 +932,15 @@ public final class ExpansionConfig {
             biomassCostPerGrowth = builder
                     .comment("Number of organic/biomass items consumed from the player when starting clone growth.")
                     .defineInRange("biomassCostPerGrowth", 4, 0, 64);
+            redstoneDustEnergy = builder
+                    .comment("FE energy added when consuming 1 redstone dust in the capsule power slot.")
+                    .defineInRange("redstoneDustEnergy", 2000, 1, 1000000);
+            redstoneBlockEnergy = builder
+                    .comment("FE energy added when consuming 1 redstone block in the capsule power slot.")
+                    .defineInRange("redstoneBlockEnergy", 18000, 1, 10000000);
+            redstoneSignalEnergyPerTick = builder
+                    .comment("FE/tick trickle charge while the capsule base receives a redstone signal.")
+                    .defineInRange("redstoneSignalEnergyPerTick", 20, 0, 10000);
             builder.pop();
         }
     }
