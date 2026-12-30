@@ -12,9 +12,9 @@ import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityMan
 import com.perigrine3.createcybernetics.common.organs.CyberwareDeathReset;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
-import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
+import com.perigrine3.createcybernetics.expansion.event.HeartExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import com.perigrine3.createcybernetics.item.ModItems;
@@ -157,7 +157,15 @@ public final class CloneTransferService {
         UUID playerId = player.getUUID();
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
 
-        // 1. Validate target exists, belongs to this player, and is READY.
+        // 1. Validate target exists, belongs to this player, is not already active, and is READY.
+        Optional<UUID> activeBodyIdOpt = registry.getActiveBodyId(playerId);
+        if (activeBodyIdOpt.isPresent() && activeBodyIdOpt.get().equals(targetBodyId)) {
+            return CloneTransferResult.failure(
+                    CloneTransferResult.Status.TARGET_NOT_READY,
+                    targetBodyId,
+                    "Target clone body is already active"
+            );
+        }
         Optional<CloneBodyRecord> targetOpt = registry.getBody(playerId, targetBodyId);
         if (targetOpt.isEmpty()) {
             return CloneTransferResult.failure(
@@ -209,9 +217,8 @@ public final class CloneTransferService {
         if (!isEmergencyTransferEnabled()) {
             return false;
         }
-        // Leave virtual cyberspace death recovery to CyberspaceTravelManager.
-        if (player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)
-                && CyberspaceTravelManager.hasReturnPoint(player)) {
+        // Never intercept deaths inside Cyberspace (handled separately by CyberspaceTravelManager).
+        if (player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) {
             return false;
         }
 
@@ -238,7 +245,7 @@ public final class CloneTransferService {
         // Cancel standard death screen so the player transfers straight into the backup clone.
         event.setCanceled(true);
 
-        // Snapshot current (dying) body BEFORE dropping implants so the DESTROYED record stays intact.
+        // Snapshot current (dying) body BEFORE transfer so the DESTROYED record stays intact.
         CloneBodyRecord destroyedSnapshot = buildCurrentBodySnapshot(
                 player,
                 server,
@@ -249,14 +256,13 @@ public final class CloneTransferService {
                 System.currentTimeMillis()
         );
 
-        // Drop the old body's implants at the death site in accordance with keepImplantsOnExternalDeath.
+        // Stage death drops in memory first so a failed transfer cannot duplicate drops or wipe XP.
         PlayerCyberwareData oldData = player.getData(ModAttachments.CYBERWARE);
+        PendingDeathDrops pendingDrops = PendingDeathDrops.EMPTY;
         if (oldData != null) {
-            if (keepImplants) {
-                dropBrokenNonDefaultImplants(player, deathLevel, deathPos, oldData);
-            } else {
-                dropOldBodyImplantsOnDeath(player, deathLevel, deathPos, oldData);
-            }
+            pendingDrops = keepImplants
+                    ? collectBrokenNonDefaultImplants(oldData)
+                    : collectOldBodyImplantsOnDeath(player, deathLevel, oldData);
         }
 
         CloneTransferResult result = applyTransfer(
@@ -273,6 +279,15 @@ public final class CloneTransferService {
                     playerId, backup.body().bodyId(), result.message());
             event.setCanceled(false);
             return false;
+        }
+
+        // Only spawn drops and consume XP after transfer has committed cleanly.
+        for (ItemStack drop : pendingDrops.drops()) {
+            spawnDropAt(deathLevel, deathPos, drop);
+        }
+        if (pendingDrops.clearXp()) {
+            player.setExperienceLevels(0);
+            player.setExperiencePoints(0);
         }
         return true;
     }
@@ -351,6 +366,24 @@ public final class CloneTransferService {
             boolean emergency
     ) {
         try {
+            UUID playerId = player.getUUID();
+            if (previousSnapshot.bodyId().equals(target.bodyId())) {
+                return CloneTransferResult.failure(
+                        CloneTransferResult.Status.TARGET_NOT_READY,
+                        target.bodyId(),
+                        "Cannot transfer a clone body into itself"
+                );
+            }
+            Optional<CloneBodyRecord> verifiedTargetOpt = registry.getBody(playerId, target.bodyId());
+            if (verifiedTargetOpt.isEmpty() || verifiedTargetOpt.get().status() != CloneBodyStatus.READY) {
+                return CloneTransferResult.failure(
+                        CloneTransferResult.Status.TARGET_NOT_READY,
+                        target.bodyId(),
+                        "Target clone body is no longer READY"
+                );
+            }
+
+            Optional<CloneBodyRecord> previousActiveOpt = registry.getActiveBody(playerId);
             HolderLookup.Provider provider = player.registryAccess();
             PlayerCyberwareData cyberwareData = player.getData(ModAttachments.CYBERWARE);
             ExpansionPlayerState expansionState = ExpansionAttachments.get(player);
@@ -359,17 +392,29 @@ public final class CloneTransferService {
             if (cyberwareData != null) {
                 invokeRemovedHooks(player, cyberwareData);
             }
+            clearStaleHumanityModifiers(player);
+
+            if (emergency) {
+                player.clearFire();
+                player.removeAllEffects();
+                player.setAirSupply(player.getMaxAirSupply());
+            }
 
             // 4. Load target body's cyberware & expansion state.
             if (cyberwareData != null) {
+                // PlayerCyberwareData.clear() omits faceplateMaskInv; clear it explicitly to prevent cross-body leaks/dupes.
+                cyberwareData.clearFaceplateMaskInventory();
                 CompoundTag targetCyberwareNbt = target.cyberwareNbt();
                 if (targetCyberwareNbt.isEmpty()) {
                     cyberwareData.resetToDefaultOrgans();
                 } else {
                     cyberwareData.deserializeNBT(targetCyberwareNbt, provider);
                 }
+                if (cyberwareData.getFaceplateMaskStack().isEmpty()
+                        && player.getPersistentData().getBoolean("cc_faceplate_active")) {
+                    clearFaceplateAlias(player);
+                }
                 invokeInstalledHooks(player, cyberwareData);
-                clearStaleHumanityModifiers(player);
                 cyberwareData.recomputeHumanityBaseFromInstalled(player);
                 cyberwareData.setDirty();
             }
@@ -387,15 +432,9 @@ public final class CloneTransferService {
             player.getFoodData().setFoodLevel(target.foodLevel());
             player.getFoodData().setSaturation(target.saturation());
 
-            if (emergency) {
-                player.clearFire();
-                player.removeAllEffects();
-                player.setAirSupply(player.getMaxAirSupply());
-            }
-
             // Commit snapshot of old body + activate target body in global SavedData.
             long now = System.currentTimeMillis();
-            boolean committed = registry.commitBodyTransfer(player.getUUID(), previousSnapshot, target.bodyId(), now);
+            boolean committed = registry.commitBodyTransfer(playerId, previousSnapshot, target.bodyId(), now);
             if (!committed) {
                 return CloneTransferResult.failure(
                         CloneTransferResult.Status.TRANSFER_FAILED,
@@ -404,11 +443,15 @@ public final class CloneTransferService {
                 );
             }
 
-            // 5. Sync cyberware & expansion state payloads to client.
-            ModAttachments.syncCyberware(player);
-            ExpansionAttachments.syncNow(player);
+            // Immediately reconcile source & destination capsule block entities to avoid a 20-tick stale cache window.
+            MinecraftServer server = targetLevel.getServer();
+            previousActiveOpt.ifPresent(prev -> syncCapsuleBlockEntity(server, prev.dimension(), prev.capsulePos()));
+            if (previousSnapshot.capsulePos() != null) {
+                syncCapsuleBlockEntity(server, previousSnapshot.dimension(), previousSnapshot.capsulePos());
+            }
+            syncCapsuleBlockEntity(targetLevel, targetCapsulePos);
 
-            // 6. Safely teleport player into/beside the destination capsule.
+            // 5. Safely teleport player into/beside the destination capsule.
             ensureChunkLoaded(targetLevel, targetCapsulePos);
             Vec3 dest = findSafeTeleportPos(targetLevel, targetCapsulePos);
             player.teleportTo(targetLevel, dest.x, dest.y, dest.z, player.getYRot(), player.getXRot());
@@ -416,6 +459,13 @@ public final class CloneTransferService {
             player.setDeltaMovement(Vec3.ZERO);
             player.hurtMarked = true;
             player.onUpdateAbilities();
+
+            // 6. Clear transient per-player heart caches so old adrenaline/kinetic state cannot leak into the new body.
+            HeartExpansionEvents.clearTransientState(playerId);
+
+            // 7. Sync cyberware & expansion state payloads after teleport so cross-dimension respawns receive fresh data.
+            ModAttachments.syncCyberware(player);
+            ExpansionAttachments.syncNow(player);
 
             return CloneTransferResult.success(previousSnapshot.bodyId(), target.bodyId());
         } catch (RuntimeException ex) {
@@ -576,12 +626,26 @@ public final class CloneTransferService {
         }
     }
 
-    private static void dropBrokenNonDefaultImplants(
-            ServerPlayer player,
-            ServerLevel deathLevel,
-            Vec3 deathPos,
-            PlayerCyberwareData data
-    ) {
+    private static void syncCapsuleBlockEntity(MinecraftServer server, ResourceKey<Level> dimension, @Nullable BlockPos capsulePos) {
+        if (server == null || dimension == null || capsulePos == null) {
+            return;
+        }
+        ServerLevel level = server.getLevel(dimension);
+        if (level != null && level.isInWorldBounds(capsulePos) && level.isLoaded(capsulePos)) {
+            syncCapsuleBlockEntity(level, capsulePos);
+        }
+    }
+
+    private static void syncCapsuleBlockEntity(ServerLevel level, BlockPos capsulePos) {
+        if (level == null || capsulePos == null || !level.isInWorldBounds(capsulePos) || !level.isLoaded(capsulePos)) {
+            return;
+        }
+        if (level.getBlockEntity(capsulePos) instanceof CloningCapsuleBlockEntity be) {
+            be.syncWithRegistry(level);
+        }
+    }
+
+    private static PendingDeathDrops collectBrokenNonDefaultImplants(PlayerCyberwareData data) {
         List<ItemStack> drops = new ArrayList<>();
         data.getAll().forEach((slot, implants) -> {
             if (implants == null) {
@@ -601,15 +665,12 @@ public final class CloneTransferService {
                 }
             }
         });
-        for (ItemStack drop : drops) {
-            spawnDropAt(deathLevel, deathPos, drop);
-        }
+        return new PendingDeathDrops(drops, false);
     }
 
-    private static void dropOldBodyImplantsOnDeath(
+    private static PendingDeathDrops collectOldBodyImplantsOnDeath(
             ServerPlayer player,
             ServerLevel deathLevel,
-            Vec3 deathPos,
             PlayerCyberwareData data
     ) {
         HolderLookup.Provider provider = player.registryAccess();
@@ -617,6 +678,8 @@ public final class CloneTransferService {
         boolean keepInventory = deathLevel.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
         int xpPoints = (hadCorticalStack && !keepInventory) ? getTotalXpPoints(player) : 0;
         boolean capsuleDropped = false;
+        boolean clearXp = false;
+        List<ItemStack> drops = new ArrayList<>();
 
         for (CyberwareSlot slot : CyberwareSlot.values()) {
             int mappedSize = RobosurgeonSlotMap.mappedSize(slot);
@@ -635,20 +698,19 @@ public final class CloneTransferService {
                         && effective.is(ModItems.BRAINUPGRADES_CORTICALSTACK.get())) {
                     if (hadCorticalStack && !keepInventory && !capsuleDropped) {
                         ItemStack capsule = XPCapsuleItem.makeCapsule(player.getGameProfile().getName(), xpPoints);
-                        spawnDropAt(deathLevel, deathPos, capsule);
+                        drops.add(capsule);
                         capsuleDropped = true;
-                        player.setExperienceLevels(0);
-                        player.setExperiencePoints(0);
+                        clearXp = true;
                     }
                     if (!shouldDropInstalledOnDeath(effective, slot)) {
                         continue;
                     }
-                    spawnDropAt(deathLevel, deathPos, sanitizeStoredInventoryNbt(effective, provider));
+                    drops.add(sanitizeStoredInventoryNbt(effective, provider));
                     continue;
                 }
 
                 if (shouldDropInstalledOnDeath(effective, slot)) {
-                    spawnDropAt(deathLevel, deathPos, sanitizeStoredInventoryNbt(effective, provider));
+                    drops.add(sanitizeStoredInventoryNbt(effective, provider));
                 }
             }
         }
@@ -658,7 +720,7 @@ public final class CloneTransferService {
             if (st != null && !st.isEmpty() && st.is(ModTags.Items.DATA_SHARDS)) {
                 ItemStack copy = st.copy();
                 copy.setCount(1);
-                spawnDropAt(deathLevel, deathPos, copy);
+                drops.add(copy);
             }
         }
         for (int i = 0; i < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; i++) {
@@ -666,32 +728,33 @@ public final class CloneTransferService {
             if (st != null && !st.isEmpty() && st.is(ModTags.Items.QUICKHACK_SHARDS)) {
                 ItemStack copy = st.copy();
                 copy.setCount(1);
-                spawnDropAt(deathLevel, deathPos, copy);
+                drops.add(copy);
             }
         }
         for (int i = 0; i < SpinalInjectorItem.SLOT_COUNT; i++) {
             ItemStack st = data.getSpinalInjectorStack(i);
             if (st != null && !st.isEmpty()) {
-                spawnDropAt(deathLevel, deathPos, st.copy());
+                drops.add(st.copy());
             }
         }
         for (int i = 0; i < ArmCannonItem.SLOT_COUNT; i++) {
             ItemStack st = data.getArmCannonStack(i);
             if (st != null && !st.isEmpty()) {
-                spawnDropAt(deathLevel, deathPos, st.copy());
+                drops.add(st.copy());
             }
         }
         for (int i = 0; i < PlayerCyberwareData.HEAT_ENGINE_SLOT_COUNT; i++) {
             ItemStack st = data.getHeatEngineStack(i);
             if (st != null && !st.isEmpty()) {
-                spawnDropAt(deathLevel, deathPos, st.copy());
+                drops.add(st.copy());
             }
         }
         ItemStack faceplate = data.getFaceplateMaskStack();
         if (faceplate != null && !faceplate.isEmpty()) {
-            spawnDropAt(deathLevel, deathPos, faceplate.copy());
-            clearFaceplateAlias(player);
+            drops.add(faceplate.copy());
         }
+
+        return new PendingDeathDrops(drops, clearXp);
     }
 
     private static void clearStaleHumanityModifiers(ServerPlayer player) {
@@ -803,5 +866,9 @@ public final class CloneTransferService {
     }
 
     private record ResolvedTarget(CloneBodyRecord body, ServerLevel level, BlockPos capsulePos) {
+    }
+
+    private record PendingDeathDrops(List<ItemStack> drops, boolean clearXp) {
+        private static final PendingDeathDrops EMPTY = new PendingDeathDrops(List.of(), false);
     }
 }

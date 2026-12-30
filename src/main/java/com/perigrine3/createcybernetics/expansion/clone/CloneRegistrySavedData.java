@@ -361,6 +361,9 @@ public final class CloneRegistrySavedData extends SavedData {
             CloneBodyRecord current = entry.bodies.get(idx);
             if (current.status() != newStatus) {
                 entry.bodies.set(idx, current.withStatus(newStatus));
+                if (newStatus == CloneBodyStatus.DESTROYED && bodyId.equals(entry.activeBodyId)) {
+                    entry.activeBodyId = null;
+                }
                 setDirty();
             }
             return true;
@@ -413,8 +416,14 @@ public final class CloneRegistrySavedData extends SavedData {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(updatedPreviousBody, "updatedPreviousBody");
         Objects.requireNonNull(targetBodyId, "targetBodyId");
+        if (updatedPreviousBody.bodyId().equals(targetBodyId)) {
+            return false;
+        }
         synchronized (this.lock) {
-            PlayerCloneEntry entry = getOrCreateEntry(playerId);
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null) {
+                return false;
+            }
             int targetIdx = entry.indexOf(targetBodyId);
             if (targetIdx < 0) {
                 return false;

@@ -4,6 +4,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientNetworkState;
@@ -424,12 +425,17 @@ public final class ExpansionPayloads {
             if (arr == null) {
                 continue;
             }
-            for (InstalledCyberware installed : arr) {
+            for (int i = 0; i < arr.length; i++) {
+                InstalledCyberware installed = arr[i];
                 if (installed == null) {
                     continue;
                 }
                 ItemStack stack = installed.getItem();
                 if (stack != null && !stack.isEmpty()) {
+                    ItemStack def = DefaultOrgans.get(slot, i);
+                    if (def != null && !def.isEmpty() && stack.is(def.getItem())) {
+                        continue;
+                    }
                     extracted.add(stack.copy());
                     if (extracted.size() >= MAX_BODY_IMPLANTS) {
                         return extracted;

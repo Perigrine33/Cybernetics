@@ -20,8 +20,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -35,6 +37,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -114,6 +117,15 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     }
 
     /**
+     * Returns the cached cyberware data of the body inside this capsule for client/menu rendering.
+     * May be {@code null} when the capsule is empty.
+     */
+    @Nullable
+    public PlayerCyberwareData getBodyCyberwareData() {
+        return this.bodyCyberware;
+    }
+
+    /**
      * Returns defensive copies of all non-empty, non-default cyberware stacks installed in the stored body.
      */
     public List<ItemStack> getInstalledImplantStacks() {
@@ -158,6 +170,9 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
         if (be.ticker % 20 == 0) {
             be.syncWithRegistry(sl);
+            if (be.energyStorage.consumePendingSync()) {
+                be.syncToClients();
+            }
         }
 
         if (be.storedBodyId == null || be.ownerUuid == null) {
@@ -306,7 +321,38 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             return false;
         }
 
-        // Check incompatibility in both directions against every other installed implant.
+        // Enforce tag-based organ requirements (e.g., HEART_ITEMS, INTESTINES_ITEMS, LUNGS_ITEMS, EYES_ITEMS).
+        Set<TagKey<Item>> requiredTags = cwItem.requiresCyberwareTags(singleIncoming, slot);
+        if (requiredTags != null && !requiredTags.isEmpty()) {
+            boolean satisfiesAnyTag = false;
+            for (int i = 0; i < slot.size && !satisfiesAnyTag; i++) {
+                if (i == index) {
+                    continue;
+                }
+                InstalledCyberware installed = data.get(slot, i);
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack installedStack = installed.getItem();
+                if (installedStack == null || installedStack.isEmpty()) {
+                    continue;
+                }
+                for (TagKey<Item> reqTag : requiredTags) {
+                    if (reqTag != null && cwItem.matchesCyberwareTagAsInstalled(installedStack, slot, reqTag)) {
+                        satisfiesAnyTag = true;
+                        break;
+                    }
+                }
+            }
+            if (!satisfiesAnyTag) {
+                return false;
+            }
+        }
+
+        Set<TagKey<Item>> incomingSameSlotBadTags = cwItem.sameSlotIncompatibleCyberwareTags(singleIncoming, slot);
+        boolean checkIncomingSameSlotBad = incomingSameSlotBadTags != null && !incomingSameSlotBadTags.isEmpty();
+
+        // Check incompatibility in both directions (including same-slot tag exclusions) against every other installed implant.
         for (CyberwareSlot otherSlot : CyberwareSlot.values()) {
             for (int otherIdx = 0; otherIdx < otherSlot.size; otherIdx++) {
                 if (otherSlot == slot && otherIdx == index) {
@@ -326,6 +372,19 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 if (otherStack.getItem() instanceof ICyberwareItem otherCw
                         && otherCw.isIncompatibleWith(otherStack, otherSlot, singleIncoming, slot)) {
                     return false;
+                }
+                if (otherSlot == slot) {
+                    if (checkIncomingSameSlotBad
+                            && cwItem.matchesAnyCyberwareTagAsInstalled(otherStack, otherSlot, incomingSameSlotBadTags)) {
+                        return false;
+                    }
+                    if (otherStack.getItem() instanceof ICyberwareItem otherCw) {
+                        Set<TagKey<Item>> otherSameSlotBadTags = otherCw.sameSlotIncompatibleCyberwareTags(otherStack, otherSlot);
+                        if (otherSameSlotBadTags != null && !otherSameSlotBadTags.isEmpty()
+                                && otherCw.matchesAnyCyberwareTagAsInstalled(singleIncoming, slot, otherSameSlotBadTags)) {
+                            return false;
+                        }
+                    }
                 }
             }
         }
@@ -378,6 +437,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         if (!previousNonDefault.isEmpty()) {
             giveOrDropItem(player, previousNonDefault);
         }
+        player.inventoryMenu.broadcastChanges();
 
         CloneBodyRecord updated = record.withSnapshot(
                 data.serializeNBT(sl.registryAccess()),
@@ -442,6 +502,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
         data.recomputeHumanityBaseFromInstalled();
         giveOrDropItem(player, removedStack);
+        player.inventoryMenu.broadcastChanges();
 
         CloneBodyRecord updated = record.withSnapshot(
                 data.serializeNBT(sl.registryAccess()),
@@ -524,37 +585,41 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             return;
         }
 
-        if (this.bodyCyberware == null && this.ownerUuid != null && this.storedBodyId != null) {
-            Optional<CloneBodyRecord> recordOpt = CloneRegistrySavedData.get(sl).getBody(this.ownerUuid, this.storedBodyId);
-            if (recordOpt.isPresent() && recordOpt.get().status() != CloneBodyStatus.DESTROYED) {
-                this.bodyCyberware = loadCyberwareFromRecord(recordOpt.get(), sl.registryAccess());
-            }
-        }
+        if (this.ownerUuid != null && this.storedBodyId != null) {
+            CloneRegistrySavedData registry = CloneRegistrySavedData.get(sl);
+            Optional<CloneBodyRecord> recordOpt = registry.getBody(this.ownerUuid, this.storedBodyId);
+            if (recordOpt.isPresent()) {
+                CloneBodyRecord record = recordOpt.get();
+                // Only drop implants and destroy records for inactive bodies stored in the capsule.
+                // ACTIVE bodies are currently inhabited by the player; DESTROYED records were already dropped.
+                if (record.status() == CloneBodyStatus.GROWING || record.status() == CloneBodyStatus.READY) {
+                    PlayerCyberwareData dropSource = (this.bodyCyberware != null)
+                            ? this.bodyCyberware
+                            : loadCyberwareFromRecord(record, sl.registryAccess());
 
-        if (this.bodyCyberware != null) {
-            double dropX = this.worldPosition.getX() + 0.5D;
-            double dropY = this.worldPosition.getY() + 0.5D;
-            double dropZ = this.worldPosition.getZ() + 0.5D;
+                    double dropX = this.worldPosition.getX() + 0.5D;
+                    double dropY = this.worldPosition.getY() + 0.5D;
+                    double dropZ = this.worldPosition.getZ() + 0.5D;
 
-            for (CyberwareSlot slot : CyberwareSlot.values()) {
-                for (int i = 0; i < slot.size; i++) {
-                    InstalledCyberware installed = this.bodyCyberware.get(slot, i);
-                    if (installed == null) {
-                        continue;
+                    for (CyberwareSlot slot : CyberwareSlot.values()) {
+                        for (int i = 0; i < slot.size; i++) {
+                            InstalledCyberware installed = dropSource.get(slot, i);
+                            if (installed == null) {
+                                continue;
+                            }
+                            ItemStack stack = installed.getItem();
+                            if (stack == null || stack.isEmpty() || isDefaultOrganAt(stack, slot, i)) {
+                                continue;
+                            }
+                            ItemEntity entity = new ItemEntity(sl, dropX, dropY, dropZ, stack.copy());
+                            entity.setDefaultPickUpDelay();
+                            sl.addFreshEntity(entity);
+                        }
                     }
-                    ItemStack stack = installed.getItem();
-                    if (stack == null || stack.isEmpty() || isDefaultOrganAt(stack, slot, i)) {
-                        continue;
-                    }
-                    ItemEntity entity = new ItemEntity(sl, dropX, dropY, dropZ, stack.copy());
-                    entity.setDefaultPickUpDelay();
-                    sl.addFreshEntity(entity);
+
+                    registry.updateStatus(this.ownerUuid, this.storedBodyId, CloneBodyStatus.DESTROYED);
                 }
             }
-        }
-
-        if (this.ownerUuid != null && this.storedBodyId != null) {
-            CloneRegistrySavedData.get(sl).updateStatus(this.ownerUuid, this.storedBodyId, CloneBodyStatus.DESTROYED);
         }
 
         this.storedBodyId = null;
@@ -775,7 +840,11 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
      */
     public static final class CapsuleEnergyStorage extends EnergyStorage {
 
+        private static final int SYNC_DELTA_THRESHOLD = 500;
+
         private final CloningCapsuleBlockEntity owner;
+        private int lastSyncedEnergy = 0;
+        private boolean pendingSync = false;
 
         public CapsuleEnergyStorage(CloningCapsuleBlockEntity owner, int capacity, int maxReceive) {
             super(capacity, maxReceive, 0);
@@ -787,7 +856,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             int received = super.receiveEnergy(maxReceive, simulate);
             if (received > 0 && !simulate) {
                 this.owner.setChanged();
-                this.owner.syncToClients();
+                markDirtyOrSyncNow();
             }
             return received;
         }
@@ -797,7 +866,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             int extracted = super.extractEnergy(maxExtract, simulate);
             if (extracted > 0 && !simulate) {
                 this.owner.setChanged();
-                this.owner.syncToClients();
+                markDirtyOrSyncNow();
             }
             return extracted;
         }
@@ -807,6 +876,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             if (this.energy != clamped) {
                 this.energy = clamped;
                 this.owner.setChanged();
+                this.lastSyncedEnergy = clamped;
+                this.pendingSync = false;
                 this.owner.syncToClients();
             }
         }
@@ -820,11 +891,40 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
             this.energy -= amount;
             this.owner.setChanged();
+            if (Math.abs(this.energy - this.lastSyncedEnergy) >= SYNC_DELTA_THRESHOLD || this.energy == 0) {
+                this.lastSyncedEnergy = this.energy;
+                this.pendingSync = false;
+                this.owner.syncToClients();
+            } else {
+                this.pendingSync = true;
+            }
             return true;
         }
 
         void setEnergyInternalSilent(int amount) {
             this.energy = Mth.clamp(amount, 0, this.capacity);
+            this.lastSyncedEnergy = this.energy;
+            this.pendingSync = false;
+        }
+
+        boolean consumePendingSync() {
+            if (!this.pendingSync) {
+                return false;
+            }
+            this.pendingSync = false;
+            this.lastSyncedEnergy = this.energy;
+            return true;
+        }
+
+        private void markDirtyOrSyncNow() {
+            boolean hitBoundary = (this.energy == 0 || this.energy == this.capacity) && this.energy != this.lastSyncedEnergy;
+            if (hitBoundary || Math.abs(this.energy - this.lastSyncedEnergy) >= SYNC_DELTA_THRESHOLD) {
+                this.lastSyncedEnergy = this.energy;
+                this.pendingSync = false;
+                this.owner.syncToClients();
+            } else {
+                this.pendingSync = true;
+            }
         }
     }
 }

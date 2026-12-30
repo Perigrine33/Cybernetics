@@ -81,6 +81,17 @@ public final class HeartExpansionEvents {
     private HeartExpansionEvents() {
     }
 
+    /**
+     * Clears transient per-player heart-implant caches (e.g. after consciousness transfer between bodies).
+     */
+    public static void clearTransientState(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        ADRENALINE_WAS_ACTIVE.remove(playerId);
+        LAST_KINETIC_POS.remove(playerId);
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.register(HeartExpansionEvents.class);
     }

@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -201,11 +202,22 @@ public class CloningCapsuleBlock extends BaseEntityBlock {
         if (level instanceof ServerLevel sl
                 && player instanceof ServerPlayer sp
                 && level.getBlockEntity(pos) instanceof CloningCapsuleBlockEntity be) {
-            if (be.getOwnerUuid() == null) {
+            UUID ownerUuid = be.getOwnerUuid();
+            if (ownerUuid == null) {
                 be.setOwnerUuid(sp.getUUID());
+            } else if (!ownerUuid.equals(sp.getUUID()) && !sp.hasPermissions(2)) {
+                sp.displayClientMessage(Component.literal("Capsule: Owned by another player"), true);
+                return InteractionResult.CONSUME;
             }
             be.syncWithRegistry(sl);
             ExpansionPayloads.sendCloneList(sp);
+            sp.openMenu(
+                    new SimpleMenuProvider(
+                            (containerId, inv, p) -> new CloningCapsuleMenu(containerId, inv, pos),
+                            Component.translatable("block.createcybernetics.clone_capsule")
+                    ),
+                    pos
+            );
             sp.displayClientMessage(buildStatusMessage(sl, be), true);
         }
 

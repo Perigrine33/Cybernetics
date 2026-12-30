@@ -2,6 +2,7 @@ package com.perigrine3.createcybernetics.expansion.clone;
 
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
@@ -11,13 +12,14 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Deferred registries for the Cloning Capsule block, item, BlockEntity, and capabilities.
+ * Deferred registries for the Cloning Capsule block, item, BlockEntity, menu, and capabilities.
  */
 public final class CloneBlocks {
 
@@ -25,6 +27,8 @@ public final class CloneBlocks {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ExpansionIds.MOD_ID);
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ExpansionIds.MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENU_TYPES =
+            DeferredRegister.create(Registries.MENU, ExpansionIds.MOD_ID);
 
     public static final DeferredBlock<CloningCapsuleBlock> CLONE_CAPSULE = BLOCKS.register(
             "clone_capsule",
@@ -47,6 +51,12 @@ public final class CloneBlocks {
                     () -> BlockEntityType.Builder.of(CloningCapsuleBlockEntity::new, CLONE_CAPSULE.get()).build(null)
             );
 
+    public static final DeferredHolder<MenuType<?>, MenuType<CloningCapsuleMenu>> CLONING_CAPSULE_MENU =
+            MENU_TYPES.register(
+                    "clone_capsule",
+                    () -> IMenuTypeExtension.create(CloningCapsuleMenu::new)
+            );
+
     private CloneBlocks() {
     }
 
@@ -54,6 +64,7 @@ public final class CloneBlocks {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
+        MENU_TYPES.register(modEventBus);
         modEventBus.addListener(CloneBlocks::registerCapabilities);
     }
 

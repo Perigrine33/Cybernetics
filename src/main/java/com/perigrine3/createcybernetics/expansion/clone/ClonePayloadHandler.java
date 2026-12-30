@@ -75,6 +75,14 @@ public final class ClonePayloadHandler {
         if (basePos == null) {
             return;
         }
+        double baseDistSq = player.distanceToSqr(
+                basePos.getX() + 0.5D,
+                basePos.getY() + 0.5D,
+                basePos.getZ() + 0.5D
+        );
+        if (baseDistSq > MAX_CAPSULE_REACH_SQ) {
+            return;
+        }
 
         if (!(level.getBlockEntity(basePos) instanceof CloningCapsuleBlockEntity capsule)) {
             return;
@@ -95,10 +103,7 @@ public final class ClonePayloadHandler {
                 if (slot == null || payload.slotIndex() < 0 || payload.slotIndex() >= slot.size) {
                     return;
                 }
-                ItemStack incoming = player.getMainHandItem();
-                if (incoming.isEmpty()) {
-                    incoming = player.getOffhandItem();
-                }
+                ItemStack incoming = resolveIncomingImplant(player, payload.text());
                 if (!incoming.isEmpty()) {
                     capsule.installImplant(player, incoming, slot, payload.slotIndex());
                 }
@@ -126,6 +131,9 @@ public final class ClonePayloadHandler {
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
         UUID playerId = player.getUUID();
         registry.getBody(playerId, payload.bodyId()).ifPresent(existing -> {
+            if (existing.status() == CloneBodyStatus.DESTROYED) {
+                return;
+            }
             CloneBodyRecord renamed = existing.withCustomName(payload.text());
             if (!renamed.customName().equals(existing.customName())) {
                 registry.upsertBody(playerId, renamed);
@@ -161,5 +169,26 @@ public final class ClonePayloadHandler {
             return null;
         }
         return CYBERWARE_SLOTS[ordinal];
+    }
+
+    private static ItemStack resolveIncomingImplant(ServerPlayer player, @Nullable String text) {
+        if (text != null && !text.isBlank()) {
+            try {
+                int invIndex = Integer.parseInt(text.trim());
+                if (invIndex >= 0 && invIndex < player.getInventory().items.size()) {
+                    ItemStack stack = player.getInventory().items.get(invIndex);
+                    if (!stack.isEmpty()) {
+                        return stack;
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+                // Fall back to held items when text is not an inventory slot index.
+            }
+        }
+        ItemStack mainHand = player.getMainHandItem();
+        if (!mainHand.isEmpty()) {
+            return mainHand;
+        }
+        return player.getOffhandItem();
     }
 }
