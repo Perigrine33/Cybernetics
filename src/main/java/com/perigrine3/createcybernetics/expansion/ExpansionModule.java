@@ -38,6 +38,7 @@ public final class ExpansionModule {
 
         ExpansionItems.register(modEventBus);
         ExpansionAttachments.register(modEventBus);
+        modEventBus.addListener(ExpansionCreativeTabs::onBuildCreativeModeTabContents);
         modContainer.registerConfig(ModConfig.Type.COMMON, ExpansionConfig.SPEC, ExpansionIds.CONFIG_FILE);
 
         modEventBus.addListener(ExpansionPayloads::register);
