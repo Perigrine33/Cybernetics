@@ -626,8 +626,8 @@ public final class ExpansionConfig {
                     .comment("Energy granted when digesting raw organic matter.")
                     .defineInRange("energyPerOrganic", 80, 0, 100000);
             consumeDurationTicks = builder
-                    .comment("Hold duration in ticks to consume inedible organic matter (28 = 1.4s).")
-                    .defineInRange("consumeDurationTicks", 28, 5, 100);
+                    .comment("Eat duration in ticks to consume inedible organic matter (32 = 1.6s, matches vanilla food).")
+                    .defineInRange("consumeDurationTicks", 32, 5, 100);
             plantNutrition = builder
                     .comment("Hunger points restored per inedible plant organic item (4 = 2 drumsticks).")
                     .defineInRange("plantNutrition", 4, 1, 20);
@@ -669,8 +669,8 @@ public final class ExpansionConfig {
                     .comment("Humanity cost while installed.")
                     .defineInRange("humanityCost", 8, 0, 100);
             consumeDurationTicks = builder
-                    .comment("Hold duration in ticks to consume boiler fuel (28 = 1.4s).")
-                    .defineInRange("consumeDurationTicks", 28, 5, 100);
+                    .comment("Eat duration in ticks to consume boiler fuel (32 = 1.6s, matches vanilla food).")
+                    .defineInRange("consumeDurationTicks", 32, 5, 100);
             coalEnergy = builder
                     .comment("Instant energy granted when burning coal or charcoal.")
                     .defineInRange("coalEnergy", 250, 0, 100000);

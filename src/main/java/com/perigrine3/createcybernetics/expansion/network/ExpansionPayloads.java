@@ -13,7 +13,6 @@ import com.perigrine3.createcybernetics.expansion.clone.CloneBodyStatus;
 import com.perigrine3.createcybernetics.expansion.clone.ClonePayloadHandler;
 import com.perigrine3.createcybernetics.expansion.clone.CloneRegistrySavedData;
 import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlockEntity;
-import com.perigrine3.createcybernetics.expansion.event.OrgansExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAbility;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
@@ -85,11 +84,6 @@ public final class ExpansionPayloads {
                 AbilityActionPayload.TYPE,
                 AbilityActionPayload.STREAM_CODEC,
                 ExpansionPayloads::onAbilityAction
-        );
-        registrar.playToServer(
-                OrganConsumeHoldPayload.TYPE,
-                OrganConsumeHoldPayload.STREAM_CODEC,
-                ExpansionPayloads::onOrganConsumeHold
         );
         registrar.playToClient(
                 SonarPulsePayload.TYPE,
@@ -504,14 +498,6 @@ public final class ExpansionPayloads {
         });
     }
 
-    private static void onOrganConsumeHold(OrganConsumeHoldPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer serverPlayer) {
-                OrgansExpansionEvents.onConsumeHoldPacket(serverPlayer, payload.held());
-            }
-        });
-    }
-
     private static void onSonarPulse(SonarPulsePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (FMLEnvironment.dist == Dist.CLIENT) {
@@ -861,19 +847,6 @@ public final class ExpansionPayloads {
 
         @Override
         public Type<CloneActionC2SPayload> type() {
-            return TYPE;
-        }
-    }
-
-    public record OrganConsumeHoldPayload(boolean held) implements CustomPacketPayload {
-        public static final Type<OrganConsumeHoldPayload> TYPE = new Type<>(ExpansionIds.of("organ_consume_hold"));
-        public static final StreamCodec<ByteBuf, OrganConsumeHoldPayload> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, OrganConsumeHoldPayload::held,
-                OrganConsumeHoldPayload::new
-        );
-
-        @Override
-        public Type<OrganConsumeHoldPayload> type() {
             return TYPE;
         }
     }
