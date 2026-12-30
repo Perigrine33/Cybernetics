@@ -12,6 +12,10 @@ import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -31,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.SuspiciousStewEffects;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -48,15 +53,22 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Event handlers for Stage 3B cyber-intestine implants:
  * Bio-Reactor, Steam Boiler, Carbon Filter, and Alchemical Distiller.
- * Registered explicitly via {@link #register()} from {@code ExpansionModule}.
+ *
+ * <p>Edible items (including tainted/raw organic food) always use vanilla eating animations
+ * and durations; Bio-Reactor bonuses apply on {@link LivingEntityUseItemEvent.Finish}.
+ * Inedible items (plant matter and boiler fuels) use a timed hold-to-consume session
+ * with sounds, particles, progress display, and clean cancellation on release or slot switch.
  */
 public final class OrgansExpansionEvents {
 
     private static final int DEFAULT_BIO_ENERGY = 80;
-    private static final int DEFAULT_BIO_NUTRITION = 3;
-    private static final double DEFAULT_BIO_SATURATION = 0.3D;
-    private static final double DEFAULT_BIO_NORMAL_SAT_MULT = 0.8D;
+    private static final int DEFAULT_BIO_CONSUME_TICKS = 28;
+    private static final int DEFAULT_BIO_PLANT_NUTRITION = 4;
+    private static final double DEFAULT_BIO_PLANT_SATURATION = 3.6D;
+    private static final int DEFAULT_BIO_TAINTED_TARGET_NUTRITION = 7;
+    private static final double DEFAULT_BIO_TAINTED_TARGET_SATURATION = 7.0D;
 
+    private static final int DEFAULT_STEAM_CONSUME_TICKS = 28;
     private static final int DEFAULT_STEAM_COAL_ENERGY = 250;
     private static final int DEFAULT_STEAM_LAVA_ENERGY = 1000;
     private static final double DEFAULT_STEAM_COAL_HEAT = 22.0D;
@@ -66,15 +78,43 @@ public final class OrgansExpansionEvents {
 
     private static final double DEFAULT_CARBON_SAT_MULT = 1.4D;
     private static final long FOOD_POISON_SHIELD_TICKS = 40L;
+    private static final long HOLD_HEARTBEAT_TIMEOUT_TICKS = 10L;
 
     private static final double DEFAULT_ALCH_BASE_MULT = 1.0D;
     private static final double DEFAULT_ALCH_POS_MULT = 1.5D;
     private static final double DEFAULT_ALCH_NEG_MULT = 1.15D;
 
+    private static final Map<UUID, Integer> PRE_EAT_FOOD = new ConcurrentHashMap<>();
     private static final Map<UUID, Float> PRE_EAT_SATURATION = new ConcurrentHashMap<>();
     private static final Map<UUID, ItemStack> START_POTION_SNAPSHOT = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> FOOD_POISON_SHIELD_UNTIL = new ConcurrentHashMap<>();
-    private static final Set<UUID> EATING_POISON_FOOD = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> EATING_PROTECTED_FOOD = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, ConsumeSession> ACTIVE_CONSUMES = new ConcurrentHashMap<>();
+
+    private enum ConsumeKind {
+        BIOREACTOR_PLANT,
+        STEAM_BOILER_FUEL
+    }
+
+    private static final class ConsumeSession {
+        final ConsumeKind kind;
+        final InteractionHand hand;
+        final int hotbarSlot;
+        final ItemStack snapshot;
+        final int durationTicks;
+        int elapsedTicks;
+        long lastSeenGameTime;
+
+        ConsumeSession(ConsumeKind kind, InteractionHand hand, int hotbarSlot, ItemStack snapshot, int durationTicks, long gameTime) {
+            this.kind = kind;
+            this.hand = hand;
+            this.hotbarSlot = hotbarSlot;
+            this.snapshot = snapshot;
+            this.durationTicks = Math.max(1, durationTicks);
+            this.elapsedTicks = 0;
+            this.lastSeenGameTime = gameTime;
+        }
+    }
 
     private OrgansExpansionEvents() {
     }
@@ -97,6 +137,21 @@ public final class OrgansExpansionEvents {
 
     public static boolean hasPowered(Player player, Item item) {
         return findOrgan(player, item, true);
+    }
+
+    public static void onConsumeHoldPacket(ServerPlayer player, boolean held) {
+        if (player == null) {
+            return;
+        }
+        UUID uuid = player.getUUID();
+        if (!held) {
+            cancelConsumeSession(player, true);
+        } else {
+            ConsumeSession session = ACTIVE_CONSUMES.get(uuid);
+            if (session != null) {
+                session.lastSeenGameTime = player.level().getGameTime();
+            }
+        }
     }
 
     private static boolean findOrgan(Player player, Item item, boolean requirePowered) {
@@ -160,29 +215,132 @@ public final class OrgansExpansionEvents {
             }
         }
 
-        // Priority 2: Steam Boiler fuel consumption
-        if (isBoilerFuel(stack)
-                && hasInstalled(player, ExpansionItems.ORGANSUPGRADES_STEAMBOILER.get())) {
-            if (!player.level().isClientSide && player instanceof ServerPlayer sp) {
-                handleSteamBoilerFuel(sp, event.getHand(), stack);
-            }
-            event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(player.level().isClientSide));
+        // Never intercept edible items! Rotten flesh, spider eyes, poisonous potatoes, raw meat/fish,
+        // sweet berries, dried kelp, and normal foods all use vanilla eating duration & animation.
+        if (stack.getFoodProperties(player) != null) {
             return;
         }
 
-        // Priority 3: Bioreactor raw organic matter digestion (prevents vanilla rotten flesh hunger)
-        if (isOrganicMatter(stack)
-                && hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get())) {
+        // Priority 2: Steam Boiler timed consumption of inedible fuels
+        if (isBoilerFuel(stack)
+                && hasInstalled(player, ExpansionItems.ORGANSUPGRADES_STEAMBOILER.get())) {
+            if (requiresShiftForConsume(stack) && !player.isShiftKeyDown()) {
+                return;
+            }
             if (!player.level().isClientSide && player instanceof ServerPlayer sp) {
-                handleBioreactorOrganic(sp, stack);
+                int duration = ExpansionConfig.SPEC.isLoaded()
+                        ? ExpansionConfig.STEAM_BOILER.consumeDurationTicks.get()
+                        : DEFAULT_STEAM_CONSUME_TICKS;
+                beginOrHeartbeatSession(sp, ConsumeKind.STEAM_BOILER_FUEL, event.getHand(), stack, duration);
             }
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(player.level().isClientSide));
+            event.setCancellationResult(InteractionResult.CONSUME);
+            return;
+        }
+
+        // Priority 3: Bio-Reactor timed consumption of inedible plant organics
+        if (isInediblePlantOrganic(stack)
+                && hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get())) {
+            if (requiresShiftForConsume(stack) && !player.isShiftKeyDown()) {
+                return;
+            }
+            if (!player.level().isClientSide && player instanceof ServerPlayer sp) {
+                int duration = ExpansionConfig.SPEC.isLoaded()
+                        ? ExpansionConfig.BIO_REACTOR.consumeDurationTicks.get()
+                        : DEFAULT_BIO_CONSUME_TICKS;
+                beginOrHeartbeatSession(sp, ConsumeKind.BIOREACTOR_PLANT, event.getHand(), stack, duration);
+            }
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.CONSUME);
         }
     }
 
-    private static void handleSteamBoilerFuel(ServerPlayer player, InteractionHand hand, ItemStack stack) {
+    private static void beginOrHeartbeatSession(
+            ServerPlayer player,
+            ConsumeKind kind,
+            InteractionHand hand,
+            ItemStack stack,
+            int durationTicks
+    ) {
+        UUID uuid = player.getUUID();
+        long now = player.level().getGameTime();
+        int hotbarSlot = player.getInventory().selected;
+
+        ConsumeSession existing = ACTIVE_CONSUMES.get(uuid);
+        if (existing != null
+                && existing.kind == kind
+                && existing.hand == hand
+                && existing.hotbarSlot == hotbarSlot
+                && ItemStack.isSameItemSameComponents(existing.snapshot, stack)) {
+            existing.lastSeenGameTime = now;
+            return;
+        }
+
+        ConsumeSession session = new ConsumeSession(kind, hand, hotbarSlot, stack.copyWithCount(1), durationTicks, now);
+        ACTIVE_CONSUMES.put(uuid, session);
+        playConsumeFeedback(player, session);
+    }
+
+    private static void cancelConsumeSession(ServerPlayer player, boolean clearActionBar) {
+        if (ACTIVE_CONSUMES.remove(player.getUUID()) != null && clearActionBar) {
+            player.displayClientMessage(Component.empty(), true);
+        }
+    }
+
+    private static void playConsumeFeedback(ServerPlayer player, ConsumeSession session) {
+        ServerLevel level = player.serverLevel();
+        Vec3 look = player.getLookAngle();
+        Vec3 front = player.getEyePosition().add(look.scale(0.55D)).add(0.0D, -0.15D, 0.0D);
+
+        if (session.kind == ConsumeKind.BIOREACTOR_PLANT) {
+            player.level().playSound(
+                    null,
+                    player.blockPosition(),
+                    SoundEvents.GENERIC_EAT,
+                    SoundSource.PLAYERS,
+                    0.55F,
+                    0.85F + player.getRandom().nextFloat() * 0.3F
+            );
+            level.sendParticles(
+                    new ItemParticleOption(ParticleTypes.ITEM, session.snapshot),
+                    front.x, front.y, front.z,
+                    4, 0.12D, 0.08D, 0.12D, 0.04D
+            );
+        } else {
+            player.level().playSound(
+                    null,
+                    player.blockPosition(),
+                    SoundEvents.FURNACE_FIRE_CRACKLE,
+                    SoundSource.PLAYERS,
+                    0.65F,
+                    0.9F + player.getRandom().nextFloat() * 0.25F
+            );
+            level.sendParticles(
+                    ParticleTypes.SMOKE,
+                    front.x, front.y, front.z,
+                    3, 0.10D, 0.08D, 0.10D, 0.02D
+            );
+            level.sendParticles(
+                    ParticleTypes.FLAME,
+                    front.x, front.y, front.z,
+                    2, 0.08D, 0.06D, 0.08D, 0.01D
+            );
+        }
+    }
+
+    private static Component buildProgressBar(ConsumeSession session) {
+        int totalBars = 10;
+        float ratio = Mth.clamp((float) session.elapsedTicks / (float) session.durationTicks, 0.0F, 1.0F);
+        int filled = Mth.clamp(Math.round(ratio * totalBars), 0, totalBars);
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < totalBars; i++) {
+            sb.append(i < filled ? '█' : '░');
+        }
+        sb.append("] ").append(Math.round(ratio * 100.0F)).append('%');
+        return Component.literal(sb.toString());
+    }
+
+    private static void completeSteamBoilerFuel(ServerPlayer player, InteractionHand hand, ItemStack stack) {
         boolean isLava = stack.is(Items.LAVA_BUCKET);
         boolean isCoal = stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
         boolean loaded = ExpansionConfig.SPEC.isLoaded();
@@ -195,18 +353,17 @@ public final class OrgansExpansionEvents {
             energy = loaded ? ExpansionConfig.STEAM_BOILER.lavaEnergy.get() : DEFAULT_STEAM_LAVA_ENERGY;
             heatGain = loaded ? ExpansionConfig.STEAM_BOILER.lavaHeatGain.get() : DEFAULT_STEAM_LAVA_HEAT;
             nutrition = 6;
-            saturation = 0.8F;
+            saturation = 6.0F;
         } else if (isCoal) {
             energy = loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : DEFAULT_STEAM_COAL_ENERGY;
             heatGain = loaded ? ExpansionConfig.STEAM_BOILER.coalHeatGain.get() : DEFAULT_STEAM_COAL_HEAT;
             nutrition = 3;
-            saturation = 0.4F;
+            saturation = 3.0F;
         } else {
-            // Planks / sticks minor fuel
             energy = (loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : DEFAULT_STEAM_COAL_ENERGY) / 4;
             heatGain = (loaded ? ExpansionConfig.STEAM_BOILER.coalHeatGain.get() : DEFAULT_STEAM_COAL_HEAT) * 0.3D;
             nutrition = 1;
-            saturation = 0.15F;
+            saturation = 1.0F;
         }
         double fireThreshold = loaded
                 ? ExpansionConfig.STEAM_BOILER.overheatFireDamageThreshold.get()
@@ -222,7 +379,7 @@ public final class OrgansExpansionEvents {
             }
         }
 
-        player.getFoodData().eat(nutrition, saturation);
+        addExactFoodAndSaturation(player.getFoodData(), nutrition, saturation);
 
         if (player.hasData(ModAttachments.CYBERWARE)) {
             PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
@@ -247,23 +404,22 @@ public final class OrgansExpansionEvents {
                 0.9F + player.getRandom().nextFloat() * 0.2F
         );
 
-        // Synergy with Cryo Condenser: active cryo cooling suppresses boiler overheat ignition
         if (state.getOverheat() >= fireThreshold && !LungsExpansionEvents.isCryoCoolingActive(player)) {
             player.igniteForSeconds(fireSeconds);
         }
     }
 
-    private static void handleBioreactorOrganic(ServerPlayer player, ItemStack stack) {
+    private static void completeBioreactorPlant(ServerPlayer player, ItemStack stack) {
         boolean loaded = ExpansionConfig.SPEC.isLoaded();
         int energy = loaded ? ExpansionConfig.BIO_REACTOR.energyPerOrganic.get() : DEFAULT_BIO_ENERGY;
-        int nutrition = loaded ? ExpansionConfig.BIO_REACTOR.nutritionBonus.get() : DEFAULT_BIO_NUTRITION;
-        double saturation = loaded ? ExpansionConfig.BIO_REACTOR.saturationBonus.get() : DEFAULT_BIO_SATURATION;
+        int nutrition = loaded ? ExpansionConfig.BIO_REACTOR.plantNutrition.get() : DEFAULT_BIO_PLANT_NUTRITION;
+        float saturation = (float) (loaded ? ExpansionConfig.BIO_REACTOR.plantSaturation.get() : DEFAULT_BIO_PLANT_SATURATION);
 
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }
 
-        player.getFoodData().eat(nutrition, (float) saturation);
+        addExactFoodAndSaturation(player.getFoodData(), nutrition, saturation);
 
         if (player.hasData(ModAttachments.CYBERWARE)) {
             PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
@@ -277,11 +433,21 @@ public final class OrgansExpansionEvents {
         player.level().playSound(
                 null,
                 player.blockPosition(),
-                SoundEvents.GENERIC_EAT,
+                SoundEvents.PLAYER_BURP,
                 SoundSource.PLAYERS,
-                0.7F,
+                0.6F,
                 0.9F + player.getRandom().nextFloat() * 0.2F
         );
+    }
+
+    /**
+     * Adds exact hunger and saturation points without applying Minecraft's {@code nutrition * mod * 2} multiplier.
+     */
+    private static void addExactFoodAndSaturation(FoodData foodData, int addFood, float addSaturation) {
+        int newFood = Mth.clamp(foodData.getFoodLevel() + Math.max(0, addFood), 0, 20);
+        foodData.setFoodLevel(newFood);
+        float newSat = Mth.clamp(foodData.getSaturationLevel() + Math.max(0.0F, addSaturation), 0.0F, newFood);
+        foodData.setSaturation(newSat);
     }
 
     @SubscribeEvent
@@ -296,16 +462,19 @@ public final class OrgansExpansionEvents {
             boolean hasBio = hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get());
             boolean hasCarbon = hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get());
             if (hasBio || hasCarbon) {
+                PRE_EAT_FOOD.put(uuid, player.getFoodData().getFoodLevel());
                 PRE_EAT_SATURATION.put(uuid, player.getFoodData().getSaturationLevel());
             } else {
+                PRE_EAT_FOOD.remove(uuid);
                 PRE_EAT_SATURATION.remove(uuid);
             }
 
-            // Also flag active poison-food eating so MobEffectEvent.Applicable fired inside finishUsingItem is blocked.
-            if (hasCarbon && isFoodPoisonItem(item)) {
-                EATING_POISON_FOOD.add(uuid);
+            boolean protectFromFoodToxins = (hasCarbon && isFoodPoisonItem(item))
+                    || (hasBio && isEdibleTaintedOrganic(item));
+            if (protectFromFoodToxins) {
+                EATING_PROTECTED_FOOD.add(uuid);
             } else {
-                EATING_POISON_FOOD.remove(uuid);
+                EATING_PROTECTED_FOOD.remove(uuid);
             }
         }
 
@@ -324,9 +493,10 @@ public final class OrgansExpansionEvents {
             return;
         }
         UUID uuid = player.getUUID();
+        PRE_EAT_FOOD.remove(uuid);
         PRE_EAT_SATURATION.remove(uuid);
         START_POTION_SNAPSHOT.remove(uuid);
-        EATING_POISON_FOOD.remove(uuid);
+        EATING_PROTECTED_FOOD.remove(uuid);
     }
 
     @SubscribeEvent
@@ -336,19 +506,55 @@ public final class OrgansExpansionEvents {
         }
         UUID uuid = player.getUUID();
         ItemStack finishedItem = event.getItem();
+        Integer preFood = PRE_EAT_FOOD.remove(uuid);
         Float preSat = PRE_EAT_SATURATION.remove(uuid);
         ItemStack potionSnap = START_POTION_SNAPSHOT.remove(uuid);
-        EATING_POISON_FOOD.remove(uuid);
+        EATING_PROTECTED_FOOD.remove(uuid);
 
+        boolean hasBio = hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get());
         boolean hasCarbonPowered = hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get());
+        boolean isTaintedOrganic = isEdibleTaintedOrganic(finishedItem);
 
-        // Carbon Filter: maintain poison/hunger/nausea shield after eating toxic food
-        if (hasCarbonPowered && isFoodPoisonItem(finishedItem)) {
+        // Shield against poison/hunger/nausea during post-eat tick window
+        if ((hasCarbonPowered && isFoodPoisonItem(finishedItem)) || (hasBio && isTaintedOrganic)) {
             FOOD_POISON_SHIELD_UNTIL.put(uuid, player.level().getGameTime() + FOOD_POISON_SHIELD_TICKS);
+            if (hasBio && isTaintedOrganic) {
+                player.removeEffect(MobEffects.POISON);
+                player.removeEffect(MobEffects.HUNGER);
+                player.removeEffect(MobEffects.CONFUSION);
+            }
         }
 
-        // Saturation delta scaling: Carbon Filter +40% bonus (Bio-Reactor normal-food penalty removed per rebalance)
-        if (preSat != null && finishedItem.getFoodProperties(player) != null && hasCarbonPowered) {
+        // Bio-Reactor on edible tainted/raw organic food: raise total food/sat to target & grant FE
+        if (hasBio && isTaintedOrganic && finishedItem.getFoodProperties(player) != null) {
+            boolean loaded = ExpansionConfig.SPEC.isLoaded();
+            int targetNutrition = loaded
+                    ? ExpansionConfig.BIO_REACTOR.taintedTargetNutrition.get()
+                    : DEFAULT_BIO_TAINTED_TARGET_NUTRITION;
+            float targetSaturation = (float) (loaded
+                    ? ExpansionConfig.BIO_REACTOR.taintedTargetSaturation.get()
+                    : DEFAULT_BIO_TAINTED_TARGET_SATURATION);
+            int energy = loaded
+                    ? ExpansionConfig.BIO_REACTOR.energyPerOrganic.get()
+                    : DEFAULT_BIO_ENERGY;
+
+            FoodData foodData = player.getFoodData();
+            int foodGained = (preFood != null) ? Math.max(0, foodData.getFoodLevel() - preFood) : finishedItem.getFoodProperties(player).nutrition();
+            float satGained = (preSat != null) ? Math.max(0.0F, foodData.getSaturationLevel() - preSat) : 0.0F;
+            int bonusFood = Math.max(0, targetNutrition - foodGained);
+            float bonusSat = Math.max(0.0F, targetSaturation - satGained);
+            addExactFoodAndSaturation(foodData, bonusFood, bonusSat);
+
+            if (player instanceof ServerPlayer sp && sp.hasData(ModAttachments.CYBERWARE)) {
+                PlayerCyberwareData data = sp.getData(ModAttachments.CYBERWARE);
+                if (data != null) {
+                    data.receiveEnergy(sp, energy);
+                    data.setDirty();
+                    ModAttachments.syncCyberware(sp);
+                }
+            }
+        } else if (preSat != null && finishedItem.getFoodProperties(player) != null && hasCarbonPowered) {
+            // Carbon Filter +40% saturation bonus on regular food (no Bio-Reactor penalty!)
             FoodData foodData = player.getFoodData();
             float currentSat = foodData.getSaturationLevel();
             float delta = currentSat - preSat;
@@ -392,48 +598,8 @@ public final class OrgansExpansionEvents {
             }
         }
 
-        boolean loaded = ExpansionConfig.SPEC.isLoaded();
-        double posMult = loaded
-                ? ExpansionConfig.ALCHEMICAL_DISTILLER.positiveDurationMultiplier.get()
-                : DEFAULT_ALCH_POS_MULT;
-        double negMult = loaded
-                ? ExpansionConfig.ALCHEMICAL_DISTILLER.negativeDurationMultiplier.get()
-                : DEFAULT_ALCH_NEG_MULT;
-
         for (MobEffectInstance inst : contents.getAllEffects()) {
-            if (inst == null) {
-                continue;
-            }
-            Holder<MobEffect> holder = inst.getEffect();
-            MobEffect effect = holder.value();
-            if (effect.isInstantenous()) {
-                continue;
-            }
-            int baseDuration = inst.getDuration();
-            if (baseDuration <= 0) {
-                // Skip zero and infinite (-1) durations
-                continue;
-            }
-            double mult = effect.isBeneficial() ? posMult : negMult;
-            int extendedDuration = Math.max(1, Mth.floor(baseDuration * mult));
-            MobEffectInstance active = player.getEffect(holder);
-            if (active != null) {
-                if (active.isInfiniteDuration()) {
-                    continue;
-                }
-                if (active.getAmplifier() > inst.getAmplifier()
-                        || (active.getAmplifier() == inst.getAmplifier() && active.getDuration() >= extendedDuration)) {
-                    continue;
-                }
-            }
-            player.addEffect(new MobEffectInstance(
-                    holder,
-                    extendedDuration,
-                    inst.getAmplifier(),
-                    inst.isAmbient(),
-                    inst.isVisible(),
-                    inst.showIcon()
-            ));
+            extendActiveEffect(player, inst);
         }
     }
 
@@ -501,9 +667,10 @@ public final class OrgansExpansionEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide) {
             return;
         }
+
         // Carbon Filter passive cleanup: clears residual nausea/poison (e.g. from Oregrinder synergy)
         if ((player.tickCount % 20) == 0 && hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get())) {
             if (player.hasEffect(MobEffects.CONFUSION)) {
@@ -511,6 +678,53 @@ public final class OrgansExpansionEvents {
             }
             if (player.hasEffect(MobEffects.POISON)) {
                 player.removeEffect(MobEffects.POISON);
+            }
+        }
+
+        // Advance active timed consumption session for inedible organics / boiler fuels
+        ConsumeSession session = ACTIVE_CONSUMES.get(player.getUUID());
+        if (session == null) {
+            return;
+        }
+        if (!player.isAlive() || player.isSpectator()) {
+            cancelConsumeSession(player, false);
+            return;
+        }
+        long now = player.level().getGameTime();
+        if (now - session.lastSeenGameTime > HOLD_HEARTBEAT_TIMEOUT_TICKS) {
+            cancelConsumeSession(player, true);
+            return;
+        }
+        if (player.getInventory().selected != session.hotbarSlot) {
+            cancelConsumeSession(player, true);
+            return;
+        }
+        ItemStack handStack = player.getItemInHand(session.hand);
+        if (handStack.isEmpty() || !ItemStack.isSameItemSameComponents(handStack, session.snapshot)) {
+            cancelConsumeSession(player, true);
+            return;
+        }
+        boolean stillInstalled = session.kind == ConsumeKind.BIOREACTOR_PLANT
+                ? hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get())
+                : hasInstalled(player, ExpansionItems.ORGANSUPGRADES_STEAMBOILER.get());
+        if (!stillInstalled) {
+            cancelConsumeSession(player, true);
+            return;
+        }
+
+        session.elapsedTicks++;
+        if (session.elapsedTicks % 5 == 0) {
+            playConsumeFeedback(player, session);
+        }
+        player.displayClientMessage(buildProgressBar(session), true);
+
+        if (session.elapsedTicks >= session.durationTicks) {
+            ACTIVE_CONSUMES.remove(player.getUUID());
+            player.displayClientMessage(Component.empty(), true);
+            if (session.kind == ConsumeKind.BIOREACTOR_PLANT) {
+                completeBioreactorPlant(player, handStack);
+            } else {
+                completeSteamBoilerFuel(player, session.hand, handStack);
             }
         }
     }
@@ -527,14 +741,16 @@ public final class OrgansExpansionEvents {
         if (!inst.is(MobEffects.POISON) && !inst.is(MobEffects.HUNGER) && !inst.is(MobEffects.CONFUSION)) {
             return;
         }
-        if (!hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get())) {
-            return;
-        }
         UUID uuid = player.getUUID();
-        boolean eatingPoisonFood = EATING_POISON_FOOD.contains(uuid);
+        boolean eatingProtected = EATING_PROTECTED_FOOD.contains(uuid);
         Long shieldUntil = FOOD_POISON_SHIELD_UNTIL.get(uuid);
         boolean shieldActive = shieldUntil != null && player.level().getGameTime() <= shieldUntil;
-        if (eatingPoisonFood || shieldActive) {
+        if (!eatingProtected && !shieldActive) {
+            return;
+        }
+        boolean hasProtection = hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get())
+                || hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get());
+        if (hasProtection) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
         }
     }
@@ -542,10 +758,12 @@ public final class OrgansExpansionEvents {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid = event.getEntity().getUUID();
+        PRE_EAT_FOOD.remove(uuid);
         PRE_EAT_SATURATION.remove(uuid);
         START_POTION_SNAPSHOT.remove(uuid);
         FOOD_POISON_SHIELD_UNTIL.remove(uuid);
-        EATING_POISON_FOOD.remove(uuid);
+        EATING_PROTECTED_FOOD.remove(uuid);
+        ACTIVE_CONSUMES.remove(uuid);
     }
 
     public static void executeAlchemicalTrigger(ServerPlayer player, ExpansionPlayerState state) {
@@ -628,6 +846,19 @@ public final class OrgansExpansionEvents {
         }
     }
 
+    private static boolean requiresShiftForConsume(ItemStack stack) {
+        return stack.is(Items.LAVA_BUCKET)
+                || stack.is(Tags.Items.SEEDS)
+                || stack.is(ItemTags.LEAVES)
+                || stack.is(ItemTags.SAPLINGS)
+                || stack.is(ItemTags.FLOWERS)
+                || stack.is(ItemTags.PLANKS)
+                || stack.is(Items.SHORT_GRASS)
+                || stack.is(Items.FERN)
+                || stack.is(Items.DEAD_BUSH)
+                || stack.is(Items.KELP);
+    }
+
     private static boolean isBoilerFuel(ItemStack stack) {
         return stack.is(Items.COAL)
                 || stack.is(Items.CHARCOAL)
@@ -636,7 +867,18 @@ public final class OrgansExpansionEvents {
                 || stack.is(Items.STICK);
     }
 
-    private static boolean isOrganicMatter(ItemStack stack) {
+    private static boolean isInediblePlantOrganic(ItemStack stack) {
+        return stack.is(Tags.Items.SEEDS)
+                || stack.is(ItemTags.LEAVES)
+                || stack.is(ItemTags.SAPLINGS)
+                || stack.is(ItemTags.FLOWERS)
+                || stack.is(Items.SHORT_GRASS)
+                || stack.is(Items.FERN)
+                || stack.is(Items.DEAD_BUSH)
+                || stack.is(Items.KELP);
+    }
+
+    private static boolean isEdibleTaintedOrganic(ItemStack stack) {
         return stack.is(Items.ROTTEN_FLESH)
                 || stack.is(Items.SPIDER_EYE)
                 || stack.is(Items.POISONOUS_POTATO)
@@ -648,17 +890,7 @@ public final class OrgansExpansionEvents {
                 || stack.is(Items.COD)
                 || stack.is(Items.SALMON)
                 || stack.is(Items.TROPICAL_FISH)
-                || stack.is(Items.PUFFERFISH)
-                || stack.is(Tags.Items.SEEDS)
-                || stack.is(ItemTags.LEAVES)
-                || stack.is(ItemTags.SAPLINGS)
-                || stack.is(ItemTags.FLOWERS)
-                || stack.is(Items.SHORT_GRASS)
-                || stack.is(Items.FERN)
-                || stack.is(Items.DEAD_BUSH)
-                || stack.is(Items.SWEET_BERRIES)
-                || stack.is(Items.KELP)
-                || stack.is(Items.DRIED_KELP);
+                || stack.is(Items.PUFFERFISH);
     }
 
     private static boolean isFoodPoisonItem(ItemStack stack) {

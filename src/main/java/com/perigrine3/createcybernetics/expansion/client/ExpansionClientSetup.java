@@ -18,6 +18,7 @@ public final class ExpansionClientSetup {
         NeoForge.EVENT_BUS.register(ExpansionWorldRenderer.class);
         NeoForge.EVENT_BUS.register(ExpansionTelescopeClient.class);
         NeoForge.EVENT_BUS.register(ExpansionSteamParticlesClient.class);
+        NeoForge.EVENT_BUS.register(OrganConsumeClientWatcher.class);
         NeoForge.EVENT_BUS.addListener(ExpansionClientSetup::onClientLogout);
     }
 
@@ -26,5 +27,6 @@ public final class ExpansionClientSetup {
         ExpansionHudOverlay.clearCache();
         ExpansionTelescopeClient.reset();
         ExpansionSteamParticlesClient.reset();
+        OrganConsumeClientWatcher.reset();
     }
 }
