@@ -25,16 +25,20 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.component.SuspiciousStewEffects;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
 import java.util.Set;
@@ -180,14 +184,30 @@ public final class OrgansExpansionEvents {
 
     private static void handleSteamBoilerFuel(ServerPlayer player, InteractionHand hand, ItemStack stack) {
         boolean isLava = stack.is(Items.LAVA_BUCKET);
+        boolean isCoal = stack.is(Items.COAL) || stack.is(Items.CHARCOAL);
         boolean loaded = ExpansionConfig.SPEC.isLoaded();
 
-        int energy = isLava
-                ? (loaded ? ExpansionConfig.STEAM_BOILER.lavaEnergy.get() : DEFAULT_STEAM_LAVA_ENERGY)
-                : (loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : DEFAULT_STEAM_COAL_ENERGY);
-        double heatGain = isLava
-                ? (loaded ? ExpansionConfig.STEAM_BOILER.lavaHeatGain.get() : DEFAULT_STEAM_LAVA_HEAT)
-                : (loaded ? ExpansionConfig.STEAM_BOILER.coalHeatGain.get() : DEFAULT_STEAM_COAL_HEAT);
+        int energy;
+        double heatGain;
+        int nutrition;
+        float saturation;
+        if (isLava) {
+            energy = loaded ? ExpansionConfig.STEAM_BOILER.lavaEnergy.get() : DEFAULT_STEAM_LAVA_ENERGY;
+            heatGain = loaded ? ExpansionConfig.STEAM_BOILER.lavaHeatGain.get() : DEFAULT_STEAM_LAVA_HEAT;
+            nutrition = 6;
+            saturation = 0.8F;
+        } else if (isCoal) {
+            energy = loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : DEFAULT_STEAM_COAL_ENERGY;
+            heatGain = loaded ? ExpansionConfig.STEAM_BOILER.coalHeatGain.get() : DEFAULT_STEAM_COAL_HEAT;
+            nutrition = 3;
+            saturation = 0.4F;
+        } else {
+            // Planks / sticks minor fuel
+            energy = (loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : DEFAULT_STEAM_COAL_ENERGY) / 4;
+            heatGain = (loaded ? ExpansionConfig.STEAM_BOILER.coalHeatGain.get() : DEFAULT_STEAM_COAL_HEAT) * 0.3D;
+            nutrition = 1;
+            saturation = 0.15F;
+        }
         double fireThreshold = loaded
                 ? ExpansionConfig.STEAM_BOILER.overheatFireDamageThreshold.get()
                 : DEFAULT_STEAM_FIRE_THRESHOLD;
@@ -201,6 +221,8 @@ public final class OrgansExpansionEvents {
                 giveBackOrDrop(player, hand, stack, new ItemStack(Items.BUCKET));
             }
         }
+
+        player.getFoodData().eat(nutrition, saturation);
 
         if (player.hasData(ModAttachments.CYBERWARE)) {
             PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
@@ -325,25 +347,16 @@ public final class OrgansExpansionEvents {
             FOOD_POISON_SHIELD_UNTIL.put(uuid, player.level().getGameTime() + FOOD_POISON_SHIELD_TICKS);
         }
 
-        // Combined saturation delta scaling (Bio-Reactor normal food penalty * Carbon Filter boost)
-        if (preSat != null && finishedItem.getFoodProperties(player) != null) {
+        // Saturation delta scaling: Carbon Filter +40% bonus (Bio-Reactor normal-food penalty removed per rebalance)
+        if (preSat != null && finishedItem.getFoodProperties(player) != null && hasCarbonPowered) {
             FoodData foodData = player.getFoodData();
             float currentSat = foodData.getSaturationLevel();
             float delta = currentSat - preSat;
             if (delta > 0.0F) {
                 boolean loaded = ExpansionConfig.SPEC.isLoaded();
-                float mult = 1.0F;
-                if (!isOrganicMatter(finishedItem)
-                        && hasInstalled(player, ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get())) {
-                    mult *= (float) (loaded
-                            ? ExpansionConfig.BIO_REACTOR.normalFoodSaturationMultiplier.get()
-                            : DEFAULT_BIO_NORMAL_SAT_MULT);
-                }
-                if (hasCarbonPowered) {
-                    mult *= (float) (loaded
-                            ? ExpansionConfig.CARBON_FILTER.saturationBonusMultiplier.get()
-                            : DEFAULT_CARBON_SAT_MULT);
-                }
+                float mult = (float) (loaded
+                        ? ExpansionConfig.CARBON_FILTER.saturationBonusMultiplier.get()
+                        : DEFAULT_CARBON_SAT_MULT);
                 if (Math.abs(mult - 1.0F) > 1.0E-4F) {
                     float adjusted = Mth.clamp(preSat + delta * mult, 0.0F, foodData.getFoodLevel());
                     foodData.setSaturation(adjusted);
@@ -352,12 +365,15 @@ public final class OrgansExpansionEvents {
         }
 
         // Alchemical Distiller: auto-load first potion drunk and extend active non-instant effect durations
+        // from potions AND buffing food (golden apples, enchanted golden apples, suspicious stew).
         if (hasInstalled(player, ExpansionItems.ORGANSUPGRADES_ALCHEMICALDISTILLER.get())) {
             ItemStack potionStack = (finishedItem.is(Items.POTION) && finishedItem.has(DataComponents.POTION_CONTENTS))
                     ? finishedItem
                     : potionSnap;
             if (potionStack != null && !potionStack.isEmpty() && potionStack.is(Items.POTION)) {
                 handleAlchemicalPotionDrunk(player, potionStack);
+            } else {
+                handleAlchemicalBuffFood(player, finishedItem);
             }
         }
     }
@@ -418,6 +434,84 @@ public final class OrgansExpansionEvents {
                     inst.isVisible(),
                     inst.showIcon()
             ));
+        }
+    }
+
+    private static void handleAlchemicalBuffFood(Player player, ItemStack foodStack) {
+        if (foodStack == null || foodStack.isEmpty()) {
+            return;
+        }
+        FoodProperties props = foodStack.getFoodProperties(player);
+        if (props != null) {
+            for (FoodProperties.PossibleEffect possible : props.effects()) {
+                if (possible != null) {
+                    extendActiveEffect(player, possible.effect());
+                }
+            }
+        }
+        SuspiciousStewEffects stew = foodStack.get(DataComponents.SUSPICIOUS_STEW_EFFECTS);
+        if (stew != null) {
+            for (SuspiciousStewEffects.Entry entry : stew.effects()) {
+                if (entry != null) {
+                    extendActiveEffect(player, entry.createEffectInstance());
+                }
+            }
+        }
+    }
+
+    private static void extendActiveEffect(Player player, MobEffectInstance inst) {
+        if (inst == null) {
+            return;
+        }
+        Holder<MobEffect> holder = inst.getEffect();
+        MobEffect effect = holder.value();
+        if (effect.isInstantenous()) {
+            return;
+        }
+        int baseDuration = inst.getDuration();
+        if (baseDuration <= 0) {
+            return;
+        }
+        boolean loaded = ExpansionConfig.SPEC.isLoaded();
+        double posMult = loaded
+                ? ExpansionConfig.ALCHEMICAL_DISTILLER.positiveDurationMultiplier.get()
+                : DEFAULT_ALCH_POS_MULT;
+        double negMult = loaded
+                ? ExpansionConfig.ALCHEMICAL_DISTILLER.negativeDurationMultiplier.get()
+                : DEFAULT_ALCH_NEG_MULT;
+        double mult = effect.isBeneficial() ? posMult : negMult;
+        int extendedDuration = Math.max(1, Mth.floor(baseDuration * mult));
+        MobEffectInstance active = player.getEffect(holder);
+        if (active == null || active.isInfiniteDuration()) {
+            return;
+        }
+        if (active.getAmplifier() > inst.getAmplifier()
+                || (active.getAmplifier() == inst.getAmplifier() && active.getDuration() >= extendedDuration)) {
+            return;
+        }
+        player.addEffect(new MobEffectInstance(
+                holder,
+                extendedDuration,
+                inst.getAmplifier(),
+                inst.isAmbient(),
+                inst.isVisible(),
+                inst.showIcon()
+        ));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
+            return;
+        }
+        // Carbon Filter passive cleanup: clears residual nausea/poison (e.g. from Oregrinder synergy)
+        if ((player.tickCount % 20) == 0 && hasPowered(player, ExpansionItems.ORGANSUPGRADES_CARBONFILTER.get())) {
+            if (player.hasEffect(MobEffects.CONFUSION)) {
+                player.removeEffect(MobEffects.CONFUSION);
+            }
+            if (player.hasEffect(MobEffects.POISON)) {
+                player.removeEffect(MobEffects.POISON);
+            }
         }
     }
 
@@ -535,19 +629,30 @@ public final class OrgansExpansionEvents {
     }
 
     private static boolean isBoilerFuel(ItemStack stack) {
-        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL) || stack.is(Items.LAVA_BUCKET);
+        return stack.is(Items.COAL)
+                || stack.is(Items.CHARCOAL)
+                || stack.is(Items.LAVA_BUCKET)
+                || stack.is(ItemTags.PLANKS)
+                || stack.is(Items.STICK);
     }
 
     private static boolean isOrganicMatter(ItemStack stack) {
         return stack.is(Items.ROTTEN_FLESH)
-                || stack.is(Items.WHEAT_SEEDS)
-                || stack.is(Items.MELON_SEEDS)
-                || stack.is(Items.PUMPKIN_SEEDS)
-                || stack.is(Items.BEETROOT_SEEDS)
-                || stack.is(Items.TORCHFLOWER_SEEDS)
-                || stack.is(Items.PITCHER_POD)
+                || stack.is(Items.SPIDER_EYE)
+                || stack.is(Items.POISONOUS_POTATO)
+                || stack.is(Items.BEEF)
+                || stack.is(Items.PORKCHOP)
+                || stack.is(Items.CHICKEN)
+                || stack.is(Items.MUTTON)
+                || stack.is(Items.RABBIT)
+                || stack.is(Items.COD)
+                || stack.is(Items.SALMON)
+                || stack.is(Items.TROPICAL_FISH)
+                || stack.is(Items.PUFFERFISH)
+                || stack.is(Tags.Items.SEEDS)
                 || stack.is(ItemTags.LEAVES)
                 || stack.is(ItemTags.SAPLINGS)
+                || stack.is(ItemTags.FLOWERS)
                 || stack.is(Items.SHORT_GRASS)
                 || stack.is(Items.FERN)
                 || stack.is(Items.DEAD_BUSH)

@@ -3,9 +3,9 @@ package com.perigrine3.createcybernetics.expansion.item.organs;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionItems;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Steam Boiler gut implant: burns coal, charcoal, or lava buckets directly into cyberware energy
- * while generating substantial overheat (synergizes with Cryo Condenser to prevent ignition).
+ * Steam Boiler: full intestines replacement that burns coal, charcoal, lava buckets,
+ * planks, or sticks into cyberware energy and nutrition while generating overheat.
  */
 public class SteamBoilerItem extends Item implements ICyberwareItem {
 
@@ -29,12 +29,7 @@ public class SteamBoilerItem extends Item implements ICyberwareItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
-            tooltip.add(Component.translatable("tooltip.createcybernetics.humanity", getHumanityCost())
-                    .withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("tooltip.createcybernetics.organsupgrades_steamboiler.desc")
-                    .withStyle(ChatFormatting.GRAY));
-        }
+        com.perigrine3.createcybernetics.expansion.ExpansionTooltips.appendImplantTooltip(tooltip, "organsupgrades_steamboiler", getHumanityCost());
     }
 
     @Override
@@ -50,17 +45,31 @@ public class SteamBoilerItem extends Item implements ICyberwareItem {
     }
 
     @Override
-    public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
-        return Set.of(ModTags.Items.INTESTINES_ITEMS);
-    }
-
-    @Override
     public boolean replacesOrgan() {
-        return false;
+        return true;
     }
 
     @Override
     public Set<CyberwareSlot> getReplacedOrgans() {
-        return Set.of();
+        return Set.of(CyberwareSlot.ORGANS);
+    }
+
+    @Override
+    public TagKey<Item> getReplacedOrganItemTag(ItemStack installedStack, CyberwareSlot slot) {
+        return ModTags.Items.INTESTINES_ITEMS;
+    }
+
+    @Override
+    public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(
+                ModItems.BODYPART_INTESTINES.get(),
+                ModItems.ORGANSUPGRADES_OREGRINDER.get(),
+                ExpansionItems.ORGANSUPGRADES_BIOREACTOR.get()
+        );
+    }
+
+    @Override
+    public Set<TagKey<Item>> sameSlotIncompatibleCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(ModTags.Items.INTESTINES_ITEMS);
     }
 }
