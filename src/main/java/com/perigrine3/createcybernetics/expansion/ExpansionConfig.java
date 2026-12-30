@@ -608,6 +608,11 @@ public final class ExpansionConfig {
     public static final class BioReactorConfig {
         public final ModConfigSpec.IntValue humanityCost;
         public final ModConfigSpec.IntValue energyPerOrganic;
+        public final ModConfigSpec.IntValue consumeDurationTicks;
+        public final ModConfigSpec.IntValue plantNutrition;
+        public final ModConfigSpec.DoubleValue plantSaturation;
+        public final ModConfigSpec.IntValue taintedTargetNutrition;
+        public final ModConfigSpec.DoubleValue taintedTargetSaturation;
         public final ModConfigSpec.IntValue nutritionBonus;
         public final ModConfigSpec.DoubleValue saturationBonus;
         public final ModConfigSpec.DoubleValue normalFoodSaturationMultiplier;
@@ -620,21 +625,37 @@ public final class ExpansionConfig {
             energyPerOrganic = builder
                     .comment("Energy granted when digesting raw organic matter.")
                     .defineInRange("energyPerOrganic", 80, 0, 100000);
+            consumeDurationTicks = builder
+                    .comment("Hold duration in ticks to consume inedible organic matter (28 = 1.4s).")
+                    .defineInRange("consumeDurationTicks", 28, 5, 100);
+            plantNutrition = builder
+                    .comment("Hunger points restored per inedible plant organic item (4 = 2 drumsticks).")
+                    .defineInRange("plantNutrition", 4, 1, 20);
+            plantSaturation = builder
+                    .comment("Exact saturation points restored per inedible plant organic item.")
+                    .defineInRange("plantSaturation", 3.6D, 0.0D, 20.0D);
+            taintedTargetNutrition = builder
+                    .comment("Target total hunger points when eating heavy/tainted organic food (7 = 3.5 drumsticks).")
+                    .defineInRange("taintedTargetNutrition", 7, 1, 20);
+            taintedTargetSaturation = builder
+                    .comment("Target total saturation points when eating heavy/tainted organic food.")
+                    .defineInRange("taintedTargetSaturation", 7.0D, 0.0D, 20.0D);
             nutritionBonus = builder
-                    .comment("Hunger points restored per organic item digested.")
-                    .defineInRange("nutritionBonus", 3, 0, 20);
+                    .comment("Legacy alias for plant nutrition (kept for config compatibility).")
+                    .defineInRange("nutritionBonus", 4, 0, 20);
             saturationBonus = builder
-                    .comment("Saturation restored per organic item digested.")
-                    .defineInRange("saturationBonus", 0.3D, 0.0D, 10.0D);
+                    .comment("Legacy alias for plant saturation (kept for config compatibility).")
+                    .defineInRange("saturationBonus", 3.6D, 0.0D, 20.0D);
             normalFoodSaturationMultiplier = builder
-                    .comment("Saturation multiplier applied to normal cooked/standard food (0.8 = -20%).")
-                    .defineInRange("normalFoodSaturationMultiplier", 0.8D, 0.1D, 5.0D);
+                    .comment("Saturation multiplier applied to normal food (1.0 = no penalty).")
+                    .defineInRange("normalFoodSaturationMultiplier", 1.0D, 0.1D, 5.0D);
             builder.pop();
         }
     }
 
     public static final class SteamBoilerConfig {
         public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue consumeDurationTicks;
         public final ModConfigSpec.IntValue coalEnergy;
         public final ModConfigSpec.IntValue lavaEnergy;
         public final ModConfigSpec.DoubleValue coalHeatGain;
@@ -647,6 +668,9 @@ public final class ExpansionConfig {
             humanityCost = builder
                     .comment("Humanity cost while installed.")
                     .defineInRange("humanityCost", 8, 0, 100);
+            consumeDurationTicks = builder
+                    .comment("Hold duration in ticks to consume boiler fuel (28 = 1.4s).")
+                    .defineInRange("consumeDurationTicks", 28, 5, 100);
             coalEnergy = builder
                     .comment("Instant energy granted when burning coal or charcoal.")
                     .defineInRange("coalEnergy", 250, 0, 100000);

@@ -4,8 +4,6 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.util.ModTags;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
@@ -31,12 +29,7 @@ public class CopperRebreatherItem extends Item implements ICyberwareItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
-            tooltip.add(Component.translatable("tooltip.createcybernetics.humanity", getHumanityCost())
-                    .withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("tooltip.createcybernetics.lungsupgrades_copperrebreather.desc")
-                    .withStyle(ChatFormatting.GRAY));
-        }
+        com.perigrine3.createcybernetics.expansion.ExpansionTooltips.appendImplantTooltip(tooltip, "lungsupgrades_copperrebreather", getHumanityCost());
     }
 
     @Override
