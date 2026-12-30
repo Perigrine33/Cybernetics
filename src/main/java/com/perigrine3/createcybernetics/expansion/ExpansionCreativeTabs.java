@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.expansion;
 
+import com.perigrine3.createcybernetics.expansion.clone.CloneBlocks;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -42,7 +43,9 @@ public final class ExpansionCreativeTabs {
             ExpansionItems.EYEUPGRADES_THERMALSCANNER,
             ExpansionItems.EYEUPGRADES_MINERALSONAR,
             ExpansionItems.EYEUPGRADES_OPTICALTELESCOPE,
-            ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION
+            ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION,
+            // Cloning Capsule block
+            CloneBlocks.CLONE_CAPSULE_ITEM
     );
 
     private ExpansionCreativeTabs() {

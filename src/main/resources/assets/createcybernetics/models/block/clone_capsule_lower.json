@@ -1,0 +1,123 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "createcybernetics:block/smooth_titanium",
+    "titanium": "createcybernetics:block/smooth_titanium",
+    "casing": "createcybernetics:block/blankmachine",
+    "core": "createcybernetics:block/machine_casing",
+    "glass": "minecraft:block/light_blue_stained_glass"
+  },
+  "elements": [
+    {
+      "name": "base_pedestal",
+      "from": [0, 0, 0],
+      "to": [16, 4, 16],
+      "faces": {
+        "north": { "uv": [0, 12, 16, 16], "texture": "#casing", "cullface": "north" },
+        "east":  { "uv": [0, 12, 16, 16], "texture": "#casing", "cullface": "east" },
+        "south": { "uv": [0, 12, 16, 16], "texture": "#casing", "cullface": "south" },
+        "west":  { "uv": [0, 12, 16, 16], "texture": "#casing", "cullface": "west" },
+        "up":    { "uv": [0, 0, 16, 16],  "texture": "#titanium" },
+        "down":  { "uv": [0, 0, 16, 16],  "texture": "#casing", "cullface": "down" }
+      }
+    },
+    {
+      "name": "base_collar",
+      "from": [1, 4, 1],
+      "to": [15, 6, 15],
+      "faces": {
+        "north": { "uv": [1, 10, 15, 12], "texture": "#titanium" },
+        "east":  { "uv": [1, 10, 15, 12], "texture": "#titanium" },
+        "south": { "uv": [1, 10, 15, 12], "texture": "#titanium" },
+        "west":  { "uv": [1, 10, 15, 12], "texture": "#titanium" },
+        "up":    { "uv": [1, 1, 15, 15],  "texture": "#casing" }
+      }
+    },
+    {
+      "name": "front_console",
+      "from": [4, 4, 0],
+      "to": [12, 6, 1],
+      "faces": {
+        "north": { "uv": [4, 6, 12, 8], "texture": "#core", "cullface": "north" },
+        "east":  { "uv": [0, 10, 1, 12], "texture": "#casing" },
+        "west":  { "uv": [15, 10, 16, 12], "texture": "#casing" },
+        "up":    { "uv": [4, 0, 12, 1], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "glowing_core_plate",
+      "from": [3, 6, 3],
+      "to": [13, 7, 13],
+      "faces": {
+        "north": { "uv": [3, 9, 13, 10], "texture": "#core" },
+        "east":  { "uv": [3, 9, 13, 10], "texture": "#core" },
+        "south": { "uv": [3, 9, 13, 10], "texture": "#core" },
+        "west":  { "uv": [3, 9, 13, 10], "texture": "#core" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#core" }
+      }
+    },
+    {
+      "name": "strut_nw",
+      "from": [1, 6, 1],
+      "to": [3, 16, 3],
+      "faces": {
+        "north": { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "east":  { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "south": { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "west":  { "uv": [1, 0, 3, 10], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_ne",
+      "from": [13, 6, 1],
+      "to": [15, 16, 3],
+      "faces": {
+        "north": { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "east":  { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "south": { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "west":  { "uv": [1, 0, 3, 10], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_sw",
+      "from": [1, 6, 13],
+      "to": [3, 16, 15],
+      "faces": {
+        "north": { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "east":  { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "south": { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "west":  { "uv": [13, 0, 15, 10], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_se",
+      "from": [13, 6, 13],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "east":  { "uv": [1, 0, 3, 10], "texture": "#titanium" },
+        "south": { "uv": [13, 0, 15, 10], "texture": "#titanium" },
+        "west":  { "uv": [13, 0, 15, 10], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "rear_spine",
+      "from": [3, 6, 14],
+      "to": [13, 16, 15],
+      "faces": {
+        "north": { "uv": [3, 0, 13, 10], "texture": "#core" },
+        "south": { "uv": [3, 0, 13, 10], "texture": "#casing" }
+      }
+    },
+    {
+      "name": "glass_lower",
+      "from": [2, 6, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": { "uv": [2, 0, 14, 10], "texture": "#glass" },
+        "east":  { "uv": [2, 0, 14, 10], "texture": "#glass" },
+        "west":  { "uv": [2, 0, 14, 10], "texture": "#glass" }
+      }
+    }
+  ]
+}

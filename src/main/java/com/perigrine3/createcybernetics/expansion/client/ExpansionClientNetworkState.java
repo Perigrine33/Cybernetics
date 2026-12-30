@@ -8,16 +8,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Client-only cache for expansion network state (active sonar pulses and synced player state).
+ * Client-only cache for expansion network state (active sonar pulses, synced player state, and clone bodies).
  */
 public final class ExpansionClientNetworkState {
     private static List<BlockPos> sonarOres = List.of();
     private static BlockPos sonarOrigin = BlockPos.ZERO;
     private static int sonarRadius = 0;
     private static long sonarExpireGameTime = 0L;
+
+    private static @Nullable UUID activeBodyId = null;
+    private static List<ExpansionPayloads.CloneBodyEntry> cloneBodies = List.of();
 
     private ExpansionClientNetworkState() {
     }
@@ -86,10 +92,28 @@ public final class ExpansionClientNetworkState {
         return gameTime < sonarExpireGameTime && !sonarOres.isEmpty();
     }
 
+    public static void handleCloneList(ExpansionPayloads.CloneListS2CPayload payload) {
+        if (payload == null) {
+            return;
+        }
+        activeBodyId = payload.hasActiveBody() ? payload.activeBodyId() : null;
+        cloneBodies = List.copyOf(payload.bodies());
+    }
+
+    public static List<ExpansionPayloads.CloneBodyEntry> getCloneBodies() {
+        return cloneBodies;
+    }
+
+    public static @Nullable UUID getActiveBodyId() {
+        return activeBodyId;
+    }
+
     public static void clear() {
         sonarOres = List.of();
         sonarOrigin = BlockPos.ZERO;
         sonarRadius = 0;
         sonarExpireGameTime = 0L;
+        activeBodyId = null;
+        cloneBodies = List.of();
     }
 }

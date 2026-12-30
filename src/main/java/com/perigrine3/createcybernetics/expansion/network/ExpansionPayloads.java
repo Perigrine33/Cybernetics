@@ -1,22 +1,37 @@
 package com.perigrine3.createcybernetics.expansion.network;
 
+import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientNetworkState;
+import com.perigrine3.createcybernetics.expansion.clone.CloneBodyRecord;
+import com.perigrine3.createcybernetics.expansion.clone.CloneBodyStatus;
+import com.perigrine3.createcybernetics.expansion.clone.ClonePayloadHandler;
+import com.perigrine3.createcybernetics.expansion.clone.CloneRegistrySavedData;
+import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlockEntity;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAbility;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.Tags;
@@ -24,11 +39,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -43,7 +61,11 @@ import java.util.function.Predicate;
  */
 public final class ExpansionPayloads {
     public static final int MAX_SONAR_RESULTS = 256;
+    public static final int MAX_CLONE_BODIES = 64;
+    public static final int MAX_BODY_IMPLANTS = 70;
     private static final int MAX_SONAR_RADIUS = 24;
+    private static final int MAX_DIMENSION_ID_LENGTH = 256;
+    private static final UUID ZERO_UUID = new UUID(0L, 0L);
 
     private static final Map<ExpansionAbility, Predicate<ServerPlayer>> REQUIREMENTS =
             new ConcurrentHashMap<>();
@@ -71,6 +93,16 @@ public final class ExpansionPayloads {
                 StateSyncPayload.TYPE,
                 StateSyncPayload.STREAM_CODEC,
                 ExpansionPayloads::onStateSync
+        );
+        registrar.playToClient(
+                CloneListS2CPayload.TYPE,
+                CloneListS2CPayload.STREAM_CODEC,
+                ExpansionPayloads::onCloneList
+        );
+        registrar.playToServer(
+                CloneActionC2SPayload.TYPE,
+                CloneActionC2SPayload.STREAM_CODEC,
+                ExpansionPayloads::onCloneAction
         );
     }
 
@@ -285,6 +317,158 @@ public final class ExpansionPayloads {
         ExpansionAttachments.get(player).setSonarActiveTicks(durationTicks);
     }
 
+    public static void sendCloneList(ServerPlayer player) {
+        if (player == null || player.getServer() == null) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        CloneRegistrySavedData registry = CloneRegistrySavedData.get(server);
+        UUID playerId = player.getUUID();
+        Optional<UUID> activeBodyOpt = registry.getActiveBodyId(playerId);
+        List<CloneBodyRecord> records = registry.getBodies(playerId);
+
+        int limit = Math.min(records.size(), MAX_CLONE_BODIES);
+        List<CloneBodyEntry> entries = new ArrayList<>(limit);
+        for (int i = 0; i < limit; i++) {
+            CloneBodyRecord record = records.get(i);
+            if (record == null) {
+                continue;
+            }
+            entries.add(buildCloneBodyEntry(player, server, record));
+        }
+
+        PacketDistributor.sendToPlayer(player, new CloneListS2CPayload(
+                activeBodyOpt.isPresent(),
+                activeBodyOpt.orElse(ZERO_UUID),
+                entries
+        ));
+    }
+
+    private static CloneBodyEntry buildCloneBodyEntry(
+            ServerPlayer player,
+            MinecraftServer server,
+            CloneBodyRecord record
+    ) {
+        BlockPos capsulePos = record.capsulePos();
+        boolean hasCapsulePos = capsulePos != null;
+        int growthProgress = record.growthProgress();
+        int energyStored = 0;
+        int energyCapacity = 0;
+        float kineticRpm = 0.0F;
+        List<ItemStack> implants = null;
+
+        if (capsulePos != null) {
+            ServerLevel targetLevel = server.getLevel(record.dimension());
+            if (targetLevel != null && targetLevel.isInWorldBounds(capsulePos) && targetLevel.hasChunkAt(capsulePos)) {
+                BlockPos basePos = capsulePos;
+                BlockState state = targetLevel.getBlockState(basePos);
+                if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+                        && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+                    BlockPos below = basePos.below();
+                    if (targetLevel.isInWorldBounds(below) && targetLevel.hasChunkAt(below)) {
+                        basePos = below;
+                    }
+                }
+                BlockEntity be = targetLevel.getBlockEntity(basePos);
+                if (be instanceof CloningCapsuleBlockEntity capsule) {
+                    energyStored = capsule.getEnergyStored();
+                    energyCapacity = capsule.getEnergyCapacity();
+                    kineticRpm = capsule.getLastKineticRpm();
+                    UUID storedBodyId = capsule.getStoredBodyId();
+                    if (record.bodyId().equals(storedBodyId)) {
+                        growthProgress = capsule.getGrowthProgress();
+                        List<ItemStack> liveImplants = capsule.getInstalledImplantStacks();
+                        if (liveImplants != null) {
+                            implants = liveImplants;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (implants == null) {
+            implants = extractImplantsFromNbt(player, record.cyberwareNbt());
+        }
+
+        return new CloneBodyEntry(
+                record.bodyId(),
+                record.customName(),
+                record.dimension().location().toString(),
+                hasCapsulePos,
+                hasCapsulePos ? capsulePos : BlockPos.ZERO,
+                record.status(),
+                growthProgress,
+                record.timestamp(),
+                implants,
+                energyStored,
+                energyCapacity,
+                kineticRpm
+        );
+    }
+
+    private static List<ItemStack> extractImplantsFromNbt(ServerPlayer player, CompoundTag cyberwareNbt) {
+        if (cyberwareNbt == null || cyberwareNbt.isEmpty()) {
+            return List.of();
+        }
+        PlayerCyberwareData temp = new PlayerCyberwareData();
+        temp.deserializeNBT(cyberwareNbt, player.registryAccess());
+        List<ItemStack> extracted = new ArrayList<>();
+        for (CyberwareSlot slot : CyberwareSlot.values()) {
+            InstalledCyberware[] arr = temp.getAll().get(slot);
+            if (arr == null) {
+                continue;
+            }
+            for (InstalledCyberware installed : arr) {
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack stack = installed.getItem();
+                if (stack != null && !stack.isEmpty()) {
+                    extracted.add(stack.copy());
+                    if (extracted.size() >= MAX_BODY_IMPLANTS) {
+                        return extracted;
+                    }
+                }
+            }
+        }
+        return extracted;
+    }
+
+    private static List<ItemStack> clampImplantStacks(@Nullable List<ItemStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) {
+            return List.of();
+        }
+        int limit = Math.min(stacks.size(), MAX_BODY_IMPLANTS);
+        List<ItemStack> out = new ArrayList<>(limit);
+        for (int i = 0; i < limit; i++) {
+            ItemStack stack = stacks.get(i);
+            out.add((stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack.copy());
+        }
+        return List.copyOf(out);
+    }
+
+    private static List<CloneBodyEntry> clampCloneEntries(@Nullable List<CloneBodyEntry> entries) {
+        if (entries == null || entries.isEmpty()) {
+            return List.of();
+        }
+        int limit = Math.min(entries.size(), MAX_CLONE_BODIES);
+        List<CloneBodyEntry> out = new ArrayList<>(limit);
+        for (int i = 0; i < limit; i++) {
+            CloneBodyEntry entry = entries.get(i);
+            if (entry != null) {
+                out.add(entry);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static String truncateUtf(@Nullable String raw, int maxLength) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.length() > maxLength ? raw.substring(0, maxLength) : raw;
+    }
+
     private static List<BlockPos> clampPositions(List<BlockPos> orePositions) {
         if (orePositions == null || orePositions.isEmpty()) {
             return List.of();
@@ -324,6 +508,22 @@ public final class ExpansionPayloads {
         });
     }
 
+    private static void onCloneList(CloneListS2CPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist == Dist.CLIENT) {
+                ClientBridge.handleCloneList(payload);
+            }
+        });
+    }
+
+    private static void onCloneAction(CloneActionC2SPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                ClonePayloadHandler.handleAction(serverPlayer, payload);
+            }
+        });
+    }
+
     private static final class ClientBridge {
         private ClientBridge() {
         }
@@ -334,6 +534,10 @@ public final class ExpansionPayloads {
 
         private static void handleStateSync(StateSyncPayload payload) {
             ExpansionClientNetworkState.handleStateSync(payload);
+        }
+
+        private static void handleCloneList(CloneListS2CPayload payload) {
+            ExpansionClientNetworkState.handleCloneList(payload);
         }
     }
 
@@ -433,6 +637,210 @@ public final class ExpansionPayloads {
 
         @Override
         public Type<StateSyncPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public enum CloneAction {
+        START_GROWTH,
+        RENAME_BODY,
+        TRANSFER_CONSCIOUSNESS,
+        INSTALL_IMPLANT_TO_CAPSULE,
+        REMOVE_IMPLANT_FROM_CAPSULE;
+
+        private static final CloneAction[] VALUES = values();
+
+        public static final StreamCodec<ByteBuf, CloneAction> STREAM_CODEC = ByteBufCodecs.idMapper(
+                ordinal -> VALUES[Mth.clamp(ordinal, 0, VALUES.length - 1)],
+                Enum::ordinal
+        );
+
+        public static @Nullable CloneAction byOrdinal(int ordinal) {
+            if (ordinal < 0 || ordinal >= VALUES.length) {
+                return null;
+            }
+            return VALUES[ordinal];
+        }
+    }
+
+    public record CloneBodyEntry(
+            UUID bodyId,
+            String customName,
+            String dimensionId,
+            boolean hasCapsulePos,
+            BlockPos capsulePos,
+            CloneBodyStatus status,
+            int growthProgress,
+            long timestamp,
+            List<ItemStack> implants,
+            int energyStored,
+            int energyCapacity,
+            float kineticRpm
+    ) {
+        private static final CloneBodyStatus[] STATUSES = CloneBodyStatus.values();
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, CloneBodyEntry> STREAM_CODEC = StreamCodec.of(
+                (buf, entry) -> {
+                    buf.writeUUID(entry.bodyId());
+                    buf.writeUtf(entry.customName(), CloneBodyRecord.MAX_NAME_LENGTH);
+                    buf.writeUtf(entry.dimensionId(), MAX_DIMENSION_ID_LENGTH);
+                    buf.writeBoolean(entry.hasCapsulePos());
+                    BlockPos.STREAM_CODEC.encode(buf, entry.capsulePos());
+                    buf.writeVarInt(entry.status().ordinal());
+                    buf.writeVarInt(entry.growthProgress());
+                    buf.writeLong(entry.timestamp());
+                    List<ItemStack> list = entry.implants();
+                    int count = Math.min(list.size(), MAX_BODY_IMPLANTS);
+                    buf.writeVarInt(count);
+                    for (int i = 0; i < count; i++) {
+                        ItemStack stack = list.get(i);
+                        ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack == null ? ItemStack.EMPTY : stack);
+                    }
+                    buf.writeVarInt(entry.energyStored());
+                    buf.writeVarInt(entry.energyCapacity());
+                    buf.writeFloat(entry.kineticRpm());
+                },
+                buf -> {
+                    UUID bodyId = buf.readUUID();
+                    String customName = buf.readUtf(CloneBodyRecord.MAX_NAME_LENGTH);
+                    String dimensionId = buf.readUtf(MAX_DIMENSION_ID_LENGTH);
+                    boolean hasCapsulePos = buf.readBoolean();
+                    BlockPos capsulePos = BlockPos.STREAM_CODEC.decode(buf);
+                    int statusOrdinal = buf.readVarInt();
+                    CloneBodyStatus status = STATUSES[Mth.clamp(statusOrdinal, 0, STATUSES.length - 1)];
+                    int growthProgress = buf.readVarInt();
+                    long timestamp = buf.readLong();
+                    int rawCount = buf.readVarInt();
+                    int count = Mth.clamp(rawCount, 0, MAX_BODY_IMPLANTS);
+                    List<ItemStack> implants = new ArrayList<>(count);
+                    for (int i = 0; i < count; i++) {
+                        implants.add(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf));
+                    }
+                    int energyStored = buf.readVarInt();
+                    int energyCapacity = buf.readVarInt();
+                    float kineticRpm = buf.readFloat();
+                    return new CloneBodyEntry(
+                            bodyId,
+                            customName,
+                            dimensionId,
+                            hasCapsulePos,
+                            capsulePos,
+                            status,
+                            growthProgress,
+                            timestamp,
+                            implants,
+                            energyStored,
+                            energyCapacity,
+                            kineticRpm
+                    );
+                }
+        );
+
+        public CloneBodyEntry {
+            Objects.requireNonNull(bodyId, "bodyId");
+            customName = truncateUtf((customName == null || customName.isBlank()) ? "Clone" : customName, CloneBodyRecord.MAX_NAME_LENGTH);
+            dimensionId = truncateUtf(
+                    (dimensionId == null || dimensionId.isBlank()) ? Level.OVERWORLD.location().toString() : dimensionId,
+                    MAX_DIMENSION_ID_LENGTH
+            );
+            capsulePos = (capsulePos == null) ? BlockPos.ZERO : capsulePos.immutable();
+            status = (status == null) ? CloneBodyStatus.GROWING : status;
+            growthProgress = Mth.clamp(growthProgress, CloneBodyRecord.MIN_GROWTH, CloneBodyRecord.MAX_GROWTH);
+            implants = clampImplantStacks(implants);
+            energyStored = Math.max(0, energyStored);
+            energyCapacity = Math.max(0, energyCapacity);
+            kineticRpm = Float.isFinite(kineticRpm) ? kineticRpm : 0.0F;
+        }
+    }
+
+    public record CloneListS2CPayload(
+            boolean hasActiveBody,
+            UUID activeBodyId,
+            List<CloneBodyEntry> bodies
+    ) implements CustomPacketPayload {
+        public static final Type<CloneListS2CPayload> TYPE = new Type<>(ExpansionIds.of("clone_list"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CloneListS2CPayload> STREAM_CODEC = StreamCodec.of(
+                (buf, payload) -> {
+                    buf.writeBoolean(payload.hasActiveBody());
+                    buf.writeUUID(payload.activeBodyId());
+                    List<CloneBodyEntry> list = payload.bodies();
+                    int count = Math.min(list.size(), MAX_CLONE_BODIES);
+                    buf.writeVarInt(count);
+                    for (int i = 0; i < count; i++) {
+                        CloneBodyEntry.STREAM_CODEC.encode(buf, list.get(i));
+                    }
+                },
+                buf -> {
+                    boolean hasActiveBody = buf.readBoolean();
+                    UUID activeBodyId = buf.readUUID();
+                    int rawCount = buf.readVarInt();
+                    int count = Mth.clamp(rawCount, 0, MAX_CLONE_BODIES);
+                    List<CloneBodyEntry> bodies = new ArrayList<>(count);
+                    for (int i = 0; i < count; i++) {
+                        bodies.add(CloneBodyEntry.STREAM_CODEC.decode(buf));
+                    }
+                    return new CloneListS2CPayload(hasActiveBody, activeBodyId, bodies);
+                }
+        );
+
+        public CloneListS2CPayload {
+            if (!hasActiveBody || activeBodyId == null) {
+                hasActiveBody = false;
+                activeBodyId = ZERO_UUID;
+            }
+            bodies = clampCloneEntries(bodies);
+        }
+
+        @Override
+        public Type<CloneListS2CPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record CloneActionC2SPayload(
+            CloneAction action,
+            BlockPos capsulePos,
+            boolean hasBodyId,
+            UUID bodyId,
+            String text,
+            int slotOrdinal,
+            int slotIndex
+    ) implements CustomPacketPayload {
+        public static final Type<CloneActionC2SPayload> TYPE = new Type<>(ExpansionIds.of("clone_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CloneActionC2SPayload> STREAM_CODEC = StreamCodec.of(
+                (buf, payload) -> {
+                    CloneAction.STREAM_CODEC.encode(buf, payload.action());
+                    BlockPos.STREAM_CODEC.encode(buf, payload.capsulePos());
+                    buf.writeBoolean(payload.hasBodyId());
+                    buf.writeUUID(payload.bodyId());
+                    buf.writeUtf(payload.text(), CloneBodyRecord.MAX_NAME_LENGTH);
+                    buf.writeVarInt(payload.slotOrdinal());
+                    buf.writeVarInt(payload.slotIndex());
+                },
+                buf -> {
+                    CloneAction action = CloneAction.STREAM_CODEC.decode(buf);
+                    BlockPos capsulePos = BlockPos.STREAM_CODEC.decode(buf);
+                    boolean hasBodyId = buf.readBoolean();
+                    UUID bodyId = buf.readUUID();
+                    String text = buf.readUtf(CloneBodyRecord.MAX_NAME_LENGTH);
+                    int slotOrdinal = buf.readVarInt();
+                    int slotIndex = buf.readVarInt();
+                    return new CloneActionC2SPayload(action, capsulePos, hasBodyId, bodyId, text, slotOrdinal, slotIndex);
+                }
+        );
+
+        public CloneActionC2SPayload {
+            action = (action == null) ? CloneAction.START_GROWTH : action;
+            capsulePos = (capsulePos == null) ? BlockPos.ZERO : capsulePos.immutable();
+            if (!hasBodyId || bodyId == null) {
+                hasBodyId = false;
+                bodyId = ZERO_UUID;
+            }
+            text = truncateUtf(text, CloneBodyRecord.MAX_NAME_LENGTH);
+        }
+
+        @Override
+        public Type<CloneActionC2SPayload> type() {
             return TYPE;
         }
     }

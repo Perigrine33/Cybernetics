@@ -867,12 +867,44 @@ public final class ExpansionConfig {
 
     public static final class CloneConfig {
         public final ModConfigSpec.BooleanValue emergencyCloneTransfer;
+        public final ModConfigSpec.IntValue energyCapacity;
+        public final ModConfigSpec.IntValue energyMaxReceive;
+        public final ModConfigSpec.IntValue energyPerGrowthTick;
+        public final ModConfigSpec.IntValue growthTicksBase;
+        public final ModConfigSpec.DoubleValue kineticGrowthSpeedMultiplier;
+        public final ModConfigSpec.DoubleValue kineticStressImpact;
+        public final ModConfigSpec.DoubleValue kineticEnergyEfficiency;
+        public final ModConfigSpec.IntValue biomassCostPerGrowth;
 
         CloneConfig(ModConfigSpec.Builder builder) {
-            builder.comment("Clone body registry and consciousness transfer settings.").push("clone");
+            builder.comment("Clone body registry, capsule, and consciousness transfer settings.").push("clone");
             emergencyCloneTransfer = builder
                     .comment("When true, fatal damage intercepts the death screen and transfers consciousness to a READY backup clone in a working capsule.")
                     .define("emergencyCloneTransfer", true);
+            energyCapacity = builder
+                    .comment("Maximum FE energy buffer inside each Cloning Capsule.")
+                    .defineInRange("energyCapacity", 100000, 1000, 10000000);
+            energyMaxReceive = builder
+                    .comment("Maximum FE/tick a Cloning Capsule can accept.")
+                    .defineInRange("energyMaxReceive", 1000, 1, 1000000);
+            energyPerGrowthTick = builder
+                    .comment("Base FE consumed per server tick while growing a clone body.")
+                    .defineInRange("energyPerGrowthTick", 20, 0, 10000);
+            growthTicksBase = builder
+                    .comment("Total base growth ticks required to reach 100% progress (2400 = 2 minutes).")
+                    .defineInRange("growthTicksBase", 2400, 20, 72000);
+            kineticGrowthSpeedMultiplier = builder
+                    .comment("Growth speed multiplier when an adjacent Create kinetic shaft is rotating.")
+                    .defineInRange("kineticGrowthSpeedMultiplier", 2.0D, 1.0D, 10.0D);
+            kineticStressImpact = builder
+                    .comment("Stress Units (SU) impact reference when integrating with Create kinetics.")
+                    .defineInRange("kineticStressImpact", 16.0D, 0.0D, 1024.0D);
+            kineticEnergyEfficiency = builder
+                    .comment("FE cost multiplier while adjacent Create kinetic rotation is active (0.5 = half FE cost).")
+                    .defineInRange("kineticEnergyEfficiency", 0.5D, 0.0D, 1.0D);
+            biomassCostPerGrowth = builder
+                    .comment("Number of organic/biomass items consumed from the player when starting clone growth.")
+                    .defineInRange("biomassCostPerGrowth", 4, 0, 64);
             builder.pop();
         }
     }

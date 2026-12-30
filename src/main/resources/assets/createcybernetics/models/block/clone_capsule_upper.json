@@ -1,0 +1,125 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "particle": "createcybernetics:block/smooth_titanium",
+    "titanium": "createcybernetics:block/smooth_titanium",
+    "casing": "createcybernetics:block/blankmachine",
+    "core": "createcybernetics:block/machine_casing",
+    "top": "createcybernetics:block/titanium_block",
+    "glass": "minecraft:block/light_blue_stained_glass"
+  },
+  "elements": [
+    {
+      "name": "strut_nw",
+      "from": [1, 0, 1],
+      "to": [3, 11, 3],
+      "faces": {
+        "north": { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "east":  { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "south": { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "west":  { "uv": [1, 5, 3, 16], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_ne",
+      "from": [13, 0, 1],
+      "to": [15, 11, 3],
+      "faces": {
+        "north": { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "east":  { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "south": { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "west":  { "uv": [1, 5, 3, 16], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_sw",
+      "from": [1, 0, 13],
+      "to": [3, 11, 15],
+      "faces": {
+        "north": { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "east":  { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "south": { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "west":  { "uv": [13, 5, 15, 16], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "strut_se",
+      "from": [13, 0, 13],
+      "to": [15, 11, 15],
+      "faces": {
+        "north": { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "east":  { "uv": [1, 5, 3, 16], "texture": "#titanium" },
+        "south": { "uv": [13, 5, 15, 16], "texture": "#titanium" },
+        "west":  { "uv": [13, 5, 15, 16], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "rear_spine",
+      "from": [3, 0, 14],
+      "to": [13, 11, 15],
+      "faces": {
+        "north": { "uv": [3, 5, 13, 16], "texture": "#core" },
+        "south": { "uv": [3, 5, 13, 16], "texture": "#casing" }
+      }
+    },
+    {
+      "name": "glass_upper",
+      "from": [2, 0, 2],
+      "to": [14, 11, 14],
+      "faces": {
+        "north": { "uv": [2, 5, 14, 16], "texture": "#glass" },
+        "east":  { "uv": [2, 5, 14, 16], "texture": "#glass" },
+        "west":  { "uv": [2, 5, 14, 16], "texture": "#glass" }
+      }
+    },
+    {
+      "name": "top_emitter_plate",
+      "from": [3, 10, 3],
+      "to": [13, 11, 13],
+      "faces": {
+        "north": { "uv": [3, 5, 13, 6], "texture": "#core" },
+        "east":  { "uv": [3, 5, 13, 6], "texture": "#core" },
+        "south": { "uv": [3, 5, 13, 6], "texture": "#core" },
+        "west":  { "uv": [3, 5, 13, 6], "texture": "#core" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#core" }
+      }
+    },
+    {
+      "name": "top_collar",
+      "from": [1, 11, 1],
+      "to": [15, 13, 15],
+      "faces": {
+        "north": { "uv": [1, 3, 15, 5], "texture": "#titanium" },
+        "east":  { "uv": [1, 3, 15, 5], "texture": "#titanium" },
+        "south": { "uv": [1, 3, 15, 5], "texture": "#titanium" },
+        "west":  { "uv": [1, 3, 15, 5], "texture": "#titanium" },
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#casing" }
+      }
+    },
+    {
+      "name": "top_cap",
+      "from": [0, 13, 0],
+      "to": [16, 15, 16],
+      "faces": {
+        "north": { "uv": [0, 1, 16, 3], "texture": "#casing", "cullface": "north" },
+        "east":  { "uv": [0, 1, 16, 3], "texture": "#casing", "cullface": "east" },
+        "south": { "uv": [0, 1, 16, 3], "texture": "#casing", "cullface": "south" },
+        "west":  { "uv": [0, 1, 16, 3], "texture": "#casing", "cullface": "west" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#titanium" }
+      }
+    },
+    {
+      "name": "top_crown",
+      "from": [2, 15, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": { "uv": [2, 0, 14, 1], "texture": "#titanium" },
+        "east":  { "uv": [2, 0, 14, 1], "texture": "#titanium" },
+        "south": { "uv": [2, 0, 14, 1], "texture": "#titanium" },
+        "west":  { "uv": [2, 0, 14, 1], "texture": "#titanium" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "up" }
+      }
+    }
+  ]
+}

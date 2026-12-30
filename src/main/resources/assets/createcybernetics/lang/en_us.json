@@ -2160,5 +2160,14 @@
       "key.createcybernetics.thermal_toggle": "Toggle Thermal Optics",
       "key.createcybernetics.mineral_sonar": "Pulse Mineral Sonar",
       "key.createcybernetics.alchemical_trigger": "Trigger Alchemical Distiller",
-      "key.createcybernetics.optical_telescope": "Optical Telescope Zoom"
+      "key.createcybernetics.optical_telescope": "Optical Telescope Zoom",
+
+      "block.createcybernetics.clone_capsule": "Cloning Capsule",
+      "item.createcybernetics.clone_capsule": "Cloning Capsule",
+      "tooltip.createcybernetics.clone_capsule.desc": "§7Grows and preserves a backup clone body for consciousness transfer",
+      "message.createcybernetics.clone_capsule.empty": "Cloning Capsule is empty",
+      "message.createcybernetics.clone_capsule.growing": "Clone growing: %s%%",
+      "message.createcybernetics.clone_capsule.ready": "Clone ready for transfer",
+      "message.createcybernetics.clone_capsule.no_biomass": "Insufficient biomass to grow clone",
+      "message.createcybernetics.clone_capsule.transfer_failed": "§cConsciousness transfer failed"
 }

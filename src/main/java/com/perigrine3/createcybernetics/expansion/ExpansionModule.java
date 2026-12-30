@@ -1,7 +1,9 @@
 package com.perigrine3.createcybernetics.expansion;
 
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientSetup;
+import com.perigrine3.createcybernetics.expansion.clone.CloneBlocks;
 import com.perigrine3.createcybernetics.expansion.clone.CloneTransferService;
+import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlock;
 import com.perigrine3.createcybernetics.expansion.command.ExpansionDebugCommands;
 import com.perigrine3.createcybernetics.expansion.compat.CreateGogglesCompat;
 import com.perigrine3.createcybernetics.expansion.event.EyesExpansionEvents;
@@ -38,6 +40,7 @@ public final class ExpansionModule {
         }
 
         ExpansionItems.register(modEventBus);
+        CloneBlocks.register(modEventBus);
         ExpansionAttachments.register(modEventBus);
         modEventBus.addListener(ExpansionCreativeTabs::onBuildCreativeModeTabContents);
         modContainer.registerConfig(ModConfig.Type.COMMON, ExpansionConfig.SPEC, ExpansionIds.CONFIG_FILE);
@@ -50,6 +53,7 @@ public final class ExpansionModule {
         LungsExpansionEvents.register();
         HeartExpansionEvents.register();
         EyesExpansionEvents.register();
+        CloneTransferService.getInstance().setCapsuleValidator(CloningCapsuleBlock::isValidCapsule);
         CloneTransferService.register();
         NeoForge.EVENT_BUS.addListener(ExpansionDebugCommands::onRegisterCommands);
         modEventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(CreateGogglesCompat::register));

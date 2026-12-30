@@ -1109,5 +1109,14 @@
       "key.createcybernetics.thermal_toggle": "Переключить тепловизор",
       "key.createcybernetics.mineral_sonar": "Импульс минерального сонара",
       "key.createcybernetics.alchemical_trigger": "Активировать алхимический дистиллятор",
-      "key.createcybernetics.optical_telescope": "Зум оптического телескопа"
+      "key.createcybernetics.optical_telescope": "Зум оптического телескопа",
+
+      "block.createcybernetics.clone_capsule": "Капсула клонирования",
+      "item.createcybernetics.clone_capsule": "Капсула клонирования",
+      "tooltip.createcybernetics.clone_capsule.desc": "§7Выращивает и сохраняет резервное тело клона для переноса сознания",
+      "message.createcybernetics.clone_capsule.empty": "Капсула клонирования пуста",
+      "message.createcybernetics.clone_capsule.growing": "Рост клона: %s%%",
+      "message.createcybernetics.clone_capsule.ready": "Клон готов к переносу сознания",
+      "message.createcybernetics.clone_capsule.no_biomass": "Недостаточно биомассы для выращивания клона",
+      "message.createcybernetics.clone_capsule.transfer_failed": "§cОшибка переноса сознания"
 }
