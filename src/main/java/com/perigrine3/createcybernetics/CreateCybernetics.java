@@ -26,6 +26,7 @@ import com.perigrine3.createcybernetics.effect.PneumaticCalvesEffect;
 import com.perigrine3.createcybernetics.enchantment.ModEnchantmentEffects;
 import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.client.renderers.*;
+import com.perigrine3.createcybernetics.expansion.ExpansionModule;
 import com.perigrine3.createcybernetics.item.ModCreativeModeTabs;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.macroprogram.ModMacroprogramArmorMaterials;
@@ -147,6 +148,7 @@ public class CreateCybernetics {
         }
 
         IronsSpellbooksCompatBlocks.register(eventBus);
+        ExpansionModule.init(eventBus, modContainer);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

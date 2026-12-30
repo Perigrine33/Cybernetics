@@ -1,0 +1,45 @@
+package com.perigrine3.createcybernetics.expansion;
+
+import com.perigrine3.createcybernetics.expansion.client.ExpansionClientSetup;
+import com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads;
+import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
+import com.perigrine3.createcybernetics.expansion.state.ExpansionOverheatHandler;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Bootstrap entrypoint for the Create Cybernetics expansion module.
+ * Call {@link #init(IEventBus, ModContainer)} once during mod construction.
+ */
+public final class ExpansionModule {
+
+    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+
+    private ExpansionModule() {
+    }
+
+    public static void init(IEventBus modEventBus, ModContainer modContainer) {
+        if (!INITIALIZED.compareAndSet(false, true)) {
+            return;
+        }
+
+        ExpansionItems.register(modEventBus);
+        ExpansionAttachments.register(modEventBus);
+        modContainer.registerConfig(ModConfig.Type.COMMON, ExpansionConfig.SPEC, ExpansionIds.CONFIG_FILE);
+
+        modEventBus.addListener(ExpansionPayloads::register);
+        ExpansionAttachments.setSyncHandler(ExpansionPayloads::sendStateSync);
+
+        NeoForge.EVENT_BUS.register(ExpansionOverheatHandler.class);
+
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ExpansionClientSetup.init(modEventBus);
+        }
+    }
+}

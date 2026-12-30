@@ -1,0 +1,541 @@
+package com.perigrine3.createcybernetics.expansion;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * Common configuration specification for the expansion overheat system and all 17 expansion implants.
+ */
+public final class ExpansionConfig {
+
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    public static final OverheatConfig OVERHEAT;
+    public static final EmergencyDefibrillatorConfig EMERGENCY_DEFIBRILLATOR;
+    public static final KineticGeneratorConfig KINETIC_GENERATOR;
+    public static final PneumaticBoosterConfig PNEUMATIC_BOOSTER;
+    public static final ThermalOpticsConfig THERMAL_OPTICS;
+    public static final MineralSonarConfig MINERAL_SONAR;
+    public static final AlchemicalDistillerConfig ALCHEMICAL_DISTILLER;
+    public static final CryoHeatsinkConfig CRYO_HEATSINK;
+    public static final ShockAbsorberLegsConfig SHOCK_ABSORBER_LEGS;
+    public static final HydraulicGripConfig HYDRAULIC_GRIP;
+    public static final PlasmaCutterHandConfig PLASMA_CUTTER_HAND;
+    public static final BioRecyclerStomachConfig BIO_RECYCLER_STOMACH;
+    public static final OpticRangefinderConfig OPTIC_RANGEFINDER;
+    public static final NeuralOverclockerConfig NEURAL_OVERCLOCKER;
+    public static final EmpCapacitorConfig EMP_CAPACITOR;
+    public static final OxygenScrubberConfig OXYGEN_SCRUBBER;
+    public static final SubdermalReflectorConfig SUBDERMAL_REFLECTOR;
+    public static final MyomerSpringMusclesConfig MYOMER_SPRING_MUSCLES;
+
+    public static final ModConfigSpec SPEC;
+
+    static {
+        OVERHEAT = new OverheatConfig(BUILDER);
+        EMERGENCY_DEFIBRILLATOR = new EmergencyDefibrillatorConfig(BUILDER);
+        KINETIC_GENERATOR = new KineticGeneratorConfig(BUILDER);
+        PNEUMATIC_BOOSTER = new PneumaticBoosterConfig(BUILDER);
+        THERMAL_OPTICS = new ThermalOpticsConfig(BUILDER);
+        MINERAL_SONAR = new MineralSonarConfig(BUILDER);
+        ALCHEMICAL_DISTILLER = new AlchemicalDistillerConfig(BUILDER);
+        CRYO_HEATSINK = new CryoHeatsinkConfig(BUILDER);
+        SHOCK_ABSORBER_LEGS = new ShockAbsorberLegsConfig(BUILDER);
+        HYDRAULIC_GRIP = new HydraulicGripConfig(BUILDER);
+        PLASMA_CUTTER_HAND = new PlasmaCutterHandConfig(BUILDER);
+        BIO_RECYCLER_STOMACH = new BioRecyclerStomachConfig(BUILDER);
+        OPTIC_RANGEFINDER = new OpticRangefinderConfig(BUILDER);
+        NEURAL_OVERCLOCKER = new NeuralOverclockerConfig(BUILDER);
+        EMP_CAPACITOR = new EmpCapacitorConfig(BUILDER);
+        OXYGEN_SCRUBBER = new OxygenScrubberConfig(BUILDER);
+        SUBDERMAL_REFLECTOR = new SubdermalReflectorConfig(BUILDER);
+        MYOMER_SPRING_MUSCLES = new MyomerSpringMusclesConfig(BUILDER);
+        SPEC = BUILDER.build();
+    }
+
+    private ExpansionConfig() {
+    }
+
+    public static final class OverheatConfig {
+        public final ModConfigSpec.DoubleValue maxOverheat;
+        public final ModConfigSpec.DoubleValue passiveCoolPerTick;
+        public final ModConfigSpec.DoubleValue overheatLockoutThreshold;
+        public final ModConfigSpec.DoubleValue overheatResumeThreshold;
+        public final ModConfigSpec.DoubleValue overheatDamageThreshold;
+        public final ModConfigSpec.DoubleValue overheatDamagePerSecond;
+        public final ModConfigSpec.IntValue syncIntervalTicks;
+
+        OverheatConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Global overheat mechanics for expansion implants.").push("overheat");
+            maxOverheat = builder
+                    .comment("Maximum overheat capacity.")
+                    .defineInRange("maxOverheat", 100.0D, 10.0D, 1000.0D);
+            passiveCoolPerTick = builder
+                    .comment("Passive heat dissipated per server tick.")
+                    .defineInRange("passiveCoolPerTick", 0.10D, 0.0D, 50.0D);
+            overheatLockoutThreshold = builder
+                    .comment("Heat level at which active expansion implants lock out.")
+                    .defineInRange("overheatLockoutThreshold", 95.0D, 10.0D, 1000.0D);
+            overheatResumeThreshold = builder
+                    .comment("Heat level at which locked-out expansion implants resume normal operation.")
+                    .defineInRange("overheatResumeThreshold", 60.0D, 0.0D, 1000.0D);
+            overheatDamageThreshold = builder
+                    .comment("Heat level at which the player begins taking overheat damage.")
+                    .defineInRange("overheatDamageThreshold", 85.0D, 0.0D, 1000.0D);
+            overheatDamagePerSecond = builder
+                    .comment("Damage applied per second while above the overheat damage threshold.")
+                    .defineInRange("overheatDamagePerSecond", 1.0D, 0.0D, 100.0D);
+            syncIntervalTicks = builder
+                    .comment("Minimum ticks between dirty-flag expansion state sync packets.")
+                    .defineInRange("syncIntervalTicks", 10, 1, 200);
+            builder.pop();
+        }
+    }
+
+    public static final class EmergencyDefibrillatorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.DoubleValue reviveHealth;
+
+        EmergencyDefibrillatorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Emergency Defibrillator implant settings.").push("emergency_defibrillator");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 10, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed when triggering resuscitation.")
+                    .defineInRange("energyCost", 200, 0, 100000);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks after resuscitation triggers.")
+                    .defineInRange("cooldownTicks", 6000, 0, 72000);
+            heatGain = builder
+                    .comment("Heat generated when resuscitation triggers.")
+                    .defineInRange("heatGain", 65.0D, 0.0D, 1000.0D);
+            reviveHealth = builder
+                    .comment("Health restored when resuscitated.")
+                    .defineInRange("reviveHealth", 4.0D, 1.0D, 100.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class KineticGeneratorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerPulse;
+        public final ModConfigSpec.DoubleValue sprintBonusMultiplier;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGainPerPulse;
+
+        KineticGeneratorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Kinetic Generator implant settings.").push("kinetic_generator");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerPulse = builder
+                    .comment("Base energy generated per kinetic pulse.")
+                    .defineInRange("energyPerPulse", 4, 0, 10000);
+            sprintBonusMultiplier = builder
+                    .comment("Multiplier applied to generated energy while sprinting.")
+                    .defineInRange("sprintBonusMultiplier", 1.5D, 1.0D, 10.0D);
+            cooldownTicks = builder
+                    .comment("Minimum ticks between kinetic generation pulses.")
+                    .defineInRange("cooldownTicks", 10, 1, 1200);
+            heatGainPerPulse = builder
+                    .comment("Heat generated per kinetic pulse.")
+                    .defineInRange("heatGainPerPulse", 0.2D, 0.0D, 100.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class PneumaticBoosterConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.DoubleValue boostStrength;
+
+        PneumaticBoosterConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Pneumatic Booster implant settings.").push("pneumatic_booster");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed per boost activation.")
+                    .defineInRange("energyCost", 40, 0, 100000);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between boosts.")
+                    .defineInRange("cooldownTicks", 60, 0, 6000);
+            heatGain = builder
+                    .comment("Heat generated per boost activation.")
+                    .defineInRange("heatGain", 18.0D, 0.0D, 1000.0D);
+            boostStrength = builder
+                    .comment("Velocity impulse strength for the boost.")
+                    .defineInRange("boostStrength", 1.35D, 0.1D, 10.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class ThermalOpticsConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue heatGainPerSecond;
+        public final ModConfigSpec.DoubleValue range;
+
+        ThermalOpticsConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Thermal Optics implant settings.").push("thermal_optics");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 7, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while thermal optics are active.")
+                    .defineInRange("energyPerTick", 6, 0, 10000);
+            heatGainPerSecond = builder
+                    .comment("Heat generated per second while thermal optics are active.")
+                    .defineInRange("heatGainPerSecond", 3.5D, 0.0D, 100.0D);
+            range = builder
+                    .comment("Maximum thermal detection range in blocks.")
+                    .defineInRange("range", 24.0D, 4.0D, 128.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class MineralSonarConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.IntValue radius;
+        public final ModConfigSpec.IntValue maxResults;
+        public final ModConfigSpec.IntValue durationTicks;
+
+        MineralSonarConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Mineral Sonar implant settings.").push("mineral_sonar");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 9, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed per sonar pulse.")
+                    .defineInRange("energyCost", 60, 0, 100000);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between sonar pulses.")
+                    .defineInRange("cooldownTicks", 160, 0, 6000);
+            heatGain = builder
+                    .comment("Heat generated per sonar pulse.")
+                    .defineInRange("heatGain", 22.0D, 0.0D, 1000.0D);
+            radius = builder
+                    .comment("Block scan radius for each sonar pulse.")
+                    .defineInRange("radius", 16, 4, 48);
+            maxResults = builder
+                    .comment("Maximum ore positions returned per sonar pulse.")
+                    .defineInRange("maxResults", 64, 1, 512);
+            durationTicks = builder
+                    .comment("Duration in ticks that sonar markers remain visible.")
+                    .defineInRange("durationTicks", 100, 10, 1200);
+            builder.pop();
+        }
+    }
+
+    public static final class AlchemicalDistillerConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.DoubleValue durationMultiplier;
+
+        AlchemicalDistillerConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Alchemical Distiller implant settings.").push("alchemical_distiller");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed when administering the stored potion.")
+                    .defineInRange("energyCost", 50, 0, 100000);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between distiller activations.")
+                    .defineInRange("cooldownTicks", 200, 0, 12000);
+            heatGain = builder
+                    .comment("Heat generated per distiller activation.")
+                    .defineInRange("heatGain", 12.0D, 0.0D, 1000.0D);
+            durationMultiplier = builder
+                    .comment("Duration multiplier applied to distilled potion effects.")
+                    .defineInRange("durationMultiplier", 1.0D, 0.1D, 10.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class CryoHeatsinkConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue extraCoolingPerTick;
+        public final ModConfigSpec.IntValue ventCooldownTicks;
+        public final ModConfigSpec.DoubleValue ventHeatRemoved;
+
+        CryoHeatsinkConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Cryo Heatsink implant settings.").push("cryo_heatsink");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while active cooling is running.")
+                    .defineInRange("energyPerTick", 4, 0, 10000);
+            extraCoolingPerTick = builder
+                    .comment("Additional heat removed per tick.")
+                    .defineInRange("extraCoolingPerTick", 0.25D, 0.0D, 50.0D);
+            ventCooldownTicks = builder
+                    .comment("Cooldown in ticks between emergency cryo vents.")
+                    .defineInRange("ventCooldownTicks", 300, 0, 12000);
+            ventHeatRemoved = builder
+                    .comment("Heat immediately removed by a cryo vent.")
+                    .defineInRange("ventHeatRemoved", 45.0D, 0.0D, 1000.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class ShockAbsorberLegsConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.DoubleValue fallDamageReduction;
+        public final ModConfigSpec.IntValue kineticEnergyPerBlock;
+
+        ShockAbsorberLegsConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Shock Absorber Legs implant settings.").push("shock_absorber_legs");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 5, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed when absorbing a fall impact.")
+                    .defineInRange("energyCost", 10, 0, 100000);
+            fallDamageReduction = builder
+                    .comment("Fraction of fall damage absorbed (0.0 to 1.0).")
+                    .defineInRange("fallDamageReduction", 0.5D, 0.0D, 1.0D);
+            kineticEnergyPerBlock = builder
+                    .comment("Energy recovered per block fallen during absorption.")
+                    .defineInRange("kineticEnergyPerBlock", 2, 0, 1000);
+            builder.pop();
+        }
+    }
+
+    public static final class HydraulicGripConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue miningSpeedBonus;
+        public final ModConfigSpec.DoubleValue knockbackResistance;
+
+        HydraulicGripConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Hydraulic Grip implant settings.").push("hydraulic_grip");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while active.")
+                    .defineInRange("energyPerTick", 3, 0, 10000);
+            miningSpeedBonus = builder
+                    .comment("Bonus fraction applied to block mining speed.")
+                    .defineInRange("miningSpeedBonus", 0.25D, 0.0D, 5.0D);
+            knockbackResistance = builder
+                    .comment("Knockback resistance bonus while powered.")
+                    .defineInRange("knockbackResistance", 0.3D, 0.0D, 1.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class PlasmaCutterHandConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCost;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue reachBonus;
+
+        PlasmaCutterHandConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Plasma Cutter Hand implant settings.").push("plasma_cutter_hand");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 9, 0, 100);
+            energyCost = builder
+                    .comment("Energy consumed per plasma cutter strike or cut.")
+                    .defineInRange("energyCost", 15, 0, 100000);
+            heatGain = builder
+                    .comment("Heat generated per plasma cutter use.")
+                    .defineInRange("heatGain", 6.0D, 0.0D, 1000.0D);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between plasma cutter uses.")
+                    .defineInRange("cooldownTicks", 20, 0, 6000);
+            reachBonus = builder
+                    .comment("Additional interaction reach in blocks.")
+                    .defineInRange("reachBonus", 0.5D, 0.0D, 8.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class BioRecyclerStomachConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyGenerated;
+        public final ModConfigSpec.DoubleValue coolingBonus;
+        public final ModConfigSpec.IntValue cooldownTicks;
+
+        BioRecyclerStomachConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Bio-Recycler Stomach implant settings.").push("bio_recycler_stomach");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 7, 0, 100);
+            energyGenerated = builder
+                    .comment("Energy generated per digestion cycle.")
+                    .defineInRange("energyGenerated", 12, 0, 100000);
+            coolingBonus = builder
+                    .comment("Passive cooling bonus while digestion is active.")
+                    .defineInRange("coolingBonus", 0.05D, 0.0D, 10.0D);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between recycling cycles.")
+                    .defineInRange("cooldownTicks", 40, 1, 6000);
+            builder.pop();
+        }
+    }
+
+    public static final class OpticRangefinderConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue maxDistance;
+
+        OpticRangefinderConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Optic Rangefinder implant settings.").push("optic_rangefinder");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 4, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while measuring targets.")
+                    .defineInRange("energyPerTick", 2, 0, 10000);
+            maxDistance = builder
+                    .comment("Maximum rangefinding distance in blocks.")
+                    .defineInRange("maxDistance", 64.0D, 4.0D, 256.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class NeuralOverclockerConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue heatGainPerSecond;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue speedMultiplier;
+
+        NeuralOverclockerConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Neural Overclocker implant settings.").push("neural_overclocker");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 12, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while overclocked.")
+                    .defineInRange("energyPerTick", 10, 0, 10000);
+            heatGainPerSecond = builder
+                    .comment("Heat generated per second while overclocked.")
+                    .defineInRange("heatGainPerSecond", 5.0D, 0.0D, 100.0D);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks after overclock ends.")
+                    .defineInRange("cooldownTicks", 240, 0, 12000);
+            speedMultiplier = builder
+                    .comment("Action/movement speed multiplier while overclocked.")
+                    .defineInRange("speedMultiplier", 1.25D, 1.0D, 5.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class EmpCapacitorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyCapacity;
+        public final ModConfigSpec.DoubleValue empReduction;
+        public final ModConfigSpec.IntValue cooldownTicks;
+
+        EmpCapacitorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("EMP Capacitor implant settings.").push("emp_capacitor");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyCapacity = builder
+                    .comment("Bonus energy capacity granted by the capacitor.")
+                    .defineInRange("energyCapacity", 500, 0, 1000000);
+            empReduction = builder
+                    .comment("Fraction of EMP duration or impact mitigated (0.0 to 1.0).")
+                    .defineInRange("empReduction", 0.5D, 0.0D, 1.0D);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks after discharging EMP protection.")
+                    .defineInRange("cooldownTicks", 400, 0, 12000);
+            builder.pop();
+        }
+    }
+
+    public static final class OxygenScrubberConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.IntValue airRestoreIntervalTicks;
+        public final ModConfigSpec.DoubleValue radius;
+
+        OxygenScrubberConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Oxygen Scrubber implant settings.").push("oxygen_scrubber");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 5, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while scrubbing air.")
+                    .defineInRange("energyPerTick", 3, 0, 10000);
+            airRestoreIntervalTicks = builder
+                    .comment("Ticks between air supply restorations.")
+                    .defineInRange("airRestoreIntervalTicks", 40, 1, 1200);
+            radius = builder
+                    .comment("Optional radius for sharing scrubbed air (0.0 for self only).")
+                    .defineInRange("radius", 0.0D, 0.0D, 16.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class SubdermalReflectorConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerHit;
+        public final ModConfigSpec.IntValue cooldownTicks;
+        public final ModConfigSpec.DoubleValue heatGain;
+        public final ModConfigSpec.DoubleValue damageReduction;
+
+        SubdermalReflectorConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Subdermal Reflector implant settings.").push("subdermal_reflector");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 10, 0, 100);
+            energyPerHit = builder
+                    .comment("Energy consumed per deflected hit.")
+                    .defineInRange("energyPerHit", 25, 0, 100000);
+            cooldownTicks = builder
+                    .comment("Cooldown in ticks between deflections.")
+                    .defineInRange("cooldownTicks", 40, 0, 6000);
+            heatGain = builder
+                    .comment("Heat generated per deflected hit.")
+                    .defineInRange("heatGain", 8.0D, 0.0D, 1000.0D);
+            damageReduction = builder
+                    .comment("Fraction of incoming damage reduced on deflection (0.0 to 1.0).")
+                    .defineInRange("damageReduction", 0.3D, 0.0D, 1.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class MyomerSpringMusclesConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue stepHeightBonus;
+        public final ModConfigSpec.DoubleValue sprintSpeedBonus;
+
+        MyomerSpringMusclesConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Myomer Spring Muscles implant settings.").push("myomer_spring_muscles");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while active.")
+                    .defineInRange("energyPerTick", 4, 0, 10000);
+            stepHeightBonus = builder
+                    .comment("Bonus step height in blocks.")
+                    .defineInRange("stepHeightBonus", 0.5D, 0.0D, 4.0D);
+            sprintSpeedBonus = builder
+                    .comment("Bonus sprint speed multiplier.")
+                    .defineInRange("sprintSpeedBonus", 0.12D, 0.0D, 2.0D);
+            builder.pop();
+        }
+    }
+}
