@@ -4,6 +4,8 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.humanity.DataIntegrityHandler;
+import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.expansion.client.ExpansionClientNetworkState;
 import com.perigrine3.createcybernetics.expansion.clone.CloneBodyRecord;
@@ -637,12 +639,21 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
         }
 
         int sumY = py + PANEL_H - 13;
-        int humanity = cwData.getHumanity();
+        boolean usingDataIntegrity = DataIntegrityHandler.hasCerebralProcessingUnit(cwData);
+        int maxVitality = Math.max(1, HumanityAttributeModifiers.getConfiguredBaseHumanity());
+        int vitality = usingDataIntegrity ? cwData.getDataIntegrity() : cwData.getHumanity();
+        float vitalityPct = Mth.clamp(vitality / (float) maxVitality, 0.0F, 1.0F);
+        int vitalityColor = usingDataIntegrity
+                ? (vitalityPct > 0.66F ? 0xFF218CFF : (vitalityPct > 0.25F ? 0xFFFFAA00 : 0xFFFF4444))
+                : (vitalityPct > 0.66F ? COL_STATUS_READY : (vitalityPct > 0.25F ? COL_STATUS_GROWING : 0xFFFF4444));
+        String vitalityKey = usingDataIntegrity
+                ? "gui.createcybernetics.clone_capsule.label.data_integrity"
+                : "gui.createcybernetics.clone_capsule.label.humanity";
         int implantCount = be != null ? be.getInstalledImplantStacks().size() : 0;
-        drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.humanity", humanity),
-                px + 5, sumY, humanity >= 15 ? COL_STATUS_READY : COL_STATUS_GROWING, 0.62F);
+        drawScaledText(g, Component.translatable(vitalityKey, vitality),
+                px + 5, sumY, vitalityColor, 0.56F);
         drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.implants_count", implantCount),
-                px + 66, sumY, COL_TEXT_MUTED, 0.58F);
+                px + 72, sumY, COL_TEXT_MUTED, 0.54F);
     }
 
     @Override

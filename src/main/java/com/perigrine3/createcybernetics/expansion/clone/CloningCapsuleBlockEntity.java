@@ -4,14 +4,18 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.humanity.DataIntegrityHandler;
+import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.util.ModTags;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -405,9 +409,26 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         syncToClients();
     }
 
+    private record InstallFailure(int priority, Component message) {
+        static InstallFailure of(int priority, String langKey, Object... args) {
+            return new InstallFailure(priority, Component.translatable(langKey, args).withStyle(ChatFormatting.RED));
+        }
+
+        static InstallFailure moreRelevant(@Nullable InstallFailure current, @Nullable InstallFailure candidate) {
+            if (candidate == null) {
+                return current;
+            }
+            if (current == null || candidate.priority() > current.priority()) {
+                return candidate;
+            }
+            return current;
+        }
+    }
+
     /**
-     * Finds the best slot index inside {@code slot} for {@code incoming} and installs it automatically
+     * Finds the best slot index inside {@code supported} for {@code incoming} and installs it automatically
      * (used by Shift+click in the capsule GUI and carried-item auto-install).
+     * Organ-replacement implants prioritize replacing their matching default biological organ first.
      */
     public boolean tryAutoInstallImplant(ServerPlayer player, ItemStack incoming) {
         if (player == null || incoming == null || incoming.isEmpty() || !(incoming.getItem() instanceof ICyberwareItem cwItem)) {
@@ -415,84 +436,198 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
         Set<CyberwareSlot> supported = cwItem.getSupportedSlots();
         if (supported == null || supported.isEmpty()) {
+            sendInstallFailure(player, InstallFailure.of(10, "message.createcybernetics.clone_capsule.install_fail.unsupported_slot"));
             return false;
         }
-        if (!(this.level instanceof ServerLevel sl) || this.ownerUuid == null || this.storedBodyId == null) {
+        if (!(this.level instanceof ServerLevel sl)) {
+            return false;
+        }
+        if (this.ownerUuid == null || this.storedBodyId == null) {
+            sendInstallFailure(player, InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.empty"));
+            return false;
+        }
+        if (!this.ownerUuid.equals(player.getUUID())) {
+            sendInstallFailure(player, InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.not_owner"));
             return false;
         }
         Optional<CloneBodyRecord> recordOpt = CloneRegistrySavedData.get(sl).getBody(this.ownerUuid, this.storedBodyId);
         if (recordOpt.isEmpty()) {
+            sendInstallFailure(player, InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.empty"));
             return false;
         }
-        PlayerCyberwareData data = ensureBodyCyberwareLoaded(recordOpt.get(), sl.registryAccess());
+        CloneBodyRecord record = recordOpt.get();
+        if (record.status() != CloneBodyStatus.GROWING && record.status() != CloneBodyStatus.READY) {
+            sendInstallFailure(player, InstallFailure.of(95, "message.createcybernetics.clone_capsule.install_fail.wrong_status", record.status().name()));
+            return false;
+        }
 
-        // Pass 1: empty slots. Pass 2: default organ slots. Pass 3: any other index.
+        ItemStack single = incoming.copyWithCount(1);
+        PlayerCyberwareData data = ensureBodyCyberwareLoaded(record, sl.registryAccess());
+        InstallFailure bestFailure = null;
+        boolean[] tried;
+
         for (CyberwareSlot slot : supported) {
+            if (!cwItem.supportsSlot(single, slot)) {
+                bestFailure = InstallFailure.moreRelevant(
+                        bestFailure,
+                        InstallFailure.of(10, "message.createcybernetics.clone_capsule.install_fail.unsupported_slot")
+                );
+                continue;
+            }
+            tried = new boolean[slot.size];
+            boolean replacesSameSlot = cwItem.replacesOrgan(single, slot)
+                    && cwItem.getReplacedOrgans(single, slot) != null
+                    && cwItem.getReplacedOrgans(single, slot).contains(slot);
+
+            if (replacesSameSlot) {
+                // Pass 1A: replace the default biological organ matching this implant's replaced organ tag
+                // (e.g. intestines implant replaces ORGANS[1] intestines instead of ORGANS[0] liver).
+                TagKey<Item> replacedTag = cwItem.getReplacedOrganItemTag(single, slot);
+                if (replacedTag != null) {
+                    for (int i = 0; i < slot.size; i++) {
+                        InstalledCyberware existing = data.get(slot, i);
+                        if (existing != null && existing.getItem() != null
+                                && isDefaultOrganAt(existing.getItem(), slot, i)
+                                && existing.getItem().is(replacedTag)) {
+                            tried[i] = true;
+                            InstallFailure fail = attemptInstallImplant(player, incoming, slot, i);
+                            if (fail == null) {
+                                return true;
+                            }
+                            bestFailure = InstallFailure.moreRelevant(bestFailure, fail);
+                        }
+                    }
+                }
+                // Pass 1B: replace any default biological organ in this slot (e.g. BRAIN[0], LARM[0], HEART[0]).
+                for (int i = 0; i < slot.size; i++) {
+                    if (tried[i]) {
+                        continue;
+                    }
+                    InstalledCyberware existing = data.get(slot, i);
+                    if (existing != null && existing.getItem() != null
+                            && isDefaultOrganAt(existing.getItem(), slot, i)) {
+                        tried[i] = true;
+                        InstallFailure fail = attemptInstallImplant(player, incoming, slot, i);
+                        if (fail == null) {
+                            return true;
+                        }
+                        bestFailure = InstallFailure.moreRelevant(bestFailure, fail);
+                    }
+                }
+            }
+
+            // Pass 2: empty slots.
             for (int i = 0; i < slot.size; i++) {
+                if (tried[i]) {
+                    continue;
+                }
                 InstalledCyberware existing = data.get(slot, i);
                 if (existing == null || existing.getItem() == null || existing.getItem().isEmpty()) {
-                    if (installImplant(player, incoming, slot, i)) {
+                    tried[i] = true;
+                    InstallFailure fail = attemptInstallImplant(player, incoming, slot, i);
+                    if (fail == null) {
                         return true;
+                    }
+                    bestFailure = InstallFailure.moreRelevant(bestFailure, fail);
+                }
+            }
+
+            // Pass 3: default organ slots (for non-replacement items if no empty slot worked).
+            if (!replacesSameSlot) {
+                for (int i = 0; i < slot.size; i++) {
+                    if (tried[i]) {
+                        continue;
+                    }
+                    InstalledCyberware existing = data.get(slot, i);
+                    if (existing != null && existing.getItem() != null
+                            && isDefaultOrganAt(existing.getItem(), slot, i)) {
+                        tried[i] = true;
+                        InstallFailure fail = attemptInstallImplant(player, incoming, slot, i);
+                        if (fail == null) {
+                            return true;
+                        }
+                        bestFailure = InstallFailure.moreRelevant(bestFailure, fail);
                     }
                 }
             }
-        }
-        for (CyberwareSlot slot : supported) {
+
+            // Pass 4: any remaining slot index (overwrites previous non-default implant if compatible).
             for (int i = 0; i < slot.size; i++) {
-                InstalledCyberware existing = data.get(slot, i);
-                if (existing != null && existing.getItem() != null && isDefaultOrganAt(existing.getItem(), slot, i)) {
-                    if (installImplant(player, incoming, slot, i)) {
-                        return true;
-                    }
+                if (tried[i]) {
+                    continue;
                 }
-            }
-        }
-        for (CyberwareSlot slot : supported) {
-            for (int i = 0; i < slot.size; i++) {
-                if (installImplant(player, incoming, slot, i)) {
+                InstallFailure fail = attemptInstallImplant(player, incoming, slot, i);
+                if (fail == null) {
                     return true;
                 }
+                bestFailure = InstallFailure.moreRelevant(bestFailure, fail);
             }
         }
+
+        if (bestFailure == null) {
+            bestFailure = InstallFailure.of(1, "message.createcybernetics.clone_capsule.install_fail.slot_full");
+        }
+        sendInstallFailure(player, bestFailure);
         return false;
     }
 
     /**
-     * Installs one cyberware item into the stored clone body's slot after validating requirements,
-     * incompatibilities, stack limits, and non-negative resulting humanity.
+     * Installs one cyberware item into the stored clone body's slot using base mod {@code SurgeryController} rules
+     * (no custom humanity floor). Sends an actionbar failure reason when rejected.
      */
     public boolean installImplant(ServerPlayer player, ItemStack incoming, CyberwareSlot slot, int index) {
-        if (player == null || !(this.level instanceof ServerLevel sl)) {
+        InstallFailure failure = attemptInstallImplant(player, incoming, slot, index);
+        if (failure != null) {
+            sendInstallFailure(player, failure);
             return false;
+        }
+        return true;
+    }
+
+    /**
+     * Attempts to install {@code incoming} into {@code slot[index]}.
+     * Returns {@code null} on success, or an {@link InstallFailure} describing why installation was rejected.
+     */
+    @Nullable
+    private InstallFailure attemptInstallImplant(ServerPlayer player, ItemStack incoming, CyberwareSlot slot, int index) {
+        if (player == null || !(this.level instanceof ServerLevel sl)) {
+            return InstallFailure.of(1, "message.createcybernetics.clone_capsule.install_fail.generic");
         }
         if (incoming == null || incoming.isEmpty() || slot == null || index < 0 || index >= slot.size) {
-            return false;
+            return InstallFailure.of(10, "message.createcybernetics.clone_capsule.install_fail.unsupported_slot");
         }
-        if (this.ownerUuid == null || !this.ownerUuid.equals(player.getUUID()) || this.storedBodyId == null) {
-            return false;
+        if (this.ownerUuid == null || this.storedBodyId == null) {
+            return InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.empty");
+        }
+        if (!this.ownerUuid.equals(player.getUUID())) {
+            return InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.not_owner");
         }
         if (!(incoming.getItem() instanceof ICyberwareItem cwItem)) {
-            return false;
+            return InstallFailure.of(10, "message.createcybernetics.clone_capsule.install_fail.unsupported_slot");
         }
 
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(sl);
         Optional<CloneBodyRecord> recordOpt = registry.getBody(this.ownerUuid, this.storedBodyId);
         if (recordOpt.isEmpty()) {
-            return false;
+            return InstallFailure.of(100, "message.createcybernetics.clone_capsule.install_fail.empty");
         }
         CloneBodyRecord record = recordOpt.get();
         if (record.status() != CloneBodyStatus.GROWING && record.status() != CloneBodyStatus.READY) {
-            return false;
+            return InstallFailure.of(95, "message.createcybernetics.clone_capsule.install_fail.wrong_status", record.status().name());
         }
 
         ItemStack singleIncoming = incoming.copyWithCount(1);
         if (!cwItem.supportsSlot(singleIncoming, slot)) {
-            return false;
+            return InstallFailure.of(15, "message.createcybernetics.clone_capsule.install_fail.unsupported_slot");
         }
 
         PlayerCyberwareData data = ensureBodyCyberwareLoaded(record, sl.registryAccess());
         if (!cwItem.meetsCyberwareRequirements(data, singleIncoming, slot)) {
-            return false;
+            Set<Item> reqItems = cwItem.requiresCyberware(singleIncoming, slot);
+            String reqName = (reqItems != null && !reqItems.isEmpty())
+                    ? reqItems.iterator().next().getDescription().getString()
+                    : slot.name();
+            return InstallFailure.of(60, "message.createcybernetics.clone_capsule.install_fail.missing_requirement", reqName);
         }
 
         // Enforce tag-based organ requirements (e.g., HEART_ITEMS, INTESTINES_ITEMS, LUNGS_ITEMS, EYES_ITEMS).
@@ -519,7 +654,9 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 }
             }
             if (!satisfiesAnyTag) {
-                return false;
+                TagKey<Item> firstTag = requiredTags.iterator().next();
+                String tagLabel = firstTag != null ? firstTag.location().getPath().replace('_', ' ') : slot.name();
+                return InstallFailure.of(55, "message.createcybernetics.clone_capsule.install_fail.missing_requirement", tagLabel);
             }
         }
 
@@ -541,22 +678,22 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                     continue;
                 }
                 if (cwItem.isIncompatibleWith(singleIncoming, slot, otherStack, otherSlot)) {
-                    return false;
+                    return InstallFailure.of(70, "message.createcybernetics.clone_capsule.install_fail.incompatible", otherStack.getHoverName());
                 }
                 if (otherStack.getItem() instanceof ICyberwareItem otherCw
                         && otherCw.isIncompatibleWith(otherStack, otherSlot, singleIncoming, slot)) {
-                    return false;
+                    return InstallFailure.of(70, "message.createcybernetics.clone_capsule.install_fail.incompatible", otherStack.getHoverName());
                 }
                 if (otherSlot == slot) {
                     if (checkIncomingSameSlotBad
                             && cwItem.matchesAnyCyberwareTagAsInstalled(otherStack, otherSlot, incomingSameSlotBadTags)) {
-                        return false;
+                        return InstallFailure.of(70, "message.createcybernetics.clone_capsule.install_fail.incompatible", otherStack.getHoverName());
                     }
                     if (otherStack.getItem() instanceof ICyberwareItem otherCw) {
                         Set<TagKey<Item>> otherSameSlotBadTags = otherCw.sameSlotIncompatibleCyberwareTags(otherStack, otherSlot);
                         if (otherSameSlotBadTags != null && !otherSameSlotBadTags.isEmpty()
                                 && otherCw.matchesAnyCyberwareTagAsInstalled(singleIncoming, slot, otherSameSlotBadTags)) {
-                            return false;
+                            return InstallFailure.of(70, "message.createcybernetics.clone_capsule.install_fail.incompatible", otherStack.getHoverName());
                         }
                     }
                 }
@@ -581,7 +718,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
         }
         if (sameCount >= maxStacks) {
-            return false;
+            return InstallFailure.of(65, "message.createcybernetics.clone_capsule.install_fail.stack_limit", maxStacks);
         }
 
         InstalledCyberware previous = data.get(slot, index);
@@ -596,13 +733,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         InstalledCyberware next = new InstalledCyberware(singleIncoming, slot, index, cwItem.getHumanityCost(singleIncoming));
         next.setPowered(true);
         data.set(slot, index, next);
-        data.recomputeHumanityBaseFromInstalled();
-
-        if (data.getHumanity() < 0) {
-            data.set(slot, index, previous);
-            data.recomputeHumanityBaseFromInstalled();
-            return false;
-        }
+        recomputeCloneVitality(data);
 
         if (!player.getAbilities().instabuild) {
             incoming.shrink(1);
@@ -625,7 +756,24 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         sl.playSound(null, this.worldPosition, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55F, 1.35F);
         setChanged();
         syncToClients();
-        return true;
+        return null;
+    }
+
+    /**
+     * Recomputes Humanity from installed implants and initializes Data Integrity when a Cerebral Processing Unit
+     * occupies the clone's {@code BRAIN} slot (matching base mod {@code DataIntegrityHandler}).
+     */
+    private static void recomputeCloneVitality(PlayerCyberwareData data) {
+        data.recomputeHumanityBaseFromInstalled();
+        if (DataIntegrityHandler.hasCerebralProcessingUnit(data) && !data.hasInitializedDataIntegrity()) {
+            data.setDataIntegrity(HumanityAttributeModifiers.getConfiguredBaseHumanity());
+        }
+    }
+
+    private static void sendInstallFailure(@Nullable ServerPlayer player, @Nullable InstallFailure failure) {
+        if (player != null && failure != null && failure.message() != null) {
+            player.displayClientMessage(failure.message(), true);
+        }
     }
 
     /**
@@ -683,7 +831,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             data.set(slot, index, restored);
         }
 
-        data.recomputeHumanityBaseFromInstalled();
+        recomputeCloneVitality(data);
         if (toCursor && player.containerMenu != null && player.containerMenu.getCarried().isEmpty()) {
             player.containerMenu.setCarried(removedStack);
         } else {
