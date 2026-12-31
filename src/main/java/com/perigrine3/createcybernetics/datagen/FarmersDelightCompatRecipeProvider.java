@@ -43,32 +43,7 @@ public final class FarmersDelightCompatRecipeProvider implements DataProvider {
     }
 
     private void build(Map<ResourceLocation, JsonObject> out) {
-
-
-
-// COOKING POT
-        {// BRAIN STEW
-            ResourceLocation id = cc("compat/farmersdelight/brain_stew");
-
-            JsonArray ingredients = new JsonArray();
-            ingredients.add(item("createcybernetics:cooked_brain"));
-            ingredients.add(item("minecraft:potato"));
-            ingredients.add(item("farmersdelight:onion"));
-
-            JsonObject recipe = cookingPot("meals",
-                    ingredients,
-                    stack("createcybernetics:brain_stew", 1),
-                    stack("minecraft:bowl", 1),
-                    200, 0.35);
-            out.put(id, withModLoaded(recipe, "farmersdelight"));
-        }
-
-
-
-// CUTTING BOARD
         JsonObject knives = tag(ModTags.Items.FD_KNIVES.location().toString());
-        cuttingBoard(out, "ground_offal_cuttingboard", ModTags.Items.OFFAL, knives,
-                result("createcybernetics:ground_offal", 1, 1.0));
 
         JsonObject saw = item("createcybernetics:bone_saw");
         cuttingBoard(out, "raw_bone_marrow", item("minecraft:bone"), saw,
@@ -114,18 +89,6 @@ public final class FarmersDelightCompatRecipeProvider implements DataProvider {
         c.addProperty("registry", registry);
         c.addProperty("value", value);
         return c;
-    }
-
-    private static JsonObject cookingPot(String recipeBookTab, JsonArray ingredients, JsonObject result, JsonObject container, int cookingTime, double experience) {
-        JsonObject root = new JsonObject();
-        root.addProperty("type", "farmersdelight:cooking");
-        root.addProperty("recipe_book_tab", recipeBookTab);
-        root.add("ingredients", ingredients);
-        root.add("result", result);
-        root.add("container", container);
-        root.addProperty("cookingtime", cookingTime);
-        root.addProperty("experience", experience);
-        return root;
     }
 
     private static void cuttingBoard(Map<ResourceLocation, JsonObject> out, String name, TagKey<Item> ingredient,
