@@ -507,7 +507,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         ItemStack single = incoming.copyWithCount(1);
         PlayerCyberwareData data = ensureBodyCyberwareLoaded(record, sl.registryAccess());
         InstallFailure bestFailure = null;
-        boolean[] tried;
+        java.util.Map<CyberwareSlot, boolean[]> triedBySlot = new java.util.EnumMap<>(CyberwareSlot.class);
 
         for (CyberwareSlot slot : supported) {
             if (!cwItem.supportsSlot(single, slot)) {
@@ -517,7 +517,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 );
                 continue;
             }
-            tried = new boolean[slot.size];
+            boolean[] tried = new boolean[slot.size];
+            triedBySlot.put(slot, tried);
             boolean replacesSameSlot = cwItem.replacesOrgan(single, slot)
                     && cwItem.getReplacedOrgans(single, slot) != null
                     && cwItem.getReplacedOrgans(single, slot).contains(slot);
@@ -593,8 +594,16 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                     }
                 }
             }
+        }
 
-            // Pass 4: any remaining slot index (overwrites previous non-default implant if compatible).
+        // Pass 4: fallback across all supported slots (overwrites previous non-default implant if compatible).
+        // Kept outside the main loop so multi-slot implants (e.g., Heavy Legs on LLEG/RLEG) fill the other
+        // empty/default leg before overwriting an already installed copy on the first leg.
+        for (CyberwareSlot slot : supported) {
+            boolean[] tried = triedBySlot.get(slot);
+            if (tried == null) {
+                continue;
+            }
             for (int i = 0; i < slot.size; i++) {
                 if (tried[i]) {
                     continue;

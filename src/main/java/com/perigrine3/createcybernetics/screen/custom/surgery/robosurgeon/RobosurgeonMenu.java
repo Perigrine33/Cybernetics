@@ -308,9 +308,10 @@ public class RobosurgeonMenu extends AbstractContainerMenu {
 
         if (index < VANILLA_FIRST_SLOT_INDEX + VANILLA_SLOT_COUNT) {
 
+            boolean leftLeg = sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.LEFTLEG_ITEMS);
+            boolean rightLeg = sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.RIGHTLEG_ITEMS);
             CyberwareSlot forcedSide = null;
-            if (sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.LEFTLEG_ITEMS)) forcedSide = CyberwareSlot.LLEG;
-            else if (sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.RIGHTLEG_ITEMS)) forcedSide = CyberwareSlot.RLEG;
+            if (leftLeg ^ rightLeg) forcedSide = leftLeg ? CyberwareSlot.LLEG : CyberwareSlot.RLEG;
             else if (sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.LEFTARM_ITEMS)) forcedSide = CyberwareSlot.LARM;
             else if (sourceStack.is(com.perigrine3.createcybernetics.util.ModTags.Items.RIGHTARM_ITEMS)) forcedSide = CyberwareSlot.RARM;
 
@@ -410,10 +411,15 @@ public class RobosurgeonMenu extends AbstractContainerMenu {
             return targetType == CyberwareSlot.RARM;
         }
 
-        if (stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.LEFTLEG_ITEMS)) {
+        boolean leftLeg = stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.LEFTLEG_ITEMS);
+        boolean rightLeg = stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.RIGHTLEG_ITEMS);
+        if (leftLeg && rightLeg) {
+            return targetType == CyberwareSlot.LLEG || targetType == CyberwareSlot.RLEG;
+        }
+        if (leftLeg) {
             return targetType == CyberwareSlot.LLEG;
         }
-        if (stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.RIGHTLEG_ITEMS)) {
+        if (rightLeg) {
             return targetType == CyberwareSlot.RLEG;
         }
 

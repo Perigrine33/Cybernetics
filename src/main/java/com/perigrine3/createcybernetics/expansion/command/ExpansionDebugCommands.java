@@ -39,6 +39,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -163,8 +164,6 @@ public final class ExpansionDebugCommands {
     private static List<Supplier<? extends Item>> fullborgPreset() {
         return List.of(
                 ModItems.SKINUPGRADES_METALPLATING,
-                ModItems.BASECYBERWARE_LEFTLEG,
-                ModItems.BASECYBERWARE_RIGHTLEG,
                 ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE,
                 ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE,
                 ExpansionItems.LEGUPGRADES_HEAVY_LEGS,
@@ -206,7 +205,18 @@ public final class ExpansionDebugCommands {
                 skipped++;
                 continue;
             }
-            if (data.commandInstall(player, new ItemStack(item))) {
+            ItemStack stack = new ItemStack(item);
+            // Multi-slot organ replacements (e.g. Heavy Legs on LLEG/RLEG) must use contextual
+            // getReplacedOrgans(stack, slot) rather than PlayerCyberwareData.commandInstall's no-arg call,
+            // which would otherwise wipe the opposite leg when installing each side.
+            boolean multiSlotReplacement = item instanceof ICyberwareItem cw
+                    && cw.replacesOrgan()
+                    && cw.getReplacedOrgans() != null
+                    && cw.getReplacedOrgans().size() > 1;
+            boolean ok = multiSlotReplacement
+                    ? installPresetItemHeadless(data, stack, player)
+                    : data.commandInstall(player, stack);
+            if (ok) {
                 installed++;
             } else {
                 skipped++;
@@ -694,6 +704,10 @@ public final class ExpansionDebugCommands {
     }
 
     private static boolean installPresetItemHeadless(PlayerCyberwareData data, ItemStack stack) {
+        return installPresetItemHeadless(data, stack, null);
+    }
+
+    private static boolean installPresetItemHeadless(PlayerCyberwareData data, ItemStack stack, @Nullable ServerPlayer player) {
         if (stack == null || stack.isEmpty()) {
             return false;
         }
@@ -710,12 +724,26 @@ public final class ExpansionDebugCommands {
         }
 
         if (CustomCyberwareItem.getReplacement(installStack, target.slot()) != null) {
-            data.remove(target.slot(), target.index());
-        } else if (cw.replacesOrgan()) {
-            Set<CyberwareSlot> replacedOrgans = cw.getReplacedOrgans();
+            InstalledCyberware removed = data.remove(target.slot(), target.index());
+            if (player != null && removed != null && removed.getItem().getItem() instanceof ICyberwareItem replaced) {
+                replaced.onRemoved(player, removed.getItem());
+            }
+        } else if (cw.replacesOrgan(installStack, target.slot())) {
+            Set<CyberwareSlot> replacedOrgans = cw.getReplacedOrgans(installStack, target.slot());
             if (replacedOrgans != null) {
+                TagKey<Item> replacedTag = cw.getReplacedOrganItemTag(installStack, target.slot());
                 for (CyberwareSlot replaced : replacedOrgans) {
-                    removeFirstNonEmptyInSlot(data, replaced);
+                    if (replaced == target.slot()) {
+                        InstalledCyberware atTarget = data.get(target.slot(), target.index());
+                        if (atTarget != null && atTarget.getItem() != null && !atTarget.getItem().isEmpty()) {
+                            InstalledCyberware removed = data.remove(target.slot(), target.index());
+                            if (player != null && removed != null && removed.getItem().getItem() instanceof ICyberwareItem oldCw) {
+                                oldCw.onRemoved(player, removed.getItem());
+                            }
+                            continue;
+                        }
+                    }
+                    removeFirstMatchingInSlot(player, data, replaced, replacedTag);
                 }
             }
         }
@@ -728,6 +756,9 @@ public final class ExpansionDebugCommands {
         );
         installed.setPowered(true);
         data.set(target.slot(), target.index(), installed);
+        if (player != null) {
+            cw.onInstalled(player, installed.getItem());
+        }
         return true;
     }
 
@@ -737,10 +768,27 @@ public final class ExpansionDebugCommands {
             ICyberwareItem cw
     ) {
         if (cw.replacesOrgan()) {
-            Set<CyberwareSlot> replacedOrgans = cw.getReplacedOrgans();
-            if (replacedOrgans != null) {
-                for (CyberwareSlot replaced : replacedOrgans) {
-                    SlotTarget target = findFirstValidSpaceInSlotGroup(data, stack, cw, replaced);
+            // Iterate in deterministic slot order (preferring LLEG before RLEG) so bilateral replacements
+            // like Heavy Legs install cleanly into both legs instead of depending on Set iteration order.
+            CyberwareSlot[] preferredOrder = new CyberwareSlot[]{CyberwareSlot.LLEG, CyberwareSlot.RLEG};
+            for (CyberwareSlot slot : preferredOrder) {
+                if (cw.supportsSlot(stack, slot)
+                        && cw.replacesOrgan(stack, slot)
+                        && cw.getReplacedOrgans(stack, slot).contains(slot)) {
+                    SlotTarget target = findReplacementOrSpaceInSlotGroup(data, stack, cw, slot);
+                    if (target != null) {
+                        return target;
+                    }
+                }
+            }
+            for (CyberwareSlot slot : CyberwareSlot.values()) {
+                if (slot == CyberwareSlot.LLEG || slot == CyberwareSlot.RLEG) {
+                    continue;
+                }
+                if (cw.supportsSlot(stack, slot)
+                        && cw.replacesOrgan(stack, slot)
+                        && cw.getReplacedOrgans(stack, slot).contains(slot)) {
+                    SlotTarget target = findReplacementOrSpaceInSlotGroup(data, stack, cw, slot);
                     if (target != null) {
                         return target;
                     }
@@ -757,6 +805,48 @@ public final class ExpansionDebugCommands {
             }
         }
         return null;
+    }
+
+    private static @Nullable SlotTarget findReplacementOrSpaceInSlotGroup(
+            PlayerCyberwareData data,
+            ItemStack incoming,
+            ICyberwareItem cw,
+            CyberwareSlot slot
+    ) {
+        InstalledCyberware[] arr = data.getAll().get(slot);
+        if (arr == null || incoming == null || incoming.isEmpty()) {
+            return null;
+        }
+        int max = Math.max(1, cw.maxStacksPerSlotType(incoming, slot));
+        int already = 0;
+        for (InstalledCyberware installed : arr) {
+            if (installed == null) {
+                continue;
+            }
+            ItemStack st = installed.getItem();
+            if (st != null && !st.isEmpty() && CustomCyberwareItem.isSameImplant(st, incoming)) {
+                already++;
+            }
+        }
+        if (already >= max) {
+            return null;
+        }
+
+        TagKey<Item> replacedTag = cw.getReplacedOrganItemTag(incoming, slot);
+        if (replacedTag != null) {
+            for (int i = 0; i < arr.length; i++) {
+                InstalledCyberware installed = arr[i];
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack st = installed.getItem();
+                if (st != null && !st.isEmpty() && st.is(replacedTag)
+                        && !CustomCyberwareItem.isSameImplant(st, incoming)) {
+                    return new SlotTarget(slot, i);
+                }
+            }
+        }
+        return findFirstValidSpaceInSlotGroup(data, incoming, cw, slot);
     }
 
     private static @Nullable SlotTarget findFirstValidSpaceInSlotGroup(
@@ -802,10 +892,31 @@ public final class ExpansionDebugCommands {
         return null;
     }
 
-    private static void removeFirstNonEmptyInSlot(PlayerCyberwareData data, CyberwareSlot slot) {
+    private static void removeFirstMatchingInSlot(
+            @Nullable ServerPlayer player,
+            PlayerCyberwareData data,
+            CyberwareSlot slot,
+            @Nullable TagKey<Item> preferredTag
+    ) {
         InstalledCyberware[] arr = data.getAll().get(slot);
         if (arr == null) {
             return;
+        }
+        if (preferredTag != null) {
+            for (int i = 0; i < arr.length; i++) {
+                InstalledCyberware installed = arr[i];
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack st = installed.getItem();
+                if (st != null && !st.isEmpty() && st.is(preferredTag)) {
+                    InstalledCyberware removed = data.remove(slot, i);
+                    if (player != null && removed != null && removed.getItem().getItem() instanceof ICyberwareItem oldCw) {
+                        oldCw.onRemoved(player, removed.getItem());
+                    }
+                    return;
+                }
+            }
         }
         for (int i = 0; i < arr.length; i++) {
             InstalledCyberware installed = arr[i];
@@ -814,7 +925,10 @@ public final class ExpansionDebugCommands {
             }
             ItemStack st = installed.getItem();
             if (st != null && !st.isEmpty()) {
-                data.remove(slot, i);
+                InstalledCyberware removed = data.remove(slot, i);
+                if (player != null && removed != null && removed.getItem().getItem() instanceof ICyberwareItem oldCw) {
+                    oldCw.onRemoved(player, removed.getItem());
+                }
                 return;
             }
         }

@@ -6,10 +6,12 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
-import com.perigrine3.createcybernetics.item.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,6 +30,10 @@ import java.util.Set;
 public class ReinforcedTendonsItem extends Item implements ICyberwareItem {
 
     private static final float DAMAGE_MULTIPLIER = 0.90F;
+    private static final TagKey<Item> MYOMER_COMPATIBLE_MUSCLES = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "myomer_compatible_muscles")
+    );
 
     private final int humanityCost;
 
@@ -64,8 +70,8 @@ public class ReinforcedTendonsItem extends Item implements ICyberwareItem {
     }
 
     @Override
-    public Set<Item> requiresCyberware(ItemStack installedStack, CyberwareSlot slot) {
-        return Set.of(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get());
+    public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(MYOMER_COMPATIBLE_MUSCLES);
     }
 
     @Override

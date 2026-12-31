@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 
+import java.util.EnumSet;
 import java.util.UUID;
 
 /**
@@ -158,13 +159,40 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
             resetAndPoseModel(model, swayAngle);
 
             try {
+                SkinModifierState skinState = visuals.skinState;
+
+                // Hide vanilla outer layers masked by cyberware (e.g. GENOS_OUTER_HIDE / metal plating)
+                // during base skin rendering so owner clothing does not protrude through the metallic chassis.
+                boolean outerLayersHidden = false;
+                if (skinState != null && skinState.shouldHideVanillaLayers()) {
+                    EnumSet<SkinModifier.HideVanilla> hideMask = skinState.getHideMask();
+                    if (!hideMask.isEmpty()) {
+                        model.hat.visible = !hideMask.contains(SkinModifier.HideVanilla.HAT);
+                        model.jacket.visible = !hideMask.contains(SkinModifier.HideVanilla.JACKET);
+                        model.leftSleeve.visible = !hideMask.contains(SkinModifier.HideVanilla.LEFT_SLEEVE);
+                        model.rightSleeve.visible = !hideMask.contains(SkinModifier.HideVanilla.RIGHT_SLEEVE);
+                        model.leftPants.visible = !hideMask.contains(SkinModifier.HideVanilla.LEFT_PANTS);
+                        model.rightPants.visible = !hideMask.contains(SkinModifier.HideVanilla.RIGHT_PANTS);
+                        outerLayersHidden = true;
+                    }
+                }
+
                 // 1. Base owner skin inside the fluid chamber.
                 ResourceLocation skinTex = skin.texture();
                 VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(skinTex));
                 model.renderToBuffer(poseStack, baseVc, chamberLight, OverlayTexture.NO_OVERLAY, biovatColor);
 
+                // Restore outer layers before cyberware overlays so trim/piston bands (e.g. iron_leftleg) still render.
+                if (outerLayersHidden) {
+                    model.hat.visible = true;
+                    model.jacket.visible = true;
+                    model.leftSleeve.visible = true;
+                    model.rightSleeve.visible = true;
+                    model.leftPants.visible = true;
+                    model.rightPants.visible = true;
+                }
+
                 // 2. Cached Stage 2 skin modifiers & highlights (cyberarms, cyberlegs, cybereyes, plating, etc.).
-                SkinModifierState skinState = visuals.skinState;
                 if (skinState != null) {
                     renderSkinOverlays(poseStack, bufferSource, chamberLight, model, modelType, skinState, biovatColor, tintAlpha);
                 }

@@ -831,8 +831,8 @@ public final class ExpansionConfig {
                     .comment("Energy consumed per tick while powered.")
                     .defineInRange("energyPerTick", 6, 0, 10000);
             scaleBonus = builder
-                    .comment("Additive Attributes.SCALE bonus while hydraulic pressure is active and no synthskin is installed (1.0 -> total 2.0).")
-                    .defineInRange("scaleBonus", 1.0D, 0.0D, 4.0D);
+                    .comment("Additive Attributes.SCALE bonus while hydraulic pressure is active and no synthskin is installed (0.055 -> +0.1 block height, ~1.9 total).")
+                    .defineInRange("scaleBonus", 0.055D, 0.0D, 4.0D);
             attackDamageBonus = builder
                     .comment("Additive Attributes.ATTACK_DAMAGE bonus.")
                     .defineInRange("attackDamageBonus", 4.0D, 0.0D, 64.0D);

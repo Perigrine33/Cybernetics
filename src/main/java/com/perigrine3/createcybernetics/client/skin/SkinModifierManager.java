@@ -11,6 +11,7 @@ import com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfil
 import com.perigrine3.createcybernetics.compat.ModCompats;
 import com.perigrine3.createcybernetics.compat.curios.CuriosCompat;
 import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
+import com.perigrine3.createcybernetics.expansion.client.heavychrome.HeavyChromeRenderHooks;
 import com.perigrine3.createcybernetics.entity.custom.CyberzombieEntity;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
@@ -1087,8 +1088,13 @@ public class SkinModifierManager {
 
 // MISSING SKIN
         if (!data.hasAnyTagged(ModTags.Items.SKIN_ITEMS, CyberwareSlot.SKIN)) {
-            state.addModifier(new SkinModifier(MISSING_SKIN_TEXTURE, MISSING_SKIN_TEXTURE,
-                    0xFFFFFFFF, true));
+            if (HeavyChromeRenderHooks.shouldUseMetallicMissingSkin(data)) {
+                state.addModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM,
+                        0xFFFFFFFF, true, GENOS_OUTER_HIDE));
+            } else {
+                state.addModifier(new SkinModifier(MISSING_SKIN_TEXTURE, MISSING_SKIN_TEXTURE,
+                        0xFFFFFFFF, true));
+            }
         }
 
 
@@ -1178,6 +1184,11 @@ public class SkinModifierManager {
                     }
                 }
             }
+
+            if (HeavyChromeRenderHooks.hasHeavyLeg(data, CyberwareSlot.LLEG)) {
+                addImplantModifier(state, data, HeavyChromeRenderHooks.heavyLegsItem(), CyberwareSlot.LLEG,
+                        SkinModifier.leftLeg(IRON_PLATED_LEFT_CYBERLEG, IRON_PLATED_LEFT_CYBERLEG, 0xFFFFFFFF));
+            }
         }
 
 // RIGHT CYBERLEG
@@ -1250,6 +1261,11 @@ public class SkinModifierManager {
                         state.addModifier(SkinModifier.rightLeg(tex, tex, tint));
                     }
                 }
+            }
+
+            if (HeavyChromeRenderHooks.hasHeavyLeg(data, CyberwareSlot.RLEG)) {
+                addImplantModifier(state, data, HeavyChromeRenderHooks.heavyLegsItem(), CyberwareSlot.RLEG,
+                        SkinModifier.rightLeg(IRON_PLATED_RIGHT_CYBERLEG, IRON_PLATED_RIGHT_CYBERLEG, 0xFFFFFFFF));
             }
         }
 

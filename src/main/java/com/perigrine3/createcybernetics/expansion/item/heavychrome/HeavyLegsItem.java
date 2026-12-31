@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Heavy Chrome leg reinforcement granting per-leg armor & knockback resistance when supplied
+ * Heavy Chrome full leg replacement granting per-leg armor & knockback resistance when supplied
  * with hydraulic pressure and no synthetic skin. Installing 1 or 2 legs also unlocks a shared
  * 9-slot cargo compartment stored on the body.
  */
@@ -42,23 +42,41 @@ public class HeavyLegsItem extends Item implements ICyberwareItem {
 
     @Override
     public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
-        if (slot == CyberwareSlot.LLEG) {
-            return Set.of(ModTags.Items.LEFTLEG_ITEMS);
-        }
-        if (slot == CyberwareSlot.RLEG) {
-            return Set.of(ModTags.Items.RIGHTLEG_ITEMS);
-        }
         return Set.of();
     }
 
     @Override
     public boolean replacesOrgan() {
-        return false;
+        return true;
+    }
+
+    @Override
+    public boolean replacesOrgan(ItemStack stack, CyberwareSlot slot) {
+        return slot == CyberwareSlot.LLEG || slot == CyberwareSlot.RLEG;
     }
 
     @Override
     public Set<CyberwareSlot> getReplacedOrgans() {
+        return Set.of(CyberwareSlot.LLEG, CyberwareSlot.RLEG);
+    }
+
+    @Override
+    public Set<CyberwareSlot> getReplacedOrgans(ItemStack stack, CyberwareSlot slot) {
+        if (slot == CyberwareSlot.LLEG || slot == CyberwareSlot.RLEG) {
+            return Set.of(slot);
+        }
         return Set.of();
+    }
+
+    @Override
+    public TagKey<Item> getReplacedOrganItemTag(ItemStack installedStack, CyberwareSlot slot) {
+        if (slot == CyberwareSlot.LLEG) {
+            return ModTags.Items.LEFTLEG_ITEMS;
+        }
+        if (slot == CyberwareSlot.RLEG) {
+            return ModTags.Items.RIGHTLEG_ITEMS;
+        }
+        return null;
     }
 
     @Override

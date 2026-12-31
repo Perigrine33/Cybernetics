@@ -255,7 +255,7 @@ public final class HeavyChromeEvents {
 
     private static void applyHydraulicMusculatureModifiers(LivingEntity entity) {
         boolean loaded = ExpansionConfig.SPEC.isLoaded();
-        double scale = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.scaleBonus.get() : 1.0D;
+        double scale = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.scaleBonus.get() : 0.055D;
         double attackDamage = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.attackDamageBonus.get() : 4.0D;
         double jumpStrength = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.jumpStrengthBonus.get() : 0.20D;
         double moveSpeed = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.movementSpeedBonus.get() : 0.06D;
