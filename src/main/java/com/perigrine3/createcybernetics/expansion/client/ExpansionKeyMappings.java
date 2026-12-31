@@ -52,12 +52,12 @@ public final class ExpansionKeyMappings {
                     CATEGORY
             ));
 
-    // Hold key (polled via isDown() in ExpansionTelescopeClient; no tap-toggle packet).
-    public static final Lazy<KeyMapping> OPTICAL_TELESCOPE = Lazy.of(() ->
+    // Heavy Chrome cargo compartment (GLFW_KEY_M — B/N/V are already bound in ModKeyMappings).
+    public static final Lazy<KeyMapping> HEAVY_LEGS_CARGO = Lazy.of(() ->
             new KeyMapping(
-                    ExpansionIds.key("key", "optical_telescope"),
+                    ExpansionIds.key("key", "heavy_legs_cargo"),
                     InputConstants.Type.KEYSYM,
-                    GLFW.GLFW_KEY_SEMICOLON,
+                    GLFW.GLFW_KEY_M,
                     CATEGORY
             ));
 
@@ -69,7 +69,7 @@ public final class ExpansionKeyMappings {
         event.register(THERMAL_TOGGLE.get());
         event.register(MINERAL_SONAR.get());
         event.register(ALCHEMICAL_TRIGGER.get());
-        event.register(OPTICAL_TELESCOPE.get());
+        event.register(HEAVY_LEGS_CARGO.get());
     }
 
     public static final class ClientInputHandler {
@@ -87,6 +87,17 @@ public final class ExpansionKeyMappings {
             dispatchIfPressed(THERMAL_TOGGLE.get(), ExpansionAbility.THERMAL_TOGGLE);
             dispatchIfPressed(MINERAL_SONAR.get(), ExpansionAbility.MINERAL_SONAR);
             dispatchIfPressed(ALCHEMICAL_TRIGGER.get(), ExpansionAbility.ALCHEMICAL_TRIGGER);
+            dispatchCargoIfPressed(HEAVY_LEGS_CARGO.get());
+        }
+
+        private static void dispatchCargoIfPressed(KeyMapping mapping) {
+            if (!mapping.consumeClick()) {
+                return;
+            }
+            while (mapping.consumeClick()) {
+                // Intentionally discarded.
+            }
+            PacketDistributor.sendToServer(ExpansionPayloads.OpenHeavyLegsCargoPayload.INSTANCE);
         }
 
         private static void dispatchIfPressed(KeyMapping mapping, ExpansionAbility ability) {

@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "K": {
+      "item": "minecraft:cauldron"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    }
+  },
+  "pattern": [
+    "CLC",
+    "PKP",
+    "CAC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:lungsupgrades_hydraulic_module"
+  }
+}

@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Compact HUD overlay for expansion implant statuses, overheat meter, ability cooldowns,
- * and the Optical Telescope precision reticle / distance readout.
+ * and Heavy Chrome system warnings.
  * Registered explicitly on the mod event bus via {@link ExpansionClientSetup#init}.
  */
 public final class ExpansionHudOverlay {
@@ -29,7 +29,6 @@ public final class ExpansionHudOverlay {
     private static final ResourceLocation LAYER_ID = ExpansionIds.of("expansion_hud");
 
     private static final ResourceLocation TEX_OVERHEAT = ExpansionIds.of("textures/gui/hud/hud_overheat.png");
-    private static final ResourceLocation TEX_ADRENALINE = ExpansionIds.of("textures/gui/hud/hud_adrenaline.png");
     private static final ResourceLocation TEX_PNEUMATIC = ExpansionIds.of("textures/gui/hud/hud_pneumatic_boost.png");
     private static final ResourceLocation TEX_SONAR = ExpansionIds.of("textures/gui/hud/hud_mineral_sonar.png");
     private static final ResourceLocation TEX_THERMAL = ExpansionIds.of("textures/gui/hud/hud_thermal_active.png");
@@ -66,11 +65,6 @@ public final class ExpansionHudOverlay {
         }
 
         int screenWidth = mc.getWindow().getGuiScaledWidth();
-        int screenHeight = mc.getWindow().getGuiScaledHeight();
-
-        if (ExpansionTelescopeClient.isZooming()) {
-            renderTelescopeOverlay(graphics, mc, screenWidth, screenHeight);
-        }
 
         ExpansionPlayerState state = ExpansionAttachments.get(mc.player);
         long gameTime = mc.level.getGameTime();
@@ -81,20 +75,6 @@ public final class ExpansionHudOverlay {
         float overheat = state.getOverheat();
         if (overheat > 0.1F || state.isOverheatLockedOut()) {
             drawOverheatRow(graphics, mc, x, y, overheat, state.isOverheatLockedOut());
-            y += ROW_HEIGHT + ROW_GAP;
-        }
-
-        int adrenActive = state.getAdrenalineActiveTicks();
-        int adrenCooldown = state.getAdrenalineCooldownTicks();
-        if (adrenActive > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "AD",
-                    Component.translatable("hud.createcybernetics.adrenaline").getString(),
-                    formatSeconds(adrenActive), 0xFF3CE872, 0xFF14331E, false);
-            y += ROW_HEIGHT + ROW_GAP;
-        } else if (adrenCooldown > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "AD",
-                    Component.translatable("hud.createcybernetics.adrenaline").getString(),
-                    formatSeconds(adrenCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
@@ -135,6 +115,25 @@ public final class ExpansionHudOverlay {
             drawStatusRow(graphics, mc, x, y, TEX_THERMAL, "TH",
                     Component.translatable("hud.createcybernetics.thermal").getString(),
                     "ON", 0xFFFF8C24, 0xFF382010, false);
+            y += ROW_HEIGHT + ROW_GAP;
+        }
+
+        // Heavy Chrome warning banners (shown only when a corresponding status flag is active).
+        int rightEdge = screenWidth - PANEL_RIGHT_MARGIN;
+        if (state.isBrainFilterOffline()) {
+            y = drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
+                    Component.translatable("hud.createcybernetics.warning.brain_filter_offline").getString(),
+                    0xFFFF4030, 0xFFFFC0B0);
+        }
+        if (state.isHydraulicOffline()) {
+            y = drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
+                    Component.translatable("hud.createcybernetics.warning.hydraulic_offline").getString(),
+                    0xFFFF4030, 0xFFFFC0B0);
+        }
+        if (state.isHydraulicBlockedBySkin()) {
+            drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
+                    Component.translatable("hud.createcybernetics.warning.skin_blocked").getString(),
+                    0xFFFF9A24, 0xFFFFDFB0);
         }
     }
 
@@ -272,49 +271,30 @@ public final class ExpansionHudOverlay {
         }
     }
 
-    private static void renderTelescopeOverlay(GuiGraphics graphics, Minecraft mc, int screenWidth, int screenHeight) {
-        int cx = screenWidth / 2;
-        int cy = screenHeight / 2;
+    private static int drawWarningRow(
+            GuiGraphics graphics,
+            Minecraft mc,
+            int rightEdge,
+            int y,
+            int screenWidth,
+            String message,
+            int accentColor,
+            int textColor
+    ) {
+        int maxAllowedWidth = Math.max(60, screenWidth - PANEL_RIGHT_MARGIN * 2);
+        int textBudget = Math.max(40, maxAllowedWidth - 12);
+        String clipped = mc.font.plainSubstrByWidth(message, textBudget);
+        int width = Math.min(maxAllowedWidth, Math.max(PANEL_WIDTH, mc.font.width(clipped) + 12));
+        int x = rightEdge - width;
+        int height = 14;
 
-        int reticleColor = 0xCC66F2FF;
-        int shadowColor = 0x88000000;
+        graphics.fill(x, y, x + width, y + height, 0xC8161214);
+        drawBorder(graphics, x, y, width, height, 0x885C3A28);
+        graphics.fill(x, y, x + 2, y + height, accentColor);
 
-        // Subtle center dot and precision ticks.
-        graphics.fill(cx - 1, cy - 1, cx + 1, cy + 1, reticleColor);
-
-        // Horizontal arms.
-        graphics.fill(cx - 18, cy, cx - 5, cy + 1, reticleColor);
-        graphics.fill(cx + 6, cy, cx + 19, cy + 1, reticleColor);
-        // Vertical arms.
-        graphics.fill(cx, cy - 18, cx + 1, cy - 5, reticleColor);
-        graphics.fill(cx, cy + 6, cx + 1, cy + 19, reticleColor);
-
-        // Minor tick marks.
-        graphics.fill(cx - 12, cy - 2, cx - 11, cy + 3, reticleColor);
-        graphics.fill(cx + 11, cy - 2, cx + 12, cy + 3, reticleColor);
-        graphics.fill(cx - 2, cy - 12, cx + 3, cy - 11, reticleColor);
-        graphics.fill(cx - 2, cy + 11, cx + 3, cy + 12, reticleColor);
-
-        // Distance readout below crosshair.
-        double dist = ExpansionTelescopeClient.getTargetDistance(mc);
-        String formattedDist = dist >= 0.0D ? String.format(Locale.ROOT, "%.1f", dist) : "--";
-        Component distComp = Component.translatable("hud.createcybernetics.distance", formattedDist);
-        int distW = mc.font.width(distComp);
-        int distX = cx - distW / 2;
-        int distY = cy + 24;
-
-        graphics.fill(distX - 4, distY - 2, distX + distW + 4, distY + mc.font.lineHeight + 1, shadowColor);
-        graphics.drawString(mc.font, distComp, distX, distY, 0xFF8CF7FF, true);
-
-        // Magnification readout above crosshair.
-        float fovMult = ExpansionTelescopeClient.getCurrentZoomMultiplier();
-        String magText = String.format(Locale.ROOT, "%.1fx", 1.0F / Math.max(0.05F, fovMult));
-        int magW = mc.font.width(magText);
-        int magX = cx - magW / 2;
-        int magY = cy - 24 - mc.font.lineHeight;
-
-        graphics.fill(magX - 3, magY - 2, magX + magW + 3, magY + mc.font.lineHeight + 1, shadowColor);
-        graphics.drawString(mc.font, magText, magX, magY, 0xCCB8F8FF, true);
+        int textY = y + (height - mc.font.lineHeight) / 2 + 1;
+        graphics.drawString(mc.font, clipped, x + 6, textY, textColor, true);
+        return y + height + ROW_GAP;
     }
 
     private static boolean textureExists(Minecraft mc, ResourceLocation rl) {

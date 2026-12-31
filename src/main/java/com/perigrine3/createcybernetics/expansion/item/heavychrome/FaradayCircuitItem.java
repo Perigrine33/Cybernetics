@@ -1,8 +1,10 @@
-package com.perigrine3.createcybernetics.expansion.item.eyes;
+package com.perigrine3.createcybernetics.expansion.item.heavychrome;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionTooltips;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
@@ -15,30 +17,48 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Eye implant that enables variable optical zoom and long-range distance readout while powered.
+ * Heavy Chrome brain implant providing hardware-level immunity to quickhacks and EMP
+ * at the cost of strict mutual incompatibility with cyberdecks and programs.
  */
-public class OpticalTelescopeItem extends Item implements ICyberwareItem {
+public class FaradayCircuitItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 3;
-    private static final int DEFAULT_ENERGY_PER_TICK = 1;
+    private static final int DEFAULT_HUMANITY_COST = 8;
+    private static final int DEFAULT_ENERGY_PER_TICK = 2;
 
-    public OpticalTelescopeItem(Properties props) {
+    public FaradayCircuitItem(Properties props) {
         super(props);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        com.perigrine3.createcybernetics.expansion.ExpansionTooltips.appendImplantTooltip(tooltip, "eyeupgrades_opticaltelescope", getHumanityCost());
+        ExpansionTooltips.appendImplantTooltip(tooltip, "brainupgrades_faraday_circuit", getHumanityCost());
     }
 
     @Override
     public Set<CyberwareSlot> getSupportedSlots() {
-        return Set.of(CyberwareSlot.EYES);
+        return Set.of(CyberwareSlot.BRAIN);
     }
 
     @Override
     public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
-        return Set.of(ModTags.Items.EYE_REPLACEMENTS);
+        return Set.of(ModTags.Items.BRAIN_ITEMS);
+    }
+
+    @Override
+    public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(
+                ModItems.BRAINUPGRADES_CYBERDECK.get(),
+                ModItems.SCAVENGED_CYBERDECK.get()
+        );
+    }
+
+    @Override
+    public Set<TagKey<Item>> incompatibleCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(
+                ModTags.Items.QUICKHACK_SHARDS,
+                ModTags.Items.MACROPROGRAMS,
+                ModTags.Items.MICROPROGRAM_SHARDS
+        );
     }
 
     @Override
@@ -54,14 +74,14 @@ public class OpticalTelescopeItem extends Item implements ICyberwareItem {
     @Override
     public int getHumanityCost() {
         return ExpansionConfig.SPEC.isLoaded()
-                ? ExpansionConfig.OPTICAL_TELESCOPE.humanityCost.get()
+                ? ExpansionConfig.FARADAY_CIRCUIT.humanityCost.get()
                 : DEFAULT_HUMANITY_COST;
     }
 
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
         return ExpansionConfig.SPEC.isLoaded()
-                ? ExpansionConfig.OPTICAL_TELESCOPE.energyPerTick.get()
+                ? ExpansionConfig.FARADAY_CIRCUIT.energyPerTick.get()
                 : DEFAULT_ENERGY_PER_TICK;
     }
 

@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    },
+    "S": {
+      "item": "createcybernetics:muscleupgrades_synthmuscle"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "pattern": [
+    "LPL",
+    "ASA",
+    "PIP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:muscleupgrades_hydraulic_musculature"
+  }
+}

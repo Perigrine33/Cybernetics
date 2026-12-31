@@ -3,14 +3,15 @@ package com.perigrine3.createcybernetics.expansion;
 import com.perigrine3.createcybernetics.expansion.item.eyes.AdaptiveNightVisionItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.EngineerLensItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.MineralSonarItem;
-import com.perigrine3.createcybernetics.expansion.item.eyes.OpticalTelescopeItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.ThermalScannerItem;
-import com.perigrine3.createcybernetics.expansion.item.heart.AdrenalinePumpItem;
 import com.perigrine3.createcybernetics.expansion.item.heart.BloodCoagulatorItem;
 import com.perigrine3.createcybernetics.expansion.item.heart.EmergencyDefibrillatorItem;
-import com.perigrine3.createcybernetics.expansion.item.heart.KineticGeneratorItem;
+import com.perigrine3.createcybernetics.expansion.item.heavychrome.BrainFilterItem;
+import com.perigrine3.createcybernetics.expansion.item.heavychrome.FaradayCircuitItem;
+import com.perigrine3.createcybernetics.expansion.item.heavychrome.HeavyLegsItem;
+import com.perigrine3.createcybernetics.expansion.item.heavychrome.HydraulicModuleItem;
+import com.perigrine3.createcybernetics.expansion.item.heavychrome.HydraulicMusculatureItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.AirScrubberItem;
-import com.perigrine3.createcybernetics.expansion.item.lungs.CopperRebreatherItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.CryoCondenserItem;
 import com.perigrine3.createcybernetics.expansion.item.lungs.PneumaticBoostItem;
 import com.perigrine3.createcybernetics.expansion.item.organs.AlchemicalDistillerItem;
@@ -48,10 +49,6 @@ public final class ExpansionItems {
     );
 
     // Stage 3B — Cyber-lungs (LUNGS slot)
-    public static final DeferredItem<Item> LUNGSUPGRADES_COPPERREBREATHER = ITEMS.register(
-            "lungsupgrades_copperrebreather",
-            () -> new CopperRebreatherItem(new Item.Properties().stacksTo(1))
-    );
     public static final DeferredItem<Item> LUNGSUPGRADES_PNEUMATICBOOST = ITEMS.register(
             "lungsupgrades_pneumaticboost",
             () -> new PneumaticBoostItem(new Item.Properties().stacksTo(1))
@@ -72,14 +69,6 @@ public final class ExpansionItems {
             "heartupgrades_emergency_defibrillator",
             () -> new EmergencyDefibrillatorItem(new Item.Properties().stacksTo(1))
     );
-    public static final DeferredItem<Item> HEARTUPGRADES_ADRENALINEPUMP = ITEMS.register(
-            "heartupgrades_adrenalinepump",
-            () -> new AdrenalinePumpItem(new Item.Properties().stacksTo(1))
-    );
-    public static final DeferredItem<Item> HEARTUPGRADES_KINETICGENERATOR = ITEMS.register(
-            "heartupgrades_kineticgenerator",
-            () -> new KineticGeneratorItem(new Item.Properties().stacksTo(1))
-    );
     public static final DeferredItem<Item> HEARTUPGRADES_BLOODCOAGULATOR = ITEMS.register(
             "heartupgrades_bloodcoagulator",
             () -> new BloodCoagulatorItem(new Item.Properties().stacksTo(1))
@@ -98,13 +87,31 @@ public final class ExpansionItems {
             "eyeupgrades_mineralsonar",
             () -> new MineralSonarItem(new Item.Properties().stacksTo(1))
     );
-    public static final DeferredItem<Item> EYEUPGRADES_OPTICALTELESCOPE = ITEMS.register(
-            "eyeupgrades_opticaltelescope",
-            () -> new OpticalTelescopeItem(new Item.Properties().stacksTo(1))
-    );
     public static final DeferredItem<Item> EYEUPGRADES_ADAPTIVENIGHTVISION = ITEMS.register(
             "eyeupgrades_adaptivenightvision",
             () -> new AdaptiveNightVisionItem(new Item.Properties().stacksTo(1))
+    );
+
+    // Stage 6 — Heavy Chrome (Full-Borg) pack
+    public static final DeferredItem<Item> BRAINUPGRADES_FARADAY_CIRCUIT = ITEMS.register(
+            "brainupgrades_faraday_circuit",
+            () -> new FaradayCircuitItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> LUNGSUPGRADES_HYDRAULIC_MODULE = ITEMS.register(
+            "lungsupgrades_hydraulic_module",
+            () -> new HydraulicModuleItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE = ITEMS.register(
+            "muscleupgrades_hydraulic_musculature",
+            () -> new HydraulicMusculatureItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> LEGUPGRADES_HEAVY_LEGS = ITEMS.register(
+            "legupgrades_heavy_legs",
+            () -> new HeavyLegsItem(new Item.Properties().stacksTo(1))
+    );
+    public static final DeferredItem<Item> BRAINUPGRADES_BRAIN_FILTER = ITEMS.register(
+            "brainupgrades_brain_filter",
+            () -> new BrainFilterItem(new Item.Properties().stacksTo(1))
     );
 
     private ExpansionItems() {

@@ -53,11 +53,10 @@ public final class ExpansionClientNetworkState {
         state.setCooldown(ExpansionAbility.THERMAL_TOGGLE, payload.thermalCooldown());
         state.setCooldown(ExpansionAbility.MINERAL_SONAR, payload.sonarCooldown());
         state.setCooldown(ExpansionAbility.ALCHEMICAL_TRIGGER, payload.alchemicalCooldown());
-        state.setAdrenalineActiveTicks(payload.adrenalineActiveTicks());
-        state.setAdrenalineCooldownTicks(payload.adrenalineCooldownTicks());
         state.setDefibCooldownTicks(payload.defibCooldownTicks());
         state.setPneumaticActiveTicks(payload.pneumaticActiveTicks());
         state.setSonarActiveTicks(payload.sonarActiveTicks());
+        state.setHeavyChromeFlags(payload.heavyChromeFlags());
 
         ItemStack potion = payload.storedPotion();
         if (potion.isEmpty()) {

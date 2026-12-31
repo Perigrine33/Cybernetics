@@ -11,7 +11,6 @@ public final class ExpansionConfig {
 
     public static final OverheatConfig OVERHEAT;
     public static final EmergencyDefibrillatorConfig EMERGENCY_DEFIBRILLATOR;
-    public static final KineticGeneratorConfig KINETIC_GENERATOR;
     public static final PneumaticBoosterConfig PNEUMATIC_BOOSTER;
     public static final ThermalOpticsConfig THERMAL_OPTICS;
     public static final MineralSonarConfig MINERAL_SONAR;
@@ -30,14 +29,16 @@ public final class ExpansionConfig {
     public static final BioReactorConfig BIO_REACTOR;
     public static final SteamBoilerConfig STEAM_BOILER;
     public static final CarbonFilterConfig CARBON_FILTER;
-    public static final CopperRebreatherConfig COPPER_REBREATHER;
     public static final AirScrubberConfig AIR_SCRUBBER;
     public static final CryoCondenserConfig CRYO_CONDENSER;
-    public static final AdrenalinePumpConfig ADRENALINE_PUMP;
     public static final BloodCoagulatorConfig BLOOD_COAGULATOR;
     public static final EngineerLensConfig ENGINEER_LENS;
-    public static final OpticalTelescopeConfig OPTICAL_TELESCOPE;
     public static final AdaptiveNightVisionConfig ADAPTIVE_NIGHT_VISION;
+    public static final FaradayCircuitConfig FARADAY_CIRCUIT;
+    public static final HydraulicModuleConfig HYDRAULIC_MODULE;
+    public static final HydraulicMusculatureConfig HYDRAULIC_MUSCULATURE;
+    public static final HeavyLegsConfig HEAVY_LEGS;
+    public static final BrainFilterConfig BRAIN_FILTER;
     public static final CloneConfig CLONE;
     public static final ModConfigSpec.BooleanValue emergencyCloneTransfer;
 
@@ -46,7 +47,6 @@ public final class ExpansionConfig {
     static {
         OVERHEAT = new OverheatConfig(BUILDER);
         EMERGENCY_DEFIBRILLATOR = new EmergencyDefibrillatorConfig(BUILDER);
-        KINETIC_GENERATOR = new KineticGeneratorConfig(BUILDER);
         PNEUMATIC_BOOSTER = new PneumaticBoosterConfig(BUILDER);
         THERMAL_OPTICS = new ThermalOpticsConfig(BUILDER);
         MINERAL_SONAR = new MineralSonarConfig(BUILDER);
@@ -65,14 +65,16 @@ public final class ExpansionConfig {
         BIO_REACTOR = new BioReactorConfig(BUILDER);
         STEAM_BOILER = new SteamBoilerConfig(BUILDER);
         CARBON_FILTER = new CarbonFilterConfig(BUILDER);
-        COPPER_REBREATHER = new CopperRebreatherConfig(BUILDER);
         AIR_SCRUBBER = new AirScrubberConfig(BUILDER);
         CRYO_CONDENSER = new CryoCondenserConfig(BUILDER);
-        ADRENALINE_PUMP = new AdrenalinePumpConfig(BUILDER);
         BLOOD_COAGULATOR = new BloodCoagulatorConfig(BUILDER);
         ENGINEER_LENS = new EngineerLensConfig(BUILDER);
-        OPTICAL_TELESCOPE = new OpticalTelescopeConfig(BUILDER);
         ADAPTIVE_NIGHT_VISION = new AdaptiveNightVisionConfig(BUILDER);
+        FARADAY_CIRCUIT = new FaradayCircuitConfig(BUILDER);
+        HYDRAULIC_MODULE = new HydraulicModuleConfig(BUILDER);
+        HYDRAULIC_MUSCULATURE = new HydraulicMusculatureConfig(BUILDER);
+        HEAVY_LEGS = new HeavyLegsConfig(BUILDER);
+        BRAIN_FILTER = new BrainFilterConfig(BUILDER);
         CLONE = new CloneConfig(BUILDER);
         emergencyCloneTransfer = CLONE.emergencyCloneTransfer;
         SPEC = BUILDER.build();
@@ -157,46 +159,6 @@ public final class ExpansionConfig {
             knockbackStrength = builder
                     .comment("Knockback impulse applied to nearby mobs on trigger.")
                     .defineInRange("knockbackStrength", 1.6D, 0.1D, 10.0D);
-            builder.pop();
-        }
-    }
-
-    public static final class KineticGeneratorConfig {
-        public final ModConfigSpec.IntValue humanityCost;
-        public final ModConfigSpec.IntValue energyPerPulse;
-        public final ModConfigSpec.DoubleValue sprintBonusMultiplier;
-        public final ModConfigSpec.IntValue cooldownTicks;
-        public final ModConfigSpec.DoubleValue heatGainPerPulse;
-        public final ModConfigSpec.DoubleValue exhaustionMultiplier;
-        public final ModConfigSpec.DoubleValue elytraBonusMultiplier;
-        public final ModConfigSpec.IntValue jumpBonusEnergy;
-
-        KineticGeneratorConfig(ModConfigSpec.Builder builder) {
-            builder.comment("Kinetic Generator implant settings.").push("kinetic_generator");
-            humanityCost = builder
-                    .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 6, 0, 100);
-            energyPerPulse = builder
-                    .comment("Base energy generated per kinetic pulse.")
-                    .defineInRange("energyPerPulse", 4, 0, 10000);
-            sprintBonusMultiplier = builder
-                    .comment("Multiplier applied to generated energy while sprinting.")
-                    .defineInRange("sprintBonusMultiplier", 1.5D, 1.0D, 10.0D);
-            cooldownTicks = builder
-                    .comment("Minimum ticks between kinetic generation pulses.")
-                    .defineInRange("cooldownTicks", 10, 1, 1200);
-            heatGainPerPulse = builder
-                    .comment("Heat generated per kinetic pulse.")
-                    .defineInRange("heatGainPerPulse", 0.2D, 0.0D, 100.0D);
-            exhaustionMultiplier = builder
-                    .comment("Hunger exhaustion multiplier while generating energy (1.15 = +15%).")
-                    .defineInRange("exhaustionMultiplier", 1.15D, 1.0D, 5.0D);
-            elytraBonusMultiplier = builder
-                    .comment("Multiplier applied to generated energy while gliding with elytra.")
-                    .defineInRange("elytraBonusMultiplier", 1.75D, 1.0D, 10.0D);
-            jumpBonusEnergy = builder
-                    .comment("Bonus energy generated per jump.")
-                    .defineInRange("jumpBonusEnergy", 6, 0, 1000);
             builder.pop();
         }
     }
@@ -713,22 +675,6 @@ public final class ExpansionConfig {
         }
     }
 
-    public static final class CopperRebreatherConfig {
-        public final ModConfigSpec.IntValue humanityCost;
-        public final ModConfigSpec.IntValue energyPerTickUnderwater;
-
-        CopperRebreatherConfig(ModConfigSpec.Builder builder) {
-            builder.comment("Copper Rebreather lung implant settings.").push("lungsupgrades_copperrebreather");
-            humanityCost = builder
-                    .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 4, 0, 100);
-            energyPerTickUnderwater = builder
-                    .comment("Energy consumed per tick while submerged underwater.")
-                    .defineInRange("energyPerTickUnderwater", 3, 0, 10000);
-            builder.pop();
-        }
-    }
-
     public static final class AirScrubberConfig {
         public final ModConfigSpec.IntValue humanityCost;
         public final ModConfigSpec.IntValue foodCostPerBlock;
@@ -777,34 +723,6 @@ public final class ExpansionConfig {
         }
     }
 
-    public static final class AdrenalinePumpConfig {
-        public final ModConfigSpec.IntValue humanityCost;
-        public final ModConfigSpec.DoubleValue hpThreshold;
-        public final ModConfigSpec.IntValue buffDurationTicks;
-        public final ModConfigSpec.IntValue crashDurationTicks;
-        public final ModConfigSpec.IntValue cooldownTicks;
-
-        AdrenalinePumpConfig(ModConfigSpec.Builder builder) {
-            builder.comment("Adrenaline Pump heart implant settings.").push("heartupgrades_adrenalinepump");
-            humanityCost = builder
-                    .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 7, 0, 100);
-            hpThreshold = builder
-                    .comment("Health fraction threshold that triggers adrenaline surge (0.3 = 30%).")
-                    .defineInRange("hpThreshold", 0.3D, 0.05D, 0.95D);
-            buffDurationTicks = builder
-                    .comment("Duration in ticks of Speed II, Strength I, Resistance I (200 = 10s).")
-                    .defineInRange("buffDurationTicks", 200, 20, 1200);
-            crashDurationTicks = builder
-                    .comment("Duration in ticks of Weakness I and Hunger after surge ends (100 = 5s).")
-                    .defineInRange("crashDurationTicks", 100, 0, 1200);
-            cooldownTicks = builder
-                    .comment("Cooldown in ticks before adrenaline pump can trigger again (1200 = 60s).")
-                    .defineInRange("cooldownTicks", 1200, 0, 24000);
-            builder.pop();
-        }
-    }
-
     public static final class BloodCoagulatorConfig {
         public final ModConfigSpec.IntValue humanityCost;
         public final ModConfigSpec.IntValue energyPerHalfHeart;
@@ -841,34 +759,6 @@ public final class ExpansionConfig {
         }
     }
 
-    public static final class OpticalTelescopeConfig {
-        public final ModConfigSpec.IntValue humanityCost;
-        public final ModConfigSpec.IntValue energyPerTick;
-        public final ModConfigSpec.DoubleValue maxDistance;
-        public final ModConfigSpec.DoubleValue minFovMultiplier;
-        public final ModConfigSpec.DoubleValue maxFovMultiplier;
-
-        OpticalTelescopeConfig(ModConfigSpec.Builder builder) {
-            builder.comment("Optical Telescope eye implant settings.").push("eyeupgrades_opticaltelescope");
-            humanityCost = builder
-                    .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 3, 0, 100);
-            energyPerTick = builder
-                    .comment("Energy consumed per tick while powered.")
-                    .defineInRange("energyPerTick", 1, 0, 1000);
-            maxDistance = builder
-                    .comment("Maximum rangefinder raycast distance in blocks.")
-                    .defineInRange("maxDistance", 96.0D, 8.0D, 256.0D);
-            minFovMultiplier = builder
-                    .comment("Minimum FOV multiplier at maximum zoom.")
-                    .defineInRange("minFovMultiplier", 0.15D, 0.05D, 0.9D);
-            maxFovMultiplier = builder
-                    .comment("Maximum FOV multiplier at minimum zoom.")
-                    .defineInRange("maxFovMultiplier", 0.75D, 0.2D, 1.0D);
-            builder.pop();
-        }
-    }
-
     public static final class AdaptiveNightVisionConfig {
         public final ModConfigSpec.IntValue humanityCost;
         public final ModConfigSpec.IntValue energyPerTick;
@@ -885,6 +775,126 @@ public final class ExpansionConfig {
             lightThreshold = builder
                     .comment("Light level below which adaptive night vision activates.")
                     .defineInRange("lightThreshold", 7, 1, 15);
+            builder.pop();
+        }
+    }
+
+    public static final class FaradayCircuitConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+
+        FaradayCircuitConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Faraday Circuit brain implant settings (Heavy Chrome pack).").push("brainupgrades_faraday_circuit");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while powered.")
+                    .defineInRange("energyPerTick", 2, 0, 10000);
+            builder.pop();
+        }
+    }
+
+    public static final class HydraulicModuleConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+
+        HydraulicModuleConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Hydraulic Module lung implant settings (Heavy Chrome pack).").push("lungsupgrades_hydraulic_module");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 6, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while maintaining hydraulic pressure.")
+                    .defineInRange("energyPerTick", 4, 0, 10000);
+            builder.pop();
+        }
+    }
+
+    public static final class HydraulicMusculatureConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue scaleBonus;
+        public final ModConfigSpec.DoubleValue attackDamageBonus;
+        public final ModConfigSpec.DoubleValue jumpStrengthBonus;
+        public final ModConfigSpec.DoubleValue movementSpeedBonus;
+        public final ModConfigSpec.DoubleValue sneakingSpeedBonus;
+        public final ModConfigSpec.DoubleValue armorBonus;
+        public final ModConfigSpec.DoubleValue knockbackResistanceBonus;
+
+        HydraulicMusculatureConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Hydraulic Musculature implant settings (Heavy Chrome pack).").push("muscleupgrades_hydraulic_musculature");
+            humanityCost = builder
+                    .comment("Humanity cost while installed.")
+                    .defineInRange("humanityCost", 14, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick while powered.")
+                    .defineInRange("energyPerTick", 6, 0, 10000);
+            scaleBonus = builder
+                    .comment("Additive Attributes.SCALE bonus while hydraulic pressure is active and no synthskin is installed (1.0 -> total 2.0).")
+                    .defineInRange("scaleBonus", 1.0D, 0.0D, 4.0D);
+            attackDamageBonus = builder
+                    .comment("Additive Attributes.ATTACK_DAMAGE bonus.")
+                    .defineInRange("attackDamageBonus", 4.0D, 0.0D, 64.0D);
+            jumpStrengthBonus = builder
+                    .comment("Additive Attributes.JUMP_STRENGTH bonus.")
+                    .defineInRange("jumpStrengthBonus", 0.20D, 0.0D, 2.0D);
+            movementSpeedBonus = builder
+                    .comment("Additive Attributes.MOVEMENT_SPEED bonus.")
+                    .defineInRange("movementSpeedBonus", 0.06D, 0.0D, 1.0D);
+            sneakingSpeedBonus = builder
+                    .comment("Additive Attributes.SNEAKING_SPEED bonus.")
+                    .defineInRange("sneakingSpeedBonus", 0.70D, 0.0D, 2.0D);
+            armorBonus = builder
+                    .comment("Additive Attributes.ARMOR bonus.")
+                    .defineInRange("armorBonus", 2.0D, 0.0D, 40.0D);
+            knockbackResistanceBonus = builder
+                    .comment("Additive Attributes.KNOCKBACK_RESISTANCE bonus.")
+                    .defineInRange("knockbackResistanceBonus", 0.5D, 0.0D, 1.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class HeavyLegsConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue armorBonus;
+        public final ModConfigSpec.DoubleValue knockbackResistanceBonus;
+
+        HeavyLegsConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Heavy Legs implant settings (Heavy Chrome pack).").push("legupgrades_heavy_legs");
+            humanityCost = builder
+                    .comment("Humanity cost per installed leg.")
+                    .defineInRange("humanityCost", 8, 0, 100);
+            energyPerTick = builder
+                    .comment("Energy consumed per tick per installed leg.")
+                    .defineInRange("energyPerTick", 3, 0, 10000);
+            armorBonus = builder
+                    .comment("Additive Attributes.ARMOR bonus per active heavy leg.")
+                    .defineInRange("armorBonus", 2.0D, 0.0D, 40.0D);
+            knockbackResistanceBonus = builder
+                    .comment("Additive Attributes.KNOCKBACK_RESISTANCE bonus per active heavy leg.")
+                    .defineInRange("knockbackResistanceBonus", 0.25D, 0.0D, 1.0D);
+            builder.pop();
+        }
+    }
+
+    public static final class BrainFilterConfig {
+        public final ModConfigSpec.IntValue humanityCost;
+        public final ModConfigSpec.IntValue energyPerTick;
+        public final ModConfigSpec.DoubleValue humanityDiscountFraction;
+
+        BrainFilterConfig(ModConfigSpec.Builder builder) {
+            builder.comment("Brain Filter implant settings (Heavy Chrome pack).").push("brainupgrades_brain_filter");
+            humanityCost = builder
+                    .comment("Base humanity cost while installed (main cost is continuous FE drain).")
+                    .defineInRange("humanityCost", 0, 0, 100);
+            energyPerTick = builder
+                    .comment("Continuous FE consumed per tick to sustain the humanity discount.")
+                    .defineInRange("energyPerTick", 12, 0, 10000);
+            humanityDiscountFraction = builder
+                    .comment("Fraction of total installed implant humanity cost refunded while active (0.40 = -40%).")
+                    .defineInRange("humanityDiscountFraction", 0.40D, 0.0D, 0.90D);
             builder.pop();
         }
     }

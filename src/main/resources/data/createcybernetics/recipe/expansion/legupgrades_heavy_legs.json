@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "F": {
+      "item": "create:fluid_pipe"
+    },
+    "V": {
+      "item": "create:item_vault"
+    },
+    "P": {
+      "item": "create:mechanical_piston"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "pattern": [
+    " LBL ",
+    "BFVFB",
+    "LPIPL",
+    "BFVFB",
+    " LBL "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:legupgrades_heavy_legs"
+  },
+  "show_notification": false
+}

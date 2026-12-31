@@ -6,6 +6,7 @@
     "createcybernetics:bodypart_sculkmuscle",
     "createcybernetics:wetware_electrocytemuscle",
     "createcybernetics:wetware_gooeymuscle",
-    "createcybernetics:bodypart_muscle"
+    "createcybernetics:bodypart_muscle",
+    "createcybernetics:muscleupgrades_hydraulic_musculature"
   ]
 }

@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.expansion.clone;
 
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyLegsCargoMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.DoubleHighBlockItem;
@@ -55,6 +56,12 @@ public final class CloneBlocks {
             MENU_TYPES.register(
                     "clone_capsule",
                     () -> IMenuTypeExtension.create(CloningCapsuleMenu::new)
+            );
+
+    public static final DeferredHolder<MenuType<?>, MenuType<HeavyLegsCargoMenu>> HEAVY_LEGS_CARGO_MENU =
+            MENU_TYPES.register(
+                    "heavy_legs_cargo",
+                    () -> IMenuTypeExtension.create(HeavyLegsCargoMenu::new)
             );
 
     private CloneBlocks() {

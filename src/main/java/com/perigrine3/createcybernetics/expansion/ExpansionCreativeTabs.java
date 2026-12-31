@@ -29,21 +29,23 @@ public final class ExpansionCreativeTabs {
             ExpansionItems.ORGANSUPGRADES_CARBONFILTER,
             ExpansionItems.ORGANSUPGRADES_ALCHEMICALDISTILLER,
             // Cyber-lungs (LUNGS)
-            ExpansionItems.LUNGSUPGRADES_COPPERREBREATHER,
             ExpansionItems.LUNGSUPGRADES_PNEUMATICBOOST,
             ExpansionItems.LUNGSUPGRADES_AIRSCRUBBER,
             ExpansionItems.LUNGSUPGRADES_CRYOCONDENSER,
             // Cyber-heart (HEART)
             ExpansionItems.HEARTUPGRADES_EMERGENCY_DEFIBRILLATOR,
-            ExpansionItems.HEARTUPGRADES_ADRENALINEPUMP,
-            ExpansionItems.HEARTUPGRADES_KINETICGENERATOR,
             ExpansionItems.HEARTUPGRADES_BLOODCOAGULATOR,
             // Eye modules (EYES)
             ExpansionItems.EYEUPGRADES_ENGINEERLENS,
             ExpansionItems.EYEUPGRADES_THERMALSCANNER,
             ExpansionItems.EYEUPGRADES_MINERALSONAR,
-            ExpansionItems.EYEUPGRADES_OPTICALTELESCOPE,
             ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION,
+            // Heavy Chrome (Full-Borg) pack
+            ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT,
+            ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE,
+            ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE,
+            ExpansionItems.LEGUPGRADES_HEAVY_LEGS,
+            ExpansionItems.BRAINUPGRADES_BRAIN_FILTER,
             // Cloning Capsule block
             CloneBlocks.CLONE_CAPSULE_ITEM
     );

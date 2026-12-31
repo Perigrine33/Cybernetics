@@ -15,6 +15,7 @@ import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.event.HeartExpansionEvents;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import com.perigrine3.createcybernetics.item.ModItems;
@@ -282,11 +283,12 @@ public final class CloneTransferService {
                 System.currentTimeMillis()
         );
 
-        // Stage death drops in memory first so a failed transfer cannot duplicate drops or wipe XP.
+        // Stage death drops (including Heavy Legs 9-slot cargo) in memory first so a failed transfer cannot duplicate drops or wipe XP.
         PlayerCyberwareData oldData = player.getData(ModAttachments.CYBERWARE);
         PendingDeathDrops pendingDrops = (oldData != null)
                 ? collectOldBodyImplantsOnDeath(player, deathLevel, oldData)
                 : PendingDeathDrops.EMPTY;
+        List<ItemStack> pendingCargoDrops = ExpansionAttachments.get(player).copyCargoItems();
 
         CloneTransferResult result = applyTransfer(
                 player,
@@ -309,6 +311,11 @@ public final class CloneTransferService {
         // Only spawn drops and consume XP after transfer has committed cleanly.
         for (ItemStack drop : pendingDrops.drops()) {
             spawnDropAt(deathLevel, deathPos, drop);
+        }
+        for (ItemStack cargoDrop : pendingCargoDrops) {
+            if (!cargoDrop.isEmpty()) {
+                spawnDropAt(deathLevel, deathPos, cargoDrop);
+            }
         }
         if (pendingDrops.clearXp()) {
             player.setExperienceLevels(0);
@@ -561,8 +568,9 @@ public final class CloneTransferService {
             player.hurtMarked = true;
             player.onUpdateAbilities();
 
-            // Clear transient per-player heart caches so old adrenaline/kinetic state cannot leak into the new body.
+            // Clear transient per-player caches and forcefully recompute Heavy Chrome modifiers & Brain Filter discount for the new body.
             HeartExpansionEvents.clearTransientState(playerId);
+            HeavyChromeEvents.resetAndRecomputeForBodySwitch(player);
 
             // Sync cyberware, expansion state, and clone list payloads after teleport so multiplayer clients stay exact.
             ModAttachments.syncCyberware(player);

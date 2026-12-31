@@ -25,6 +25,7 @@
     "PlayerSprintWhileCrouchingMixin",
     "MantisBladePlayerAttackMixin",
     "ProjectileInaccuracyMixin",
+    "QuickhackExecutorFaradayMixin",
     "RaidMixin",
     "TechnomancerMansionMixin",
     "SculkSensorVibrationUserMixin",

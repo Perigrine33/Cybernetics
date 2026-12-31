@@ -1,11 +1,11 @@
-package com.perigrine3.createcybernetics.expansion.item.lungs;
+package com.perigrine3.createcybernetics.expansion.item.heavychrome;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionTooltips;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
@@ -16,20 +16,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Passive lung implant that replenishes air supply while submerged underwater at an energy cost.
+ * Heavy Chrome lung module supplying hydraulic pressure required by Hydraulic Musculature
+ * and Heavy Legs. Provides no passive microbuffs on its own.
  */
-public class CopperRebreatherItem extends Item implements ICyberwareItem {
+public class HydraulicModuleItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 4;
-    private static final int DEFAULT_ENERGY_PER_TICK_UNDERWATER = 3;
+    private static final int DEFAULT_HUMANITY_COST = 6;
+    private static final int DEFAULT_ENERGY_PER_TICK = 4;
 
-    public CopperRebreatherItem(Properties props) {
+    public HydraulicModuleItem(Properties props) {
         super(props);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        com.perigrine3.createcybernetics.expansion.ExpansionTooltips.appendImplantTooltip(tooltip, "lungsupgrades_copperrebreather", getHumanityCost());
+        ExpansionTooltips.appendImplantTooltip(tooltip, "lungsupgrades_hydraulic_module", getHumanityCost());
     }
 
     @Override
@@ -55,18 +56,15 @@ public class CopperRebreatherItem extends Item implements ICyberwareItem {
     @Override
     public int getHumanityCost() {
         return ExpansionConfig.SPEC.isLoaded()
-                ? ExpansionConfig.COPPER_REBREATHER.humanityCost.get()
+                ? ExpansionConfig.HYDRAULIC_MODULE.humanityCost.get()
                 : DEFAULT_HUMANITY_COST;
     }
 
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
-        if (entity == null || !entity.isEyeInFluid(FluidTags.WATER)) {
-            return 0;
-        }
         return ExpansionConfig.SPEC.isLoaded()
-                ? ExpansionConfig.COPPER_REBREATHER.energyPerTickUnderwater.get()
-                : DEFAULT_ENERGY_PER_TICK_UNDERWATER;
+                ? ExpansionConfig.HYDRAULIC_MODULE.energyPerTick.get()
+                : DEFAULT_ENERGY_PER_TICK;
     }
 
     @Override

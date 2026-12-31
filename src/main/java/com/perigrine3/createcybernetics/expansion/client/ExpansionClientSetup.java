@@ -2,6 +2,8 @@ package com.perigrine3.createcybernetics.expansion.client;
 
 import com.perigrine3.createcybernetics.expansion.client.clone.CloningCapsuleBlockEntityRenderer;
 import com.perigrine3.createcybernetics.expansion.client.clone.CloningCapsuleScreen;
+import com.perigrine3.createcybernetics.expansion.client.heavychrome.HeavyLegsCargoScreen;
+import com.perigrine3.createcybernetics.expansion.client.heavychrome.InventoryCargoButtonHandler;
 import com.perigrine3.createcybernetics.expansion.clone.CloneBlocks;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
@@ -26,9 +28,9 @@ public final class ExpansionClientSetup {
         modEventBus.addListener(ExpansionClientSetup::registerReloadListeners);
         NeoForge.EVENT_BUS.register(ExpansionKeyMappings.ClientInputHandler.class);
         NeoForge.EVENT_BUS.register(ExpansionWorldRenderer.class);
-        NeoForge.EVENT_BUS.register(ExpansionTelescopeClient.class);
         NeoForge.EVENT_BUS.register(ExpansionSteamParticlesClient.class);
         NeoForge.EVENT_BUS.register(OrganEatHandRenderer.class);
+        NeoForge.EVENT_BUS.register(InventoryCargoButtonHandler.class);
         NeoForge.EVENT_BUS.addListener(ExpansionClientSetup::onClientLogout);
     }
 
@@ -38,6 +40,7 @@ public final class ExpansionClientSetup {
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(CloneBlocks.CLONING_CAPSULE_MENU.get(), CloningCapsuleScreen::new);
+        event.register(CloneBlocks.HEAVY_LEGS_CARGO_MENU.get(), HeavyLegsCargoScreen::new);
     }
 
     private static void registerBlockEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -50,7 +53,6 @@ public final class ExpansionClientSetup {
     private static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ExpansionClientNetworkState.clear();
         ExpansionHudOverlay.clearCache();
-        ExpansionTelescopeClient.reset();
         ExpansionSteamParticlesClient.reset();
     }
 }

@@ -10,6 +10,7 @@ import com.perigrine3.createcybernetics.expansion.event.EyesExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.event.HeartExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.event.LungsExpansionEvents;
 import com.perigrine3.createcybernetics.expansion.event.OrgansExpansionEvents;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
 import com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
@@ -53,6 +54,7 @@ public final class ExpansionModule {
         LungsExpansionEvents.register();
         HeartExpansionEvents.register();
         EyesExpansionEvents.register();
+        HeavyChromeEvents.register();
         CloneTransferService.getInstance().setCapsuleValidator(CloningCapsuleBlock::isValidCapsule);
         CloneTransferService.register();
         NeoForge.EVENT_BUS.addListener(ExpansionDebugCommands::onRegisterCommands);

@@ -8,6 +8,10 @@ import com.perigrine3.createcybernetics.common.humanity.DataIntegrityHandler;
 import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionItems;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeHelper;
+import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
@@ -756,6 +760,29 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
         }
 
+        // Strict Heavy Chrome check: Faraday Circuit cannot coexist with cyberdecks or stored programs (and vice versa).
+        boolean incomingIsFaraday = singleIncoming.is(ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT.get());
+        boolean incomingIsCyberdeckOrProg = HeavyChromeHelper.isCyberdeckOrProgram(singleIncoming);
+        if (incomingIsFaraday) {
+            for (int i = 0; i < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; i++) {
+                ItemStack prog = data.getCyberdeckStack(i);
+                if (prog != null && !prog.isEmpty()) {
+                    return InstallFailure.of(75, "message.createcybernetics.clone_capsule.install_fail.incompatible", prog.getHoverName());
+                }
+            }
+        } else if (incomingIsCyberdeckOrProg) {
+            for (int otherIdx = 0; otherIdx < CyberwareSlot.BRAIN.size; otherIdx++) {
+                if (slot == CyberwareSlot.BRAIN && otherIdx == index) {
+                    continue;
+                }
+                InstalledCyberware other = data.get(CyberwareSlot.BRAIN, otherIdx);
+                if (other != null && other.getItem() != null
+                        && other.getItem().is(ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT.get())) {
+                    return InstallFailure.of(75, "message.createcybernetics.clone_capsule.install_fail.incompatible", other.getItem().getHoverName());
+                }
+            }
+        }
+
         // Enforce per-slot-type stack limit, excluding the slot being overwritten.
         int maxStacks = Math.max(1, cwItem.maxStacksPerSlotType(singleIncoming, slot));
         int sameCount = 0;
@@ -800,15 +827,59 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
         player.inventoryMenu.broadcastChanges();
 
+        // If the last Heavy Legs implant was overwritten on an inactive clone body, return any cargo stored on that body.
+        CompoundTag nextExpansionNbt = record.expansionStateNbt();
+        if (previousNonDefault.is(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get())
+                && !data.hasSpecificItem(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get(), CyberwareSlot.LLEG, CyberwareSlot.RLEG)
+                && !nextExpansionNbt.isEmpty()) {
+            ExpansionPlayerState bodyState = new ExpansionPlayerState();
+            bodyState.deserializeNBT(nextExpansionNbt, sl.registryAccess());
+            if (bodyState.hasAnyCargo()) {
+                for (ItemStack cargoItem : bodyState.drainCargo()) {
+                    if (!cargoItem.isEmpty()) {
+                        giveOrDropItem(player, cargoItem);
+                    }
+                }
+                nextExpansionNbt = bodyState.serializeNBT(sl.registryAccess());
+            }
+        }
+
         CloneBodyRecord updated = record.withSnapshot(
                 data.serializeNBT(sl.registryAccess()),
-                record.expansionStateNbt(),
+                nextExpansionNbt,
                 record.health(),
                 record.foodLevel(),
                 record.saturation(),
                 record.timestamp()
         );
         registry.upsertBody(this.ownerUuid, updated);
+        // Non-blocking warning if Hydraulic Musculature / Heavy Legs are preloaded while SynthSkin is present or Hydraulic Module is missing.
+        boolean incomingIsHydraulicConsumer = singleIncoming.is(ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get())
+                || singleIncoming.is(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get());
+        if (incomingIsHydraulicConsumer) {
+            if (data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN)) {
+                player.displayClientMessage(
+                        Component.translatable("message.createcybernetics.heavy_chrome.warn_synthskin")
+                                .withStyle(ChatFormatting.YELLOW),
+                        true
+                );
+            } else if (!data.hasSpecificItem(ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get(), CyberwareSlot.LUNGS)) {
+                player.displayClientMessage(
+                        Component.translatable("message.createcybernetics.heavy_chrome.warn_no_hydraulic_module")
+                                .withStyle(ChatFormatting.YELLOW),
+                        true
+                );
+            }
+        } else if (singleIncoming.is(ModItems.SKINUPGRADES_SYNTHSKIN.get())
+                && (data.hasSpecificItem(ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get(), CyberwareSlot.MUSCLE)
+                || data.hasSpecificItem(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get(), CyberwareSlot.LLEG, CyberwareSlot.RLEG))) {
+            player.displayClientMessage(
+                    Component.translatable("message.createcybernetics.heavy_chrome.warn_synthskin")
+                            .withStyle(ChatFormatting.YELLOW),
+                    true
+            );
+        }
+
         sl.playSound(null, this.worldPosition, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.55F, 1.35F);
         setChanged();
         syncToClients();
@@ -896,9 +967,26 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         player.containerMenu.broadcastChanges();
         player.inventoryMenu.broadcastChanges();
 
+        // If the last Heavy Legs implant was removed from an inactive clone body, return any cargo stored on that body.
+        CompoundTag nextExpansionNbt = record.expansionStateNbt();
+        if (removedStack.is(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get())
+                && !data.hasSpecificItem(ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get(), CyberwareSlot.LLEG, CyberwareSlot.RLEG)
+                && !nextExpansionNbt.isEmpty()) {
+            ExpansionPlayerState bodyState = new ExpansionPlayerState();
+            bodyState.deserializeNBT(nextExpansionNbt, sl.registryAccess());
+            if (bodyState.hasAnyCargo()) {
+                for (ItemStack cargoItem : bodyState.drainCargo()) {
+                    if (!cargoItem.isEmpty()) {
+                        giveOrDropItem(player, cargoItem);
+                    }
+                }
+                nextExpansionNbt = bodyState.serializeNBT(sl.registryAccess());
+            }
+        }
+
         CloneBodyRecord updated = record.withSnapshot(
                 data.serializeNBT(sl.registryAccess()),
-                record.expansionStateNbt(),
+                nextExpansionNbt,
                 record.health(),
                 record.foodLevel(),
                 record.saturation(),
@@ -1008,6 +1096,17 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                             entity.setDefaultPickUpDelay();
                             sl.addFreshEntity(entity);
                         }
+                    }
+
+                    // Drop any items stored inside the inactive body's 9-slot Heavy Legs cargo compartment.
+                    List<ItemStack> cargoDrops = ExpansionPlayerState.readCargoFromNbt(record.expansionStateNbt(), sl.registryAccess());
+                    for (ItemStack cargoStack : cargoDrops) {
+                        if (cargoStack == null || cargoStack.isEmpty()) {
+                            continue;
+                        }
+                        ItemEntity cargoEntity = new ItemEntity(sl, dropX, dropY, dropZ, cargoStack.copy());
+                        cargoEntity.setDefaultPickUpDelay();
+                        sl.addFreshEntity(cargoEntity);
                     }
 
                     registry.removeBody(this.ownerUuid, this.storedBodyId);

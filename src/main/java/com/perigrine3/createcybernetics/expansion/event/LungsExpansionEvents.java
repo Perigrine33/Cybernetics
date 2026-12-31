@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -39,12 +38,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Server-side event handler and ability bindings for the 4 Stage 3B cyber-lung implants.
+ * Server-side event handler and ability bindings for the cyber-lung implants
+ * (Pneumatic Boost, Air Scrubber, Cryo Condenser).
  * Explicitly registered via {@link #register()} (no {@code @EventBusSubscriber}).
  */
 public final class LungsExpansionEvents {
 
-    private static final int DEFAULT_REBREATHER_ENERGY_PER_TICK = 3;
     private static final double DEFAULT_BOOST_STRENGTH = 1.15D;
     private static final int DEFAULT_BOOST_DURATION_TICKS = 100;
     private static final int DEFAULT_SCRUBBER_FOOD_COST = 1;
@@ -193,20 +192,6 @@ public final class LungsExpansionEvents {
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
         if (data == null) {
             return;
-        }
-
-        // Copper Rebreather: keep air full while eyes are underwater and powered.
-        if (player.isEyeInFluid(FluidTags.WATER)
-                && hasPowered(player, ExpansionItems.LUNGSUPGRADES_COPPERREBREATHER.get())) {
-            int rebreatherCost = ExpansionConfig.SPEC.isLoaded()
-                    ? ExpansionConfig.COPPER_REBREATHER.energyPerTickUnderwater.get()
-                    : DEFAULT_REBREATHER_ENERGY_PER_TICK;
-            if (rebreatherCost <= 0 || data.getEnergyStored() > 0) {
-                int maxAir = player.getMaxAirSupply();
-                if (player.getAirSupply() < maxAir) {
-                    player.setAirSupply(maxAir);
-                }
-            }
         }
 
         // Cryo Condenser: active overheat cooling or cold-biome low-energy slowness.

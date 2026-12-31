@@ -2,20 +2,32 @@ package com.perigrine3.createcybernetics.expansion.state;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.List;
 
 /**
  * Per-player expansion state attached via {@link ExpansionAttachments}.
- * Tracks overheat, lockout state, ability cooldowns, thermal optics toggle, and stored distiller potion.
+ * Tracks overheat, lockout state, ability cooldowns, thermal optics toggle, stored distiller potion,
+ * Heavy Legs 9-slot cargo compartment, and Heavy Chrome HUD warning flags.
  */
 public class ExpansionPlayerState {
 
     public static final float MIN_OVERHEAT = 0.0F;
     public static final float MAX_OVERHEAT = 100.0F;
+    public static final int CARGO_SIZE = 9;
+
+    // Bitmask flags for Heavy Chrome status warnings synced to client HUD.
+    public static final int FLAG_BRAIN_FILTER_OFFLINE = 1 << 0;
+    public static final int FLAG_HYDRAULIC_OFFLINE = 1 << 1;
+    public static final int FLAG_HYDRAULIC_BLOCKED_BY_SKIN = 1 << 2;
+    public static final int FLAG_HAS_HEAVY_LEGS = 1 << 3;
 
     private static final float DIRTY_EPSILON = 1.0E-4F;
 
@@ -24,24 +36,32 @@ public class ExpansionPlayerState {
     private static final String NBT_COOLDOWNS = "Cooldowns";
     private static final String NBT_THERMAL_ACTIVE = "ThermalVisionActive";
     private static final String NBT_STORED_POTION = "StoredPotion";
-    private static final String NBT_ADRENALINE_ACTIVE = "AdrenalineActiveTicks";
-    private static final String NBT_ADRENALINE_COOLDOWN = "AdrenalineCooldownTicks";
     private static final String NBT_DEFIB_COOLDOWN = "DefibCooldownTicks";
     private static final String NBT_PNEUMATIC_ACTIVE = "PneumaticActiveTicks";
     private static final String NBT_SONAR_ACTIVE = "SonarActiveTicks";
+    private static final String NBT_HEAVY_LEGS_CARGO = "HeavyLegsCargo";
+    private static final String NBT_CARGO_SLOT = "Slot";
+    private static final String NBT_CARGO_ITEM = "Item";
+    private static final String NBT_HEAVY_CHROME_FLAGS = "HeavyChromeFlags";
 
     private float overheat = MIN_OVERHEAT;
     private boolean overheatLockedOut = false;
     private final EnumMap<ExpansionAbility, Integer> cooldowns = new EnumMap<>(ExpansionAbility.class);
     private boolean thermalVisionActive = false;
     private ItemStack storedPotion = ItemStack.EMPTY;
-    private int adrenalineActiveTicks = 0;
-    private int adrenalineCooldownTicks = 0;
     private int defibCooldownTicks = 0;
     private int pneumaticActiveTicks = 0;
     private int sonarActiveTicks = 0;
+    private final ItemStack[] heavyLegsCargo = createEmptyCargo();
+    private int heavyChromeFlags = 0;
     private boolean dirty = false;
     private long lastSyncGameTime = Long.MIN_VALUE;
+
+    private static ItemStack[] createEmptyCargo() {
+        ItemStack[] arr = new ItemStack[CARGO_SIZE];
+        Arrays.fill(arr, ItemStack.EMPTY);
+        return arr;
+    }
 
     public float getOverheat() {
         return this.overheat;
@@ -129,14 +149,6 @@ public class ExpansionPlayerState {
                 this.cooldowns.put(ability, next);
             }
         }
-        if (this.adrenalineActiveTicks > 0 && --this.adrenalineActiveTicks == 0) {
-            markDirty();
-            reachedZero = true;
-        }
-        if (this.adrenalineCooldownTicks > 0 && --this.adrenalineCooldownTicks == 0) {
-            markDirty();
-            reachedZero = true;
-        }
         if (this.defibCooldownTicks > 0 && --this.defibCooldownTicks == 0) {
             markDirty();
             reachedZero = true;
@@ -190,30 +202,6 @@ public class ExpansionPlayerState {
         return !this.storedPotion.isEmpty();
     }
 
-    public int getAdrenalineActiveTicks() {
-        return this.adrenalineActiveTicks;
-    }
-
-    public void setAdrenalineActiveTicks(int ticks) {
-        int clamped = Math.max(0, ticks);
-        if (this.adrenalineActiveTicks != clamped) {
-            this.adrenalineActiveTicks = clamped;
-            markDirty();
-        }
-    }
-
-    public int getAdrenalineCooldownTicks() {
-        return this.adrenalineCooldownTicks;
-    }
-
-    public void setAdrenalineCooldownTicks(int ticks) {
-        int clamped = Math.max(0, ticks);
-        if (this.adrenalineCooldownTicks != clamped) {
-            this.adrenalineCooldownTicks = clamped;
-            markDirty();
-        }
-    }
-
     public int getDefibCooldownTicks() {
         return this.defibCooldownTicks;
     }
@@ -250,16 +238,142 @@ public class ExpansionPlayerState {
         }
     }
 
+    // ---- Heavy Legs 9-slot cargo ----
+
+    public ItemStack getCargoStack(int slot) {
+        if (slot < 0 || slot >= CARGO_SIZE) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = this.heavyLegsCargo[slot];
+        return (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack;
+    }
+
+    public void setCargoStack(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= CARGO_SIZE) {
+            return;
+        }
+        ItemStack normalized = (stack == null || stack.isEmpty()) ? ItemStack.EMPTY : stack;
+        ItemStack prev = this.heavyLegsCargo[slot];
+        boolean unchanged = (prev.isEmpty() && normalized.isEmpty())
+                || (!prev.isEmpty() && !normalized.isEmpty() && ItemStack.matches(prev, normalized));
+        this.heavyLegsCargo[slot] = normalized;
+        if (!unchanged) {
+            markDirty();
+        }
+    }
+
+    public boolean hasAnyCargo() {
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            ItemStack st = this.heavyLegsCargo[i];
+            if (st != null && !st.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<ItemStack> copyCargoItems() {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            ItemStack st = this.heavyLegsCargo[i];
+            if (st != null && !st.isEmpty()) {
+                out.add(st.copy());
+            }
+        }
+        return out;
+    }
+
+    public List<ItemStack> drainCargo() {
+        List<ItemStack> out = new ArrayList<>();
+        boolean changed = false;
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            ItemStack st = this.heavyLegsCargo[i];
+            if (st != null && !st.isEmpty()) {
+                out.add(st.copy());
+                this.heavyLegsCargo[i] = ItemStack.EMPTY;
+                changed = true;
+            }
+        }
+        if (changed) {
+            markDirty();
+        }
+        return out;
+    }
+
+    public void clearCargo() {
+        boolean changed = false;
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            if (this.heavyLegsCargo[i] != null && !this.heavyLegsCargo[i].isEmpty()) {
+                this.heavyLegsCargo[i] = ItemStack.EMPTY;
+                changed = true;
+            }
+        }
+        if (changed) {
+            markDirty();
+        }
+    }
+
+    /**
+     * Reads any non-empty Heavy Legs cargo stacks directly from a serialized {@code expansionStateNbt}
+     * compound (e.g. when a Cloning Capsule holding an inactive body is destroyed).
+     */
+    public static List<ItemStack> readCargoFromNbt(CompoundTag tag, HolderLookup.Provider provider) {
+        if (tag == null || !tag.contains(NBT_HEAVY_LEGS_CARGO, Tag.TAG_LIST)) {
+            return List.of();
+        }
+        List<ItemStack> result = new ArrayList<>();
+        ListTag list = tag.getList(NBT_HEAVY_LEGS_CARGO, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            int slot = entry.getInt(NBT_CARGO_SLOT);
+            if (slot < 0 || slot >= CARGO_SIZE) {
+                continue;
+            }
+            if (entry.contains(NBT_CARGO_ITEM, Tag.TAG_COMPOUND)) {
+                ItemStack parsed = ItemStack.parseOptional(provider, entry.getCompound(NBT_CARGO_ITEM));
+                if (!parsed.isEmpty()) {
+                    result.add(parsed);
+                }
+            }
+        }
+        return result;
+    }
+
+    // ---- Heavy Chrome status flags ----
+
+    public int getHeavyChromeFlags() {
+        return this.heavyChromeFlags;
+    }
+
+    public void setHeavyChromeFlags(int flags) {
+        if (this.heavyChromeFlags != flags) {
+            this.heavyChromeFlags = flags;
+            markDirty();
+        }
+    }
+
+    public boolean isBrainFilterOffline() {
+        return (this.heavyChromeFlags & FLAG_BRAIN_FILTER_OFFLINE) != 0;
+    }
+
+    public boolean isHydraulicOffline() {
+        return (this.heavyChromeFlags & FLAG_HYDRAULIC_OFFLINE) != 0;
+    }
+
+    public boolean isHydraulicBlockedBySkin() {
+        return (this.heavyChromeFlags & FLAG_HYDRAULIC_BLOCKED_BY_SKIN) != 0;
+    }
+
+    public boolean hasHeavyLegsFlag() {
+        return (this.heavyChromeFlags & FLAG_HAS_HEAVY_LEGS) != 0;
+    }
+
     public void resetAllCooldowns() {
         boolean changed = !this.cooldowns.isEmpty()
-                || this.adrenalineActiveTicks > 0
-                || this.adrenalineCooldownTicks > 0
                 || this.defibCooldownTicks > 0
                 || this.pneumaticActiveTicks > 0
                 || this.sonarActiveTicks > 0;
         this.cooldowns.clear();
-        this.adrenalineActiveTicks = 0;
-        this.adrenalineCooldownTicks = 0;
         this.defibCooldownTicks = 0;
         this.pneumaticActiveTicks = 0;
         this.sonarActiveTicks = 0;
@@ -289,13 +403,14 @@ public class ExpansionPlayerState {
     }
 
     /**
-     * Clears transient runtime state (overheat, lockout, thermal optics, cooldowns)
-     * while preserving {@link #storedPotion}.
+     * Clears transient runtime state (overheat, lockout, thermal optics, cooldowns, warning flags)
+     * while preserving {@link #storedPotion} and {@link #heavyLegsCargo}.
      */
     public void resetVolatileState() {
         setOverheat(MIN_OVERHEAT);
         setOverheatLockedOut(false);
         setThermalVisionActive(false);
+        setHeavyChromeFlags(0);
         resetAllCooldowns();
     }
 
@@ -304,11 +419,10 @@ public class ExpansionPlayerState {
         tag.putFloat(NBT_OVERHEAT, this.overheat);
         tag.putBoolean(NBT_LOCKED_OUT, this.overheatLockedOut);
         tag.putBoolean(NBT_THERMAL_ACTIVE, this.thermalVisionActive);
-        tag.putInt(NBT_ADRENALINE_ACTIVE, this.adrenalineActiveTicks);
-        tag.putInt(NBT_ADRENALINE_COOLDOWN, this.adrenalineCooldownTicks);
         tag.putInt(NBT_DEFIB_COOLDOWN, this.defibCooldownTicks);
         tag.putInt(NBT_PNEUMATIC_ACTIVE, this.pneumaticActiveTicks);
         tag.putInt(NBT_SONAR_ACTIVE, this.sonarActiveTicks);
+        tag.putInt(NBT_HEAVY_CHROME_FLAGS, this.heavyChromeFlags);
 
         CompoundTag cooldownTag = new CompoundTag();
         for (ExpansionAbility ability : ExpansionAbility.values()) {
@@ -322,6 +436,20 @@ public class ExpansionPlayerState {
         if (!this.storedPotion.isEmpty()) {
             tag.put(NBT_STORED_POTION, this.storedPotion.saveOptional(provider));
         }
+
+        ListTag cargoList = new ListTag();
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            ItemStack st = this.heavyLegsCargo[i];
+            if (st != null && !st.isEmpty()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putByte(NBT_CARGO_SLOT, (byte) i);
+                entry.put(NBT_CARGO_ITEM, st.saveOptional(provider));
+                cargoList.add(entry);
+            }
+        }
+        if (!cargoList.isEmpty()) {
+            tag.put(NBT_HEAVY_LEGS_CARGO, cargoList);
+        }
         return tag;
     }
 
@@ -333,11 +461,11 @@ public class ExpansionPlayerState {
         this.overheat = Float.isFinite(rawHeat) ? Mth.clamp(rawHeat, MIN_OVERHEAT, MAX_OVERHEAT) : MIN_OVERHEAT;
         this.overheatLockedOut = tag.getBoolean(NBT_LOCKED_OUT);
         this.thermalVisionActive = tag.getBoolean(NBT_THERMAL_ACTIVE);
-        this.adrenalineActiveTicks = Math.max(0, tag.getInt(NBT_ADRENALINE_ACTIVE));
-        this.adrenalineCooldownTicks = Math.max(0, tag.getInt(NBT_ADRENALINE_COOLDOWN));
+        // Legacy AdrenalineActiveTicks / AdrenalineCooldownTicks keys are intentionally ignored for backwards safety.
         this.defibCooldownTicks = Math.max(0, tag.getInt(NBT_DEFIB_COOLDOWN));
         this.pneumaticActiveTicks = Math.max(0, tag.getInt(NBT_PNEUMATIC_ACTIVE));
         this.sonarActiveTicks = Math.max(0, tag.getInt(NBT_SONAR_ACTIVE));
+        this.heavyChromeFlags = tag.getInt(NBT_HEAVY_CHROME_FLAGS);
 
         this.cooldowns.clear();
         if (tag.contains(NBT_COOLDOWNS, Tag.TAG_COMPOUND)) {
@@ -355,6 +483,22 @@ public class ExpansionPlayerState {
         } else {
             this.storedPotion = ItemStack.EMPTY;
         }
+
+        Arrays.fill(this.heavyLegsCargo, ItemStack.EMPTY);
+        if (tag.contains(NBT_HEAVY_LEGS_CARGO, Tag.TAG_LIST)) {
+            ListTag cargoList = tag.getList(NBT_HEAVY_LEGS_CARGO, Tag.TAG_COMPOUND);
+            for (int i = 0; i < cargoList.size(); i++) {
+                CompoundTag entry = cargoList.getCompound(i);
+                int slot = entry.getInt(NBT_CARGO_SLOT);
+                if (slot < 0 || slot >= CARGO_SIZE) {
+                    continue;
+                }
+                if (entry.contains(NBT_CARGO_ITEM, Tag.TAG_COMPOUND)) {
+                    this.heavyLegsCargo[slot] = ItemStack.parseOptional(provider, entry.getCompound(NBT_CARGO_ITEM));
+                }
+            }
+        }
+
         this.dirty = false;
     }
 
@@ -363,26 +507,29 @@ public class ExpansionPlayerState {
             return;
         }
         this.storedPotion = other.getStoredPotion();
+        // Always deep-copy cargo slots (death handler clears cargo beforehand when body resets).
+        for (int i = 0; i < CARGO_SIZE; i++) {
+            ItemStack st = other.heavyLegsCargo[i];
+            this.heavyLegsCargo[i] = (st == null || st.isEmpty()) ? ItemStack.EMPTY : st.copy();
+        }
         if (includeVolatile) {
             this.overheat = other.overheat;
             this.overheatLockedOut = other.overheatLockedOut;
             this.thermalVisionActive = other.thermalVisionActive;
-            this.adrenalineActiveTicks = other.adrenalineActiveTicks;
-            this.adrenalineCooldownTicks = other.adrenalineCooldownTicks;
             this.defibCooldownTicks = other.defibCooldownTicks;
             this.pneumaticActiveTicks = other.pneumaticActiveTicks;
             this.sonarActiveTicks = other.sonarActiveTicks;
+            this.heavyChromeFlags = other.heavyChromeFlags;
             this.cooldowns.clear();
             this.cooldowns.putAll(other.cooldowns);
         } else {
             this.overheat = MIN_OVERHEAT;
             this.overheatLockedOut = false;
             this.thermalVisionActive = false;
-            this.adrenalineActiveTicks = 0;
-            this.adrenalineCooldownTicks = 0;
             this.defibCooldownTicks = 0;
             this.pneumaticActiveTicks = 0;
             this.sonarActiveTicks = 0;
+            this.heavyChromeFlags = 0;
             this.cooldowns.clear();
         }
         markDirty();

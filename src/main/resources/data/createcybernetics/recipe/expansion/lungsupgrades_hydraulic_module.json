@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "S": {
+      "item": "create:copper_sheet"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "C": {
+      "item": "create:copper_casing"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    },
+    "U": {
+      "item": "create:mechanical_pump"
+    }
+  },
+  "pattern": [
+    " BSB ",
+    "BPCBP",
+    "CAUAC",
+    "BPCBP",
+    " BSB "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:lungsupgrades_hydraulic_module"
+  },
+  "show_notification": false
+}

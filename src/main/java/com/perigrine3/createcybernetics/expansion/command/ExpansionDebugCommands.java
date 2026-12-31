@@ -19,6 +19,7 @@ import com.perigrine3.createcybernetics.expansion.clone.CloneTransferResult;
 import com.perigrine3.createcybernetics.expansion.clone.CloneTransferService;
 import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlock;
 import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlockEntity;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
 import com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
@@ -62,7 +63,7 @@ import java.util.function.Supplier;
  */
 public final class ExpansionDebugCommands {
 
-    private static final List<String> PRESET_NAMES = List.of("engineer", "miner", "combat");
+    private static final List<String> PRESET_NAMES = List.of("engineer", "miner", "combat", "fullborg");
     private static final double CAPSULE_PICK_DISTANCE = 6.0D;
 
     private ExpansionDebugCommands() {
@@ -78,6 +79,8 @@ public final class ExpansionDebugCommands {
                                         .executes(ctx -> loadPreset(ctx.getSource(), "miner", minerPreset())))
                                 .then(Commands.literal("combat")
                                         .executes(ctx -> loadPreset(ctx.getSource(), "combat", combatPreset())))
+                                .then(Commands.literal("fullborg")
+                                        .executes(ctx -> loadPreset(ctx.getSource(), "fullborg", fullborgPreset())))
                         )
                         .then(Commands.literal("recharge").requires(src -> src.hasPermission(2))
                                 .executes(ctx -> recharge(ctx.getSource()))
@@ -130,7 +133,6 @@ public final class ExpansionDebugCommands {
         return List.of(
                 ModItems.BASECYBERWARE_CYBEREYES,
                 ExpansionItems.EYEUPGRADES_ENGINEERLENS,
-                ExpansionItems.HEARTUPGRADES_KINETICGENERATOR,
                 ExpansionItems.ORGANSUPGRADES_CARBONFILTER,
                 ExpansionItems.LUNGSUPGRADES_PNEUMATICBOOST,
                 ModItems.ORGANSUPGRADES_DENSEBATTERY
@@ -152,9 +154,23 @@ public final class ExpansionDebugCommands {
         return List.of(
                 ModItems.BASECYBERWARE_CYBEREYES,
                 ExpansionItems.EYEUPGRADES_THERMALSCANNER,
-                ExpansionItems.HEARTUPGRADES_ADRENALINEPUMP,
                 ExpansionItems.HEARTUPGRADES_EMERGENCY_DEFIBRILLATOR,
                 ExpansionItems.ORGANSUPGRADES_ALCHEMICALDISTILLER,
+                ModItems.ORGANSUPGRADES_DENSEBATTERY
+        );
+    }
+
+    private static List<Supplier<? extends Item>> fullborgPreset() {
+        return List.of(
+                ModItems.SKINUPGRADES_METALPLATING,
+                ModItems.BASECYBERWARE_LEFTLEG,
+                ModItems.BASECYBERWARE_RIGHTLEG,
+                ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE,
+                ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE,
+                ExpansionItems.LEGUPGRADES_HEAVY_LEGS,
+                ExpansionItems.LEGUPGRADES_HEAVY_LEGS,
+                ExpansionItems.BRAINUPGRADES_BRAIN_FILTER,
+                ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT,
                 ModItems.ORGANSUPGRADES_DENSEBATTERY
         );
     }
@@ -164,6 +180,7 @@ public final class ExpansionDebugCommands {
             case "engineer" -> engineerPreset();
             case "miner" -> minerPreset();
             case "combat" -> combatPreset();
+            case "fullborg" -> fullborgPreset();
             default -> null;
         };
     }
@@ -203,6 +220,7 @@ public final class ExpansionDebugCommands {
             data.receiveEnergy(player, missing);
         }
         data.setDirty();
+        HeavyChromeEvents.resetAndRecomputeForBodySwitch(player);
         ModAttachments.syncCyberware(player);
         ExpansionAttachments.syncNow(player);
 
@@ -267,7 +285,7 @@ public final class ExpansionDebugCommands {
             preset = resolvePreset(normalizedPreset);
             if (preset == null) {
                 src.sendFailure(Component.literal("Unknown preset '" + presetArg
-                        + "'. Valid presets: engineer, miner, combat."));
+                        + "'. Valid presets: engineer, miner, combat, fullborg."));
                 return 0;
             }
         }

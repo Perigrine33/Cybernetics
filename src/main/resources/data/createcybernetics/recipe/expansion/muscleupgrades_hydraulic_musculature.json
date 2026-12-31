@@ -1,0 +1,46 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "F": {
+      "item": "create:fluid_pipe"
+    },
+    "P": {
+      "item": "create:mechanical_piston"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    },
+    "S": {
+      "item": "createcybernetics:muscleupgrades_synthmuscle"
+    }
+  },
+  "pattern": [
+    " LML ",
+    "BFBFB",
+    "PASAP",
+    "BFBFB",
+    " LBL "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:muscleupgrades_hydraulic_musculature"
+  },
+  "show_notification": false
+}

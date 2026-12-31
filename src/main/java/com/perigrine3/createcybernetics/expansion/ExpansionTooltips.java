@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Shared tooltip renderer for all 17 expansion implants.
+ * Shared tooltip renderer for expansion implants.
  * Mirrors base mod {@code Robosurgeon}/implant tooltip conventions: slot header, replaces/enhances line,
  * Humanity cost, and energy info are always visible without Shift; detailed descriptions show under Shift
  * and pull live values directly from {@link ExpansionConfig}.
@@ -100,17 +100,10 @@ public final class ExpansionTooltips {
                     "tooltip.createcybernetics.expansion.energy.use_pulse",
                     loaded ? ExpansionConfig.MINERAL_SONAR.energyCost.get() : 400
             ).withStyle(ChatFormatting.RED);
-            case "eyeupgrades_opticaltelescope" -> Component.translatable(
-                    "tooltip.createcybernetics.expansion.energy.use_tick",
-                    loaded ? ExpansionConfig.OPTICAL_TELESCOPE.energyPerTick.get() : 1
-            ).withStyle(ChatFormatting.RED);
             case "eyeupgrades_thermalscanner" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.use_active",
                     loaded ? ExpansionConfig.THERMAL_OPTICS.energyPerTick.get() : 10
             ).withStyle(ChatFormatting.RED);
-            case "heartupgrades_adrenalinepump" -> Component.translatable(
-                    "tooltip.createcybernetics.expansion.energy.none"
-            ).withStyle(ChatFormatting.DARK_GRAY);
             case "heartupgrades_bloodcoagulator" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.use_heal",
                     loaded ? ExpansionConfig.BLOOD_COAGULATOR.energyPerHalfHeart.get() : 100
@@ -120,18 +113,10 @@ public final class ExpansionTooltips {
                     loaded ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.energyCost.get() : 5000,
                     loaded ? (int) Math.round(ExpansionConfig.EMERGENCY_DEFIBRILLATOR.batteryBurnFraction.get() * 100.0D) : 85
             ).withStyle(ChatFormatting.RED);
-            case "heartupgrades_kineticgenerator" -> Component.translatable(
-                    "tooltip.createcybernetics.expansion.energy.gen_pulse",
-                    loaded ? ExpansionConfig.KINETIC_GENERATOR.energyPerPulse.get() : 4
-            ).withStyle(ChatFormatting.AQUA);
             case "lungsupgrades_airscrubber" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.food_cost",
                     loaded ? ExpansionConfig.AIR_SCRUBBER.foodCostPerBlock.get() : 1
             ).withStyle(ChatFormatting.YELLOW);
-            case "lungsupgrades_copperrebreather" -> Component.translatable(
-                    "tooltip.createcybernetics.expansion.energy.use_underwater",
-                    loaded ? ExpansionConfig.COPPER_REBREATHER.energyPerTickUnderwater.get() : 3
-            ).withStyle(ChatFormatting.RED);
             case "lungsupgrades_cryocondenser" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.use_tick",
                     loaded ? ExpansionConfig.CRYO_CONDENSER.energyPerTick.get() : 6
@@ -157,6 +142,26 @@ public final class ExpansionTooltips {
                     loaded ? ExpansionConfig.STEAM_BOILER.coalEnergy.get() : 400,
                     loaded ? ExpansionConfig.STEAM_BOILER.lavaEnergy.get() : 1600
             ).withStyle(ChatFormatting.AQUA);
+            case "brainupgrades_faraday_circuit" -> Component.translatable(
+                    "tooltip.createcybernetics.expansion.energy.use_tick",
+                    loaded ? ExpansionConfig.FARADAY_CIRCUIT.energyPerTick.get() : 2
+            ).withStyle(ChatFormatting.RED);
+            case "lungsupgrades_hydraulic_module" -> Component.translatable(
+                    "tooltip.createcybernetics.expansion.energy.use_tick",
+                    loaded ? ExpansionConfig.HYDRAULIC_MODULE.energyPerTick.get() : 4
+            ).withStyle(ChatFormatting.RED);
+            case "muscleupgrades_hydraulic_musculature" -> Component.translatable(
+                    "tooltip.createcybernetics.expansion.energy.use_tick",
+                    loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get() : 6
+            ).withStyle(ChatFormatting.RED);
+            case "legupgrades_heavy_legs" -> Component.translatable(
+                    "tooltip.createcybernetics.expansion.energy.use_tick",
+                    loaded ? ExpansionConfig.HEAVY_LEGS.energyPerTick.get() : 3
+            ).withStyle(ChatFormatting.RED);
+            case "brainupgrades_brain_filter" -> Component.translatable(
+                    "tooltip.createcybernetics.expansion.energy.use_tick",
+                    loaded ? ExpansionConfig.BRAIN_FILTER.energyPerTick.get() : 12
+            ).withStyle(ChatFormatting.RED);
             default -> null;
         };
     }
@@ -205,10 +210,6 @@ public final class ExpansionTooltips {
                     pctDelta(loaded ? ExpansionConfig.ALCHEMICAL_DISTILLER.positiveDurationMultiplier.get() : 1.35D),
                     pctDelta(loaded ? ExpansionConfig.ALCHEMICAL_DISTILLER.negativeDurationMultiplier.get() : 1.25D)
             );
-            case "lungsupgrades_copperrebreather" -> Component.translatable(
-                    key,
-                    loaded ? ExpansionConfig.COPPER_REBREATHER.energyPerTickUnderwater.get() : 3
-            );
             case "lungsupgrades_pneumaticboost" -> Component.translatable(
                     key,
                     loaded ? ExpansionConfig.PNEUMATIC_BOOSTER.energyCost.get() : 180,
@@ -241,19 +242,6 @@ public final class ExpansionTooltips {
                     fmtOneDec(loaded ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.heatGain.get() : 75.0D),
                     fmtMin(loaded ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.cooldownTicks.get() : 18000)
             );
-            case "heartupgrades_adrenalinepump" -> Component.translatable(
-                    key,
-                    pct(loaded ? ExpansionConfig.ADRENALINE_PUMP.hpThreshold.get() : 0.3D),
-                    fmtSec(loaded ? ExpansionConfig.ADRENALINE_PUMP.buffDurationTicks.get() : 200),
-                    fmtSec(loaded ? ExpansionConfig.ADRENALINE_PUMP.crashDurationTicks.get() : 100),
-                    fmtSec(loaded ? ExpansionConfig.ADRENALINE_PUMP.cooldownTicks.get() : 1200)
-            );
-            case "heartupgrades_kineticgenerator" -> Component.translatable(
-                    key,
-                    fmtCompact(loaded ? ExpansionConfig.KINETIC_GENERATOR.sprintBonusMultiplier.get() : 1.5D),
-                    fmtCompact(loaded ? ExpansionConfig.KINETIC_GENERATOR.elytraBonusMultiplier.get() : 1.75D),
-                    pctDelta(loaded ? ExpansionConfig.KINETIC_GENERATOR.exhaustionMultiplier.get() : 1.15D)
-            );
             case "heartupgrades_bloodcoagulator" -> Component.translatable(
                     key,
                     loaded ? ExpansionConfig.BLOOD_COAGULATOR.energyPerHalfHeart.get() : 100,
@@ -278,15 +266,16 @@ public final class ExpansionTooltips {
                     fmtSec(loaded ? ExpansionConfig.MINERAL_SONAR.cooldownTicks.get() : 500),
                     fmtOneDec(loaded ? ExpansionConfig.MINERAL_SONAR.heatGain.get() : 28.0D)
             );
-            case "eyeupgrades_opticaltelescope" -> Component.translatable(
-                    key,
-                    loaded ? ExpansionConfig.OPTICAL_TELESCOPE.energyPerTick.get() : 1
-            );
             case "eyeupgrades_adaptivenightvision" -> Component.translatable(
                     key,
                     loaded ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.energyPerTick.get() : 4,
                     loaded ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.lightThreshold.get() : 7
             );
+            case "brainupgrades_faraday_circuit",
+                 "lungsupgrades_hydraulic_module",
+                 "muscleupgrades_hydraulic_musculature",
+                 "legupgrades_heavy_legs",
+                 "brainupgrades_brain_filter" -> Component.translatable(key);
             default -> Component.translatable(key);
         };
     }

@@ -7,8 +7,6 @@
     "createcybernetics:heartupgrades_stemcell",
     "createcybernetics:heartupgrades_platelets",
     "createcybernetics:heartupgrades_emergency_defibrillator",
-    "createcybernetics:heartupgrades_adrenalinepump",
-    "createcybernetics:heartupgrades_kineticgenerator",
     "createcybernetics:heartupgrades_bloodcoagulator",
     {
       "id": "createcybernetics:heartupgrades_anomaly",

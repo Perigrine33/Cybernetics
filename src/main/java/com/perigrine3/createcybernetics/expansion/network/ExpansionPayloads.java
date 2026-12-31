@@ -13,6 +13,7 @@ import com.perigrine3.createcybernetics.expansion.clone.CloneBodyStatus;
 import com.perigrine3.createcybernetics.expansion.clone.ClonePayloadHandler;
 import com.perigrine3.createcybernetics.expansion.clone.CloneRegistrySavedData;
 import com.perigrine3.createcybernetics.expansion.clone.CloningCapsuleBlockEntity;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAbility;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
@@ -105,6 +106,11 @@ public final class ExpansionPayloads {
                 CloneActionC2SPayload.STREAM_CODEC,
                 ExpansionPayloads::onCloneAction
         );
+        registrar.playToServer(
+                OpenHeavyLegsCargoPayload.TYPE,
+                OpenHeavyLegsCargoPayload.STREAM_CODEC,
+                ExpansionPayloads::onOpenHeavyLegsCargo
+        );
     }
 
     /**
@@ -147,11 +153,10 @@ public final class ExpansionPayloads {
                 state.getCooldown(ExpansionAbility.THERMAL_TOGGLE),
                 state.getCooldown(ExpansionAbility.MINERAL_SONAR),
                 state.getCooldown(ExpansionAbility.ALCHEMICAL_TRIGGER),
-                state.getAdrenalineActiveTicks(),
-                state.getAdrenalineCooldownTicks(),
                 state.getDefibCooldownTicks(),
                 state.getPneumaticActiveTicks(),
                 state.getSonarActiveTicks(),
+                state.getHeavyChromeFlags(),
                 safePotion
         ));
     }
@@ -533,6 +538,14 @@ public final class ExpansionPayloads {
         });
     }
 
+    private static void onOpenHeavyLegsCargo(OpenHeavyLegsCargoPayload payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer) {
+                HeavyChromeEvents.openCargoMenu(serverPlayer);
+            }
+        });
+    }
+
     private static final class ClientBridge {
         private ClientBridge() {
         }
@@ -599,11 +612,10 @@ public final class ExpansionPayloads {
             int thermalCooldown,
             int sonarCooldown,
             int alchemicalCooldown,
-            int adrenalineActiveTicks,
-            int adrenalineCooldownTicks,
             int defibCooldownTicks,
             int pneumaticActiveTicks,
             int sonarActiveTicks,
+            int heavyChromeFlags,
             ItemStack storedPotion
     ) implements CustomPacketPayload {
         public static final Type<StateSyncPayload> TYPE = new Type<>(ExpansionIds.of("state_sync"));
@@ -616,18 +628,16 @@ public final class ExpansionPayloads {
                     buf.writeVarInt(payload.thermalCooldown());
                     buf.writeVarInt(payload.sonarCooldown());
                     buf.writeVarInt(payload.alchemicalCooldown());
-                    buf.writeVarInt(payload.adrenalineActiveTicks());
-                    buf.writeVarInt(payload.adrenalineCooldownTicks());
                     buf.writeVarInt(payload.defibCooldownTicks());
                     buf.writeVarInt(payload.pneumaticActiveTicks());
                     buf.writeVarInt(payload.sonarActiveTicks());
+                    buf.writeVarInt(payload.heavyChromeFlags());
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, payload.storedPotion());
                 },
                 buf -> new StateSyncPayload(
                         buf.readFloat(),
                         buf.readBoolean(),
                         buf.readBoolean(),
-                        buf.readVarInt(),
                         buf.readVarInt(),
                         buf.readVarInt(),
                         buf.readVarInt(),
@@ -868,6 +878,17 @@ public final class ExpansionPayloads {
 
         @Override
         public Type<CloneActionC2SPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record OpenHeavyLegsCargoPayload() implements CustomPacketPayload {
+        public static final OpenHeavyLegsCargoPayload INSTANCE = new OpenHeavyLegsCargoPayload();
+        public static final Type<OpenHeavyLegsCargoPayload> TYPE = new Type<>(ExpansionIds.of("open_heavy_legs_cargo"));
+        public static final StreamCodec<ByteBuf, OpenHeavyLegsCargoPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+
+        @Override
+        public Type<OpenHeavyLegsCargoPayload> type() {
             return TYPE;
         }
     }
