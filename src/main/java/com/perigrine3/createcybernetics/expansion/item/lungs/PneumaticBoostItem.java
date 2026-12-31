@@ -20,6 +20,7 @@ import java.util.Set;
 public class PneumaticBoostItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 8;
+    private static final int DEFAULT_ENERGY_COST = 40;
 
     public PneumaticBoostItem(Properties props) {
         super(props);
@@ -60,5 +61,17 @@ public class PneumaticBoostItem extends Item implements ICyberwareItem {
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
         return 0;
+    }
+
+    @Override
+    public int getEnergyActivationCost(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.PNEUMATIC_BOOSTER.energyCost.get()
+                : DEFAULT_ENERGY_COST;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

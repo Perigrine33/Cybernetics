@@ -21,6 +21,7 @@ import java.util.Set;
 public class EmergencyDefibrillatorItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 10;
+    private static final int DEFAULT_ENERGY_COST = 200;
 
     public EmergencyDefibrillatorItem(Properties props) {
         super(props);
@@ -61,5 +62,22 @@ public class EmergencyDefibrillatorItem extends Item implements ICyberwareItem {
         return ExpansionConfig.SPEC.isLoaded()
                 ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.humanityCost.get()
                 : DEFAULT_HUMANITY_COST;
+    }
+
+    @Override
+    public int getEnergyUsedPerTick(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public int getEnergyActivationCost(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.EMERGENCY_DEFIBRILLATOR.energyCost.get()
+                : DEFAULT_ENERGY_COST;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

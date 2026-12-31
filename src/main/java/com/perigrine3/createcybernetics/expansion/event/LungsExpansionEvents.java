@@ -116,6 +116,11 @@ public final class LungsExpansionEvents {
             if (!data.isEnabled(CyberwareSlot.LUNGS, i)) {
                 continue;
             }
+            if (item instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                    && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.LUNGS)
+                    && data.getEnergyStored() <= 0) {
+                continue;
+            }
             return true;
         }
         return false;

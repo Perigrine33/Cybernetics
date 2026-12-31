@@ -141,6 +141,11 @@ public final class HeartExpansionEvents {
             if (!data.isEnabled(CyberwareSlot.HEART, i)) {
                 continue;
             }
+            if (item instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                    && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.HEART)
+                    && data.getEnergyStored() <= 0) {
+                continue;
+            }
             return true;
         }
         return false;

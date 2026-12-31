@@ -56,4 +56,14 @@ public class AdrenalinePumpItem extends Item implements ICyberwareItem {
                 ? ExpansionConfig.ADRENALINE_PUMP.humanityCost.get()
                 : DEFAULT_HUMANITY_COST;
     }
+
+    @Override
+    public int getEnergyUsedPerTick(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return false;
+    }
 }

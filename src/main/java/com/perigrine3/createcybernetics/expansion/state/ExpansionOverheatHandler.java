@@ -3,6 +3,8 @@ package com.perigrine3.createcybernetics.expansion.state;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionItems;
+import com.perigrine3.createcybernetics.expansion.event.EyesExpansionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,9 +37,11 @@ public final class ExpansionOverheatHandler {
         if (state.isThermalVisionActive()) {
             PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
             int energyPerTick = ExpansionConfig.THERMAL_OPTICS.energyPerTick.get();
+            // Energy drain is handled by the base mod energy tick via ThermalScannerItem#getEnergyUsedPerTick (no double-drain).
             boolean powered = !state.isOverheatLockedOut()
+                    && EyesExpansionEvents.hasPowered(player, ExpansionItems.EYEUPGRADES_THERMALSCANNER.get())
                     && data != null
-                    && (energyPerTick <= 0 || data.tryConsumeEnergy(player, energyPerTick));
+                    && (energyPerTick <= 0 || data.getEnergyStored() > 0);
             if (!powered) {
                 state.setThermalVisionActive(false);
                 immediateSync = true;

@@ -21,6 +21,7 @@ import java.util.Set;
 public class MineralSonarItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 9;
+    private static final int DEFAULT_ENERGY_COST = 60;
 
     public MineralSonarItem(Properties props) {
         super(props);
@@ -61,5 +62,17 @@ public class MineralSonarItem extends Item implements ICyberwareItem {
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
         return 0;
+    }
+
+    @Override
+    public int getEnergyActivationCost(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.MINERAL_SONAR.energyCost.get()
+                : DEFAULT_ENERGY_COST;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

@@ -21,6 +21,8 @@ import java.util.Set;
 public class AdaptiveNightVisionItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 4;
+    private static final int DEFAULT_ENERGY_PER_TICK = 3;
+    private static final int DEFAULT_LIGHT_THRESHOLD = 7;
 
     public AdaptiveNightVisionItem(Properties props) {
         super(props);
@@ -60,6 +62,22 @@ public class AdaptiveNightVisionItem extends Item implements ICyberwareItem {
 
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
-        return 0;
+        if (entity == null) {
+            return 0;
+        }
+        int lightThreshold = ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.lightThreshold.get()
+                : DEFAULT_LIGHT_THRESHOLD;
+        if (entity.level().getMaxLocalRawBrightness(entity.blockPosition()) >= lightThreshold) {
+            return 0;
+        }
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.energyPerTick.get()
+                : DEFAULT_ENERGY_PER_TICK;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

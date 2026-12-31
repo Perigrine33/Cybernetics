@@ -21,6 +21,7 @@ import java.util.Set;
 public class ThermalScannerItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 7;
+    private static final int DEFAULT_ENERGY_PER_TICK = 6;
 
     public ThermalScannerItem(Properties props) {
         super(props);
@@ -60,6 +61,18 @@ public class ThermalScannerItem extends Item implements ICyberwareItem {
 
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        if (entity instanceof net.minecraft.world.entity.player.Player player
+                && player.hasData(com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments.EXPANSION_STATE)
+                && com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments.get(player).isThermalVisionActive()) {
+            return ExpansionConfig.SPEC.isLoaded()
+                    ? ExpansionConfig.THERMAL_OPTICS.energyPerTick.get()
+                    : DEFAULT_ENERGY_PER_TICK;
+        }
         return 0;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

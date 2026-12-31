@@ -21,6 +21,7 @@ import java.util.Set;
 public class BloodCoagulatorItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 6;
+    private static final int DEFAULT_ENERGY_PER_HALF_HEART = 25;
 
     public BloodCoagulatorItem(Properties props) {
         super(props);
@@ -56,6 +57,18 @@ public class BloodCoagulatorItem extends Item implements ICyberwareItem {
         return ExpansionConfig.SPEC.isLoaded()
                 ? ExpansionConfig.BLOOD_COAGULATOR.humanityCost.get()
                 : DEFAULT_HUMANITY_COST;
+    }
+
+    @Override
+    public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public int getEnergyActivationCost(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.BLOOD_COAGULATOR.energyPerHalfHeart.get()
+                : DEFAULT_ENERGY_PER_HALF_HEART;
     }
 
     @Override

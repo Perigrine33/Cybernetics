@@ -20,6 +20,7 @@ import java.util.Set;
 public class AlchemicalDistillerItem extends Item implements ICyberwareItem {
 
     public static final int DEFAULT_HUMANITY_COST = 8;
+    public static final int DEFAULT_ENERGY_COST = 50;
 
     public AlchemicalDistillerItem(Properties props) {
         super(props);
@@ -55,5 +56,22 @@ public class AlchemicalDistillerItem extends Item implements ICyberwareItem {
     @Override
     public Set<CyberwareSlot> getReplacedOrgans() {
         return Set.of();
+    }
+
+    @Override
+    public int getEnergyUsedPerTick(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public int getEnergyActivationCost(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return ExpansionConfig.SPEC.isLoaded()
+                ? ExpansionConfig.ALCHEMICAL_DISTILLER.energyCost.get()
+                : DEFAULT_ENERGY_COST;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return true;
     }
 }

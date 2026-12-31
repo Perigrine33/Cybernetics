@@ -98,6 +98,11 @@ public final class EyesExpansionEvents {
             if (!data.isEnabled(CyberwareSlot.EYES, i)) {
                 continue;
             }
+            if (item instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                    && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.EYES)
+                    && data.getEnergyStored() <= 0) {
+                continue;
+            }
             return true;
         }
         return false;
@@ -144,7 +149,9 @@ public final class EyesExpansionEvents {
 
         int light = player.level().getMaxLocalRawBrightness(player.blockPosition());
         if (light < lightThreshold) {
-            boolean hasPower = energyPerTick <= 0 || data.tryConsumeEnergy(player, energyPerTick);
+            // Passive energy drain is now handled by the base mod energy tick via AdaptiveNightVisionItem#getEnergyUsedPerTick.
+            boolean hasPower = hasPowered(player, ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION.get())
+                    && (energyPerTick <= 0 || data.getEnergyStored() > 0);
             if (hasPower) {
                 MobEffectInstance existing = player.getEffect(MobEffects.NIGHT_VISION);
                 if (existing == null || existing.getDuration() < NIGHT_VISION_REFRESH_THRESHOLD_TICKS) {

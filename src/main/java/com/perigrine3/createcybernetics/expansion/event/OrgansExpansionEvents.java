@@ -152,9 +152,18 @@ public final class OrgansExpansionEvents {
             if (stack == null || stack.isEmpty() || !stack.is(item)) {
                 continue;
             }
-            if (!requirePowered || cw.isPowered()) {
+            if (!requirePowered) {
                 return true;
             }
+            if (cw.isBroken() || !cw.isPowered() || !data.isEnabled(CyberwareSlot.ORGANS, i)) {
+                continue;
+            }
+            if (item instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                    && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.ORGANS)
+                    && data.getEnergyStored() <= 0) {
+                continue;
+            }
+            return true;
         }
         return false;
     }

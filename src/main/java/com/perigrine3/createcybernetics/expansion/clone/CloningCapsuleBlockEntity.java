@@ -622,12 +622,29 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
 
         PlayerCyberwareData data = ensureBodyCyberwareLoaded(record, sl.registryAccess());
-        if (!cwItem.meetsCyberwareRequirements(data, singleIncoming, slot)) {
-            Set<Item> reqItems = cwItem.requiresCyberware(singleIncoming, slot);
-            String reqName = (reqItems != null && !reqItems.isEmpty())
-                    ? reqItems.iterator().next().getDescription().getString()
-                    : slot.name();
-            return InstallFailure.of(60, "message.createcybernetics.clone_capsule.install_fail.missing_requirement", reqName);
+        // Match base mod SurgeryController.hasAnyRequiredCyberwareItems (OR semantics within the target slot),
+        // NOT ICyberwareItem.meetsCyberwareRequirements (which checks AND across every alternative item —
+        // blocking eye upgrades that accept ANY of cybereyes / multioptics1..4 / monovision).
+        Set<Item> reqItems = cwItem.requiresCyberware(singleIncoming, slot);
+        if (reqItems != null && !reqItems.isEmpty()) {
+            boolean hasAnyRequiredItem = false;
+            for (int i = 0; i < slot.size && !hasAnyRequiredItem; i++) {
+                if (i == index) {
+                    continue;
+                }
+                InstalledCyberware installed = data.get(slot, i);
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack installedStack = installed.getItem();
+                if (installedStack != null && !installedStack.isEmpty() && reqItems.contains(installedStack.getItem())) {
+                    hasAnyRequiredItem = true;
+                }
+            }
+            if (!hasAnyRequiredItem) {
+                String reqName = reqItems.iterator().next().getDescription().getString();
+                return InstallFailure.of(60, "message.createcybernetics.clone_capsule.install_fail.missing_requirement", reqName);
+            }
         }
 
         // Enforce tag-based organ requirements (e.g., HEART_ITEMS, INTESTINES_ITEMS, LUNGS_ITEMS, EYES_ITEMS).

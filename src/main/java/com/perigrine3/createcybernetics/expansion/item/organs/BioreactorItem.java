@@ -72,4 +72,19 @@ public class BioreactorItem extends Item implements ICyberwareItem {
     public Set<TagKey<Item>> sameSlotIncompatibleCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
         return Set.of(ModTags.Items.INTESTINES_ITEMS);
     }
+
+    @Override
+    public int getEnergyGeneratedPerTick(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public int getEnergyUsedPerTick(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public boolean requiresEnergyToFunction(net.minecraft.world.entity.LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return false;
+    }
 }

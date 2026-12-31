@@ -442,8 +442,11 @@ public final class CloneTransferService {
             PlayerCyberwareData cyberwareData = player.getData(ModAttachments.CYBERWARE);
             ExpansionPlayerState expansionState = ExpansionAttachments.get(player);
 
-            // Remove hooks/modifiers belonging to the old body before replacing cyberware data.
+            // Clear embedded inventories on the live old PlayerCyberwareData AFTER cyberwareNbt has already been
+            // serialized (and pendingDrops staged on death) so onRemoved hooks (e.g. SpinalInjectorItem, ArmCannonItem,
+            // VampyresItem) cannot eject/duplicate items onto the ground during transfer.
             if (cyberwareData != null) {
+                clearEmbeddedInventoriesBeforeHooks(cyberwareData, provider);
                 invokeRemovedHooks(player, cyberwareData);
             }
             clearStaleHumanityModifiers(player);
@@ -681,6 +684,49 @@ public final class CloneTransferService {
         BlockState headState = level.getBlockState(feet.above());
         return feetState.getCollisionShape(level, feet).isEmpty()
                 && headState.getCollisionShape(level, feet.above()).isEmpty();
+    }
+
+    /**
+     * Clears both {@link PlayerCyberwareData} internal inventory arrays and embedded NBT inventories inside
+     * live installed {@link SpinalInjectorItem} / {@link ArmCannonItem} stacks before {@code onRemoved} hooks fire.
+     * Safe because the outgoing body's full snapshot has already been serialized to {@code cyberwareNbt}.
+     */
+    private static void clearEmbeddedInventoriesBeforeHooks(PlayerCyberwareData data, HolderLookup.Provider provider) {
+        data.clearSpinalInjectorInventory();
+        data.clearArmCannonInventory();
+        data.clearChipwareInventory();
+        data.clearCyberdeckInventory();
+        data.clearVampyresInventory();
+        data.clearFaceplateMaskInventory();
+        for (int i = 0; i < PlayerCyberwareData.HEAT_ENGINE_SLOT_COUNT; i++) {
+            data.setHeatEngineStack(i, ItemStack.EMPTY);
+        }
+
+        SimpleContainer emptyInjector = new SimpleContainer(SpinalInjectorItem.SLOT_COUNT);
+        int[] emptyInjectorCounts = new int[SpinalInjectorItem.SLOT_COUNT];
+        SimpleContainer emptyCannon = new SimpleContainer(ArmCannonItem.SLOT_COUNT);
+
+        for (InstalledCyberware[] arr : data.getAll().values()) {
+            if (arr == null) {
+                continue;
+            }
+            for (InstalledCyberware installed : arr) {
+                if (installed == null) {
+                    continue;
+                }
+                ItemStack stack = installed.getItem();
+                if (stack == null || stack.isEmpty()) {
+                    continue;
+                }
+                if (ModItems.BONEUPGRADES_SPINALINJECTOR != null
+                        && stack.is(ModItems.BONEUPGRADES_SPINALINJECTOR.get())) {
+                    SpinalInjectorItem.saveIntoInstalledStack(stack, provider, emptyInjector, emptyInjectorCounts);
+                } else if (ModItems.ARMUPGRADES_ARMCANNON != null
+                        && stack.is(ModItems.ARMUPGRADES_ARMCANNON.get())) {
+                    ArmCannonItem.saveIntoInstalledStack(stack, provider, emptyCannon);
+                }
+            }
+        }
     }
 
     private static void invokeRemovedHooks(ServerPlayer player, PlayerCyberwareData data) {

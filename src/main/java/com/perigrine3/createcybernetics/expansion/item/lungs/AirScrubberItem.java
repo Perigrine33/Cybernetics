@@ -61,4 +61,9 @@ public class AirScrubberItem extends Item implements ICyberwareItem {
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
         return 0;
     }
+
+    @Override
+    public boolean requiresEnergyToFunction(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
+        return false;
+    }
 }
