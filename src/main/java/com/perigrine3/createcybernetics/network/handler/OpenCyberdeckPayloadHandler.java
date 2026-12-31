@@ -1,15 +1,11 @@
 package com.perigrine3.createcybernetics.network.handler;
 
-import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
-import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.network.payload.OpenCyberdeckPayload;
-import com.perigrine3.createcybernetics.screen.container.CyberdeckInventoryHandler;
 import com.perigrine3.createcybernetics.screen.custom.cyberdeck.CyberdeckMenu;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public final class OpenCyberdeckPayloadHandler {
@@ -31,15 +27,8 @@ public final class OpenCyberdeckPayloadHandler {
                 return;
             }
 
-            if (!data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN)) {
-                return;
-            }
-
-            player.openMenu(new SimpleMenuProvider(
-                    (containerId, playerInventory, ignoredPlayer) ->
-                            new CyberdeckMenu(containerId, playerInventory, new CyberdeckInventoryHandler(data)),
-                    Component.literal("Cyberdeck")
-            ));
+            ItemStack deck = data.getInstalledCyberdeck();
+            CyberdeckMenu.open(player, deck, -1, data::setDirty, () -> data.getInstalledCyberdeck() == deck);
         });
     }
 }

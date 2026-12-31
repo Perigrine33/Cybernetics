@@ -351,16 +351,6 @@ public final class CorpseCompat {
             putFirstEmpty(stored, drop);
         }
 
-        for (int i = 0; i < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; i++) {
-            ItemStack st = data.getCyberdeckStack(i);
-            if (st == null || st.isEmpty()) continue;
-            if (!st.is(ModTags.Items.QUICKHACK_SHARDS)) continue;
-
-            ItemStack drop = st.copy();
-            drop.setCount(1);
-            putFirstEmpty(stored, drop);
-        }
-
         for (int i = 0; i < SpinalInjectorItem.SLOT_COUNT; i++) {
             ItemStack st = data.getSpinalInjectorStack(i);
             if (st == null || st.isEmpty()) continue;

@@ -54,7 +54,7 @@ public final class ModAttachments {
 
         @Override
         public void write(RegistryFriendlyByteBuf buf, PlayerCyberwareData attachment, boolean initialSync) {
-            buf.writeNbt(attachment.serializeNBT(buf.registryAccess()));
+            attachment.writeSync(buf, initialSync);
         }
 
         @Override
@@ -64,6 +64,11 @@ public final class ModAttachments {
                 @Nullable PlayerCyberwareData previousValue
         ) {
             PlayerCyberwareData out = (previousValue != null) ? previousValue : new PlayerCyberwareData();
+
+            if (buf.readBoolean()) {
+                out.readResources(buf);
+                return out;
+            }
 
             CompoundTag tag = buf.readNbt();
             if (tag != null) {

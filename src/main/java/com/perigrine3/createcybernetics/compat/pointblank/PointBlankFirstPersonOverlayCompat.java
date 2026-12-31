@@ -13,10 +13,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import software.bernie.geckolib.cache.object.GeoCube;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -41,20 +43,20 @@ public final class PointBlankFirstPersonOverlayCompat {
         QUEUED_VERTICES.get().clear();
     }
 
-    public static void captureCubeOverlays(
+    public static boolean captureAndHideVanillaSleeve(
             PoseStack poseStack,
             Object cube,
+            HumanoidArm arm,
             int packedLight,
             int packedOverlay
     ) {
-        if (poseStack == null || cube == null) return;
+        if (poseStack == null || cube == null) return false;
 
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.player instanceof AbstractClientPlayer player)) return;
+        if (!(mc.player instanceof AbstractClientPlayer player)) return false;
 
         SkinModifierState state = SkinModifierManager.getPlayerSkinState(player);
-        if (state == null) return;
-        if (!state.hasModifiers() && !state.hasHighlights()) return;
+        if (state == null || (!state.hasModifiers() && !state.hasHighlights())) return false;
 
         PlayerSkin.Model modelType = player.getSkin().model();
 
@@ -122,6 +124,9 @@ public final class PointBlankFirstPersonOverlayCompat {
                 );
             }
         }
+        // Both cubes share the same arm bone. Only the outer sleeve is inflated.
+        return !reflectionFailed && cube instanceof GeoCube geoCube && geoCube.inflate() > 0
+                && state.hidesVanillaSleeve(arm);
     }
 
     public static void flush(MultiBufferSource bufferSource) {

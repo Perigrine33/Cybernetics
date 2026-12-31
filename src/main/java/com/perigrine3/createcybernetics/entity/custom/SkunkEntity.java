@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.effect.ModEffects;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
@@ -9,7 +10,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public final class SkunkEntity extends Monster {
+
     private int sprayReady;
 
     public SkunkEntity(EntityType<? extends SkunkEntity> type, Level level) {
@@ -27,17 +28,20 @@ public final class SkunkEntity extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 10)
-                .add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.FOLLOW_RANGE, 24);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 10.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D);
     }
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new SprayAndFleeGoal());
-        goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new SprayAndFleeGoal());
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 1));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     private void spray() {
@@ -85,7 +89,9 @@ public final class SkunkEntity extends Monster {
                 getNavigation().stop();
                 // Start moving immediately, even if the first escape path fails.
                 Vec3 escape = position().subtract(target.position()).multiply(1, 0, 1);
-                if (escape.lengthSqr() < 0.01) escape = Vec3.directionFromRotation(0, getYRot() + 180);
+                if (escape.lengthSqr() < 0.01) {
+                    escape = Vec3.directionFromRotation(0, getYRot() + 180);
+                }
                 Vec3 burst = escape.normalize().scale(0.65);
                 setDeltaMovement(burst.x, getDeltaMovement().y, burst.z);
                 hasImpulse = true;

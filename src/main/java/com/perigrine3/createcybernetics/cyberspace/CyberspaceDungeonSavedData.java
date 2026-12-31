@@ -1,5 +1,7 @@
 package com.perigrine3.createcybernetics.cyberspace;
 
+import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.custom.CyberspaceBossEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -8,14 +10,17 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public class CyberspaceDungeonSavedData extends SavedData {
+
     private static final String DATA_NAME = "createcybernetics_cyberspace_dungeons";
 
     private static final String NBT_ALLOCATION_SALT = "AllocationSalt";
@@ -43,6 +48,11 @@ public class CyberspaceDungeonSavedData extends SavedData {
 
     private final Map<UUID, DungeonRecord> dungeons = new HashMap<>();
     private final Map<UUID, BossState> bosses = new HashMap<>();
+    private final Map<UUID, CompoundTag> detection = new HashMap<>();
+
+    public CompoundTag detectionRecord(UUID tower, CompoundTag legacy) {
+        return detection.computeIfAbsent(tower, id -> legacy.copy());
+    }
 
     public record BossState(BlockPos anchor, boolean broken, boolean killed) {
         public boolean cleared() {
@@ -55,10 +65,12 @@ public class CyberspaceDungeonSavedData extends SavedData {
     }
 
     public void registerBossAnchor(UUID tower, BlockPos pos) {
-        if (pos != null && bosses.putIfAbsent(tower, new BossState(pos.immutable(), false, false)) == null) setDirty();
+        if (pos != null && bosses.putIfAbsent(tower, new BossState(pos.immutable(), false, false)) == null) {
+            setDirty();
+        }
     }
 
-    public enum BossEvent { SPAWNED, KILLED, ANCHOR_BROKEN }
+    public enum BossEvent {SPAWNED, KILLED, ANCHOR_BROKEN}
 
     public void bossChanged(BlockPos origin, BossEvent event) {
         for (var entry : bosses.entrySet()) {
@@ -134,6 +146,9 @@ public class CyberspaceDungeonSavedData extends SavedData {
                     dungeonTag.contains("AnchorCount") ? dungeonTag.getInt("AnchorCount") : -1,
                     IceProgram.fromBoss(dungeonTag.getString("IceBoss")));
             data.dungeons.put(serverId, new DungeonRecord(serverId, cellX, cellZ, entryPos, generated, provisioned, endpointDimension, endpointPos, stats));
+            if (dungeonTag.contains("Detection", Tag.TAG_COMPOUND)) {
+                data.detection.put(serverId, dungeonTag.getCompound("Detection"));
+            }
             if (dungeonTag.contains("BossAnchor", Tag.TAG_LONG)) {
                 data.bosses.put(serverId, new BossState(BlockPos.of(dungeonTag.getLong("BossAnchor")),
                         dungeonTag.getBoolean("BossAnchorBroken"), dungeonTag.getBoolean("BossKilled")));
@@ -339,7 +354,11 @@ public class CyberspaceDungeonSavedData extends SavedData {
             dungeonTag.putInt(NBT_ROOM_COUNT, record.stats().roomCount());
             dungeonTag.putInt(NBT_ACCESS_NODE_COUNT, record.stats().accessNodeCount());
             dungeonTag.putInt("AnchorCount", record.stats().anchorCount());
-            dungeonTag.putString("IceBoss", record.stats().ice().boss);
+            dungeonTag.putString("IceBoss", record.stats().ice().bossId());
+            CompoundTag meter = detection.get(record.serverId());
+            if (meter != null) {
+                dungeonTag.put("Detection", meter.copy());
+            }
             BossState boss = bosses.get(record.serverId());
             if (boss != null) {
                 dungeonTag.putLong("BossAnchor", boss.anchor().asLong());
@@ -373,21 +392,36 @@ public class CyberspaceDungeonSavedData extends SavedData {
             ResourceLocation endpointDimension,
             BlockPos endpointPos,
             DungeonStats stats
-    ) {}
+    ) {
+    }
 
     public enum IceProgram {
-        UNKNOWN(""), RED("s810"), ORANGE("wyrm"), YELLOW("k1ng"), GREEN("zbmb"),
-        BLUE("srphm"), PURPLE("spdr"), BLACK("wthr");
+        UNKNOWN(null),
+        RED(ModEntities.S810),
+        ORANGE(ModEntities.WYRM),
+        YELLOW(ModEntities.K1NG),
+        GREEN(ModEntities.ZBMB),
+        BLUE(ModEntities.SRPHM),
+        PURPLE(ModEntities.SPDR),
+        BLACK(ModEntities.WTHR);
 
-        private final String boss;
+        private final Supplier<? extends EntityType<? extends CyberspaceBossEntity>> boss;
 
-        IceProgram(String path) {
-            boss = path.isEmpty() ? "" : "createcybernetics:" + path;
+        IceProgram(Supplier<? extends EntityType<? extends CyberspaceBossEntity>> boss) {
+            this.boss = boss;
+        }
+
+        public EntityType<? extends CyberspaceBossEntity> bossType() {
+            return boss == null ? null : boss.get();
+        }
+
+        public String bossId() {
+            return boss == null ? "" : EntityType.getKey(boss.get()).toString();
         }
 
         public static IceProgram fromBoss(String id) {
             for (IceProgram program : values()) {
-                if (program.boss.equals(id)) return program;
+                if (program.bossId().equals(id)) return program;
             }
             return UNKNOWN;
         }
@@ -402,5 +436,6 @@ public class CyberspaceDungeonSavedData extends SavedData {
         }
     }
 
-    private record CellPos(int x, int z) {}
+    private record CellPos(int x, int z) {
+    }
 }

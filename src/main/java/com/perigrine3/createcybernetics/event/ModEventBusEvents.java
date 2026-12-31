@@ -8,6 +8,7 @@ import com.perigrine3.createcybernetics.entity.client.models.TechnomancerModel;
 import com.perigrine3.createcybernetics.entity.client.models.CyberskeletonModel;
 import com.perigrine3.createcybernetics.entity.client.models.CyberzombieModel;
 import com.perigrine3.createcybernetics.entity.client.models.HogBoyModel;
+import com.perigrine3.createcybernetics.entity.client.models.InternalOrgans;
 import com.perigrine3.createcybernetics.entity.client.models.PigstromModel;
 import com.perigrine3.createcybernetics.entity.client.models.PunklinModel;
 import com.perigrine3.createcybernetics.entity.client.models.SmasherModel;
@@ -41,6 +42,7 @@ public class ModEventBusEvents {
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RipperModel.LAYER_LOCATION, RipperModel::createBodyLayer);
+        event.registerLayerDefinition(InternalOrgans.LAYER_LOCATION, InternalOrgans::createBodyLayer);
 
         event.registerLayerDefinition(SmasherModel.LAYER_LOCATION, SmasherModel::createBodyLayer);
         event.registerLayerDefinition(WyrmModel.LAYER_LOCATION, WyrmModel::createBodyLayer);

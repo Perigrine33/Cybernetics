@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.ai.goal.AerialPatrolGoal;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.SmallFireball;
@@ -27,6 +27,7 @@ import org.joml.Vector3f;
 import java.util.EnumSet;
 
 public final class WthrEntity extends CyberspaceBossEntity {
+
     private static final String LASER_SUPPRESSED_UNTIL = "CreateCyberneticsLaserSuppressedUntil";
     private static final EntityDataAccessor<Long> WARM_UP_END = SynchedEntityData.defineId(
             WthrEntity.class, EntityDataSerializers.LONG);
@@ -55,9 +56,10 @@ public final class WthrEntity extends CyberspaceBossEntity {
 
     public WthrEntity(EntityType<? extends WthrEntity> type, Level level) {
         super(type, level, BossEvent.BossBarColor.PURPLE, true);
-        goalSelector.addGoal(1, new WthrAttackGoal());
-        goalSelector.addGoal(2, new WaterAvoidingRandomFlyingGoal(this, 0.8));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(1, new WthrAttackGoal());
+        this.goalSelector.addGoal(2, new AerialPatrolGoal(this, 0.2));
+
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -67,7 +69,7 @@ public final class WthrEntity extends CyberspaceBossEntity {
                 12.0,
                 6.0,
                 0.42)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.FOLLOW_RANGE, 30.0D);
     }
 
     public void suppressLaser(int durationTicks) {
@@ -90,7 +92,9 @@ public final class WthrEntity extends CyberspaceBossEntity {
 
     public long warmUpMillis(float partialTick) {
         long end = entityData.get(WARM_UP_END);
-        if (end == 0) return -1;
+        if (end == 0) {
+            return -1;
+        }
         float progress = (level().getGameTime() - (end - WARM_UP_TICKS) + partialTick) / WARM_UP_TICKS;
         return Math.round(Mth.clamp(progress, 0.0F, 1.0F) * WARM_UP_CLIP_MILLIS);
     }
@@ -104,7 +108,9 @@ public final class WthrEntity extends CyberspaceBossEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide()) addChargeParticles();
+        if (level().isClientSide()) {
+            addChargeParticles();
+        }
     }
 
     private void addChargeParticles() {
@@ -195,7 +201,9 @@ public final class WthrEntity extends CyberspaceBossEntity {
                 return;
             }
 
-            if (now % 4 == 0) repositionForFireballs(target, visible);
+            if (now % 4 == 0) {
+                repositionForFireballs(target, visible);
+            }
             tickFireballBurst(target, visible, now);
         }
 
@@ -234,14 +242,18 @@ public final class WthrEntity extends CyberspaceBossEntity {
 
             if (distance < MIN_COMBAT_DISTANCE && moveAroundTarget(target, outward)) return;
             if (distance > PURSUE_DISTANCE) {
-                if (!moveAroundTarget(target, outward) && !visible) navigation.moveTo(target, COMBAT_FLIGHT_SPEED);
+                if (!moveAroundTarget(target, outward) && !visible) {
+                    navigation.moveTo(target, COMBAT_FLIGHT_SPEED);
+                }
                 return;
             }
 
             if (strafe(target, outward)) return;
 
             strafeDirection = -strafeDirection;
-            if (!strafe(target, outward) && distance < MIN_COMBAT_DISTANCE) navigation.stop();
+            if (!strafe(target, outward) && distance < MIN_COMBAT_DISTANCE) {
+                navigation.stop();
+            }
         }
 
         private boolean strafe(Player target, Vec3 outward) {
@@ -309,7 +321,9 @@ public final class WthrEntity extends CyberspaceBossEntity {
             Vec3 start = chestCenter(1.0F);
             Vec3 aim = target.getBoundingBox().getCenter().subtract(start);
             float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
-            if (laser == null) laserPitch = pitch;
+            if (laser == null) {
+                laserPitch = pitch;
+            }
             laserPitchVelocity = sweepVelocity(laserPitchVelocity, pitch - laserPitch, laserTurnRate(aim.length()));
             laserPitch = Mth.clamp(laserPitch + laserPitchVelocity, -90.0F, 90.0F);
             Vec3 maxEnd = start.add(Vec3.directionFromRotation(laserPitch, laserYaw).scale(LASER_RANGE));
@@ -318,7 +332,9 @@ public final class WthrEntity extends CyberspaceBossEntity {
             LivingEntity impact = null;
             for (LivingEntity living : serverLevel.getEntitiesOfClass(LivingEntity.class,
                     new AABB(start, end).inflate(LASER_RADIUS))) {
-                if (living == WthrEntity.this || !living.isAlive() || !living.isPickable() || living.isSpectator()) continue;
+                if (living == WthrEntity.this || !living.isAlive() || !living.isPickable() || living.isSpectator()) {
+                    continue;
+                }
                 var bounds = living.getBoundingBox().inflate(LASER_RADIUS);
                 Vec3 hit = bounds.contains(start) ? start : bounds.clip(start, end).orElse(null);
                 if (hit == null) continue;

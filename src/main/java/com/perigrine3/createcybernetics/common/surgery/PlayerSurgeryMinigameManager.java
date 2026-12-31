@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.block.entity.SurgeryTableBlockEntity;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile.FullBorgModel;
 import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.network.payload.PlayerSurgeryEndPayload;
@@ -136,7 +137,7 @@ public final class PlayerSurgeryMinigameManager {
 
     private static boolean isKildareSurgeon(ServerPlayer surgeon) {
         PlayerCyberwareData data = surgeon.getData(ModAttachments.CYBERWARE);
-        return FullBorgHandler.isKildare(data);
+        return FullBorgHandler.detectModel(data) == FullBorgModel.KILDARE;
     }
 
     private static final class Session {

@@ -14,6 +14,7 @@ import org.joml.Vector3f;
 import java.util.List;
 
 public final class IceModuleInstallerItem extends CyberspaceDownloadItem {
+
     private final IceModule module;
 
     public IceModuleInstallerItem(Properties properties, IceModule module) {

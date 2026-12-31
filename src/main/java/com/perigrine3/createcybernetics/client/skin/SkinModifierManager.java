@@ -21,8 +21,8 @@ import com.perigrine3.createcybernetics.util.ModTags;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -96,7 +96,6 @@ import java.util.*;
  * - Consider performance when adding multiple modifiers
  */
 public class SkinModifierManager {
-    private static final Map<UUID, SkinModifierState> PLAYER_STATES = new HashMap<>();
     private static final Map<EntityCyberwareData, MobSkinState> MOB_STATES = new WeakHashMap<>();
 
     private record MobSkinState(int loadoutVersion, SkinModifierState skin) {}
@@ -127,6 +126,10 @@ public class SkinModifierManager {
     //INTERCHANGEABLES
     private static final ResourceLocation MISSING_SKIN_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/playermuscles_wide.png");
+    private static final ResourceLocation MYOMER_MUSCLE_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/myomermuscles_wide.png");
+    private static final ResourceLocation RAVAGER_MUSCLE_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/ravagermuscles_wide.png");
     private static final ResourceLocation CYBEREYES_DYED =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/cybereyes_dyed.png");
     private static final ResourceLocation CYBEREYES_PRIMARY =
@@ -260,6 +263,8 @@ public class SkinModifierManager {
     private static final ResourceLocation COAXIAL_PORT_HEAD_DYE =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/coaxial_link_port_head_dye.png");
 
+    private static final ResourceLocation WINGMAN_EYES_DYED =
+            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/wingman_eyes_dyed.png");
     private static final ResourceLocation SAMSON_EYES_DYED =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/samson_eyes_dyed.png");
     private static final ResourceLocation ECLIPSE_EYES_DYED =
@@ -280,7 +285,7 @@ public class SkinModifierManager {
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/genos_eyes_dyed.png");
     private static final ResourceLocation GENOS_HIGHLIGHT =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/genos_highlight.png");
-    private static final ResourceLocation KILDARE_HIGHLIGHT =
+    private static final ResourceLocation KILDARE_EYES_DYED =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/kildare_eyes_dyed.png");
     private static final ResourceLocation HEXBORG_EYES_DYED =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/fbcs/hexborg_eyes_dyed.png");
@@ -614,334 +619,27 @@ public class SkinModifierManager {
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/durability/metalplating_torso_75.png");
 
 
-// CYBERWARE TRIMS
-    private static final ResourceLocation BOLT_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_left_leg.png");
-    private static final ResourceLocation BOLT_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_left_slim.png");
-    private static final ResourceLocation BOLT_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_left_wide.png");
-    private static final ResourceLocation BOLT_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_right_leg.png");
-    private static final ResourceLocation BOLT_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_right_slim.png");
-    private static final ResourceLocation BOLT_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_right_wide.png");
-    private static final ResourceLocation BOLT_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_full_body.png");
-    private static final ResourceLocation BOLT_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/bolt_slim_full_body.png");
-
-    private static final ResourceLocation COAST_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_left_leg.png");
-    private static final ResourceLocation COAST_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_left_slim.png");
-    private static final ResourceLocation COAST_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_left_wide.png");
-    private static final ResourceLocation COAST_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_right_leg.png");
-    private static final ResourceLocation COAST_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_right_slim.png");
-    private static final ResourceLocation COAST_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_right_wide.png");
-    private static final ResourceLocation COAST_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_full_body.png");
-    private static final ResourceLocation COAST_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/coast_slim_full_body.png");
-
-    private static final ResourceLocation DUNE_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_left_leg.png");
-    private static final ResourceLocation DUNE_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_left_slim.png");
-    private static final ResourceLocation DUNE_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_left_wide.png");
-    private static final ResourceLocation DUNE_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_right_leg.png");
-    private static final ResourceLocation DUNE_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_right_slim.png");
-    private static final ResourceLocation DUNE_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_right_wide.png");
-    private static final ResourceLocation DUNE_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_full_body.png");
-    private static final ResourceLocation DUNE_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/dune_slim_full_body.png");
-
-    private static final ResourceLocation EYE_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_left_leg.png");
-    private static final ResourceLocation EYE_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_left_slim.png");
-    private static final ResourceLocation EYE_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_left_wide.png");
-    private static final ResourceLocation EYE_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_right_leg.png");
-    private static final ResourceLocation EYE_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_right_slim.png");
-    private static final ResourceLocation EYE_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_right_wide.png");
-    private static final ResourceLocation EYE_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_full_body.png");
-    private static final ResourceLocation EYE_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/eye_slim_full_body.png");
-
-    private static final ResourceLocation FLOW_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_left_leg.png");
-    private static final ResourceLocation FLOW_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_left_slim.png");
-    private static final ResourceLocation FLOW_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_left_wide.png");
-    private static final ResourceLocation FLOW_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_right_leg.png");
-    private static final ResourceLocation FLOW_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_right_slim.png");
-    private static final ResourceLocation FLOW_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_right_wide.png");
-    private static final ResourceLocation FLOW_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_full_body.png");
-    private static final ResourceLocation FLOW_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/flow_slim_full_body.png");
-
-    private static final ResourceLocation HOST_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_left_leg.png");
-    private static final ResourceLocation HOST_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_left_slim.png");
-    private static final ResourceLocation HOST_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_left_wide.png");
-    private static final ResourceLocation HOST_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_right_leg.png");
-    private static final ResourceLocation HOST_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_right_slim.png");
-    private static final ResourceLocation HOST_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_right_wide.png");
-    private static final ResourceLocation HOST_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_full_body.png");
-    private static final ResourceLocation HOST_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/host_slim_full_body.png");
-
-    private static final ResourceLocation RAISER_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_left_leg.png");
-    private static final ResourceLocation RAISER_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_left_slim.png");
-    private static final ResourceLocation RAISER_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_left_wide.png");
-    private static final ResourceLocation RAISER_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_right_leg.png");
-    private static final ResourceLocation RAISER_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_right_slim.png");
-    private static final ResourceLocation RAISER_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_right_wide.png");
-    private static final ResourceLocation RAISER_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_full_body.png");
-    private static final ResourceLocation RAISER_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/raiser_slim_full_body.png");
-
-    private static final ResourceLocation RIB_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_left_leg.png");
-    private static final ResourceLocation RIB_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_left_slim.png");
-    private static final ResourceLocation RIB_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_left_wide.png");
-    private static final ResourceLocation RIB_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_right_leg.png");
-    private static final ResourceLocation RIB_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_right_slim.png");
-    private static final ResourceLocation RIB_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_right_wide.png");
-    private static final ResourceLocation RIB_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_full_body.png");
-    private static final ResourceLocation RIB_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/rib_slim_full_body.png");
-
-    private static final ResourceLocation SENTRY_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_left_leg.png");
-    private static final ResourceLocation SENTRY_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_left_slim.png");
-    private static final ResourceLocation SENTRY_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_left_wide.png");
-    private static final ResourceLocation SENTRY_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_right_leg.png");
-    private static final ResourceLocation SENTRY_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_right_slim.png");
-    private static final ResourceLocation SENTRY_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_right_wide.png");
-    private static final ResourceLocation SENTRY_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_full_body.png");
-    private static final ResourceLocation SENTRY_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/sentry_slim_full_body.png");
-
-    private static final ResourceLocation SHAPER_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_left_leg.png");
-    private static final ResourceLocation SHAPER_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_left_slim.png");
-    private static final ResourceLocation SHAPER_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_left_wide.png");
-    private static final ResourceLocation SHAPER_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_right_leg.png");
-    private static final ResourceLocation SHAPER_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_right_slim.png");
-    private static final ResourceLocation SHAPER_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_right_wide.png");
-    private static final ResourceLocation SHAPER_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_full_body.png");
-    private static final ResourceLocation SHAPER_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/shaper_slim_full_body.png");
-
-    private static final ResourceLocation SILENCE_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_left_leg.png");
-    private static final ResourceLocation SILENCE_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_left_slim.png");
-    private static final ResourceLocation SILENCE_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_left_wide.png");
-    private static final ResourceLocation SILENCE_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_right_leg.png");
-    private static final ResourceLocation SILENCE_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_right_slim.png");
-    private static final ResourceLocation SILENCE_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_right_wide.png");
-    private static final ResourceLocation SILENCE_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_full_body.png");
-    private static final ResourceLocation SILENCE_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/silence_slim_full_body.png");
-
-    private static final ResourceLocation SNOUT_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_left_leg.png");
-    private static final ResourceLocation SNOUT_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_left_slim.png");
-    private static final ResourceLocation SNOUT_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_left_wide.png");
-    private static final ResourceLocation SNOUT_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_right_leg.png");
-    private static final ResourceLocation SNOUT_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_right_slim.png");
-    private static final ResourceLocation SNOUT_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_right_wide.png");
-    private static final ResourceLocation SNOUT_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_full_body.png");
-    private static final ResourceLocation SNOUT_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/snout_slim_full_body.png");
-
-    private static final ResourceLocation SPIRE_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_left_leg.png");
-    private static final ResourceLocation SPIRE_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_left_slim.png");
-    private static final ResourceLocation SPIRE_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_left_wide.png");
-    private static final ResourceLocation SPIRE_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_right_leg.png");
-    private static final ResourceLocation SPIRE_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_right_slim.png");
-    private static final ResourceLocation SPIRE_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_right_wide.png");
-    private static final ResourceLocation SPIRE_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_full_body.png");
-    private static final ResourceLocation SPIRE_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/spire_slim_full_body.png");
-
-    private static final ResourceLocation TIDE_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_left_leg.png");
-    private static final ResourceLocation TIDE_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_left_slim.png");
-    private static final ResourceLocation TIDE_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_left_wide.png");
-    private static final ResourceLocation TIDE_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_right_leg.png");
-    private static final ResourceLocation TIDE_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_right_slim.png");
-    private static final ResourceLocation TIDE_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_right_wide.png");
-    private static final ResourceLocation TIDE_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_full_body.png");
-    private static final ResourceLocation TIDE_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/tide_slim_full_body.png");
-
-    private static final ResourceLocation VEX_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_left_leg.png");
-    private static final ResourceLocation VEX_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_left_slim.png");
-    private static final ResourceLocation VEX_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_left_wide.png");
-    private static final ResourceLocation VEX_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_right_leg.png");
-    private static final ResourceLocation VEX_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_right_slim.png");
-    private static final ResourceLocation VEX_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_right_wide.png");
-    private static final ResourceLocation VEX_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_full_body.png");
-    private static final ResourceLocation VEX_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/vex_slim_full_body.png");
-
-    private static final ResourceLocation WARD_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_left_leg.png");
-    private static final ResourceLocation WARD_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_left_slim.png");
-    private static final ResourceLocation WARD_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_left_wide.png");
-    private static final ResourceLocation WARD_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_right_leg.png");
-    private static final ResourceLocation WARD_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_right_slim.png");
-    private static final ResourceLocation WARD_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_right_wide.png");
-    private static final ResourceLocation WARD_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_full_body.png");
-    private static final ResourceLocation WARD_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/ward_slim_full_body.png");
-
-    private static final ResourceLocation WAYFINDER_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_left_leg.png");
-    private static final ResourceLocation WAYFINDER_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_left_slim.png");
-    private static final ResourceLocation WAYFINDER_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_left_wide.png");
-    private static final ResourceLocation WAYFINDER_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_right_leg.png");
-    private static final ResourceLocation WAYFINDER_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_right_slim.png");
-    private static final ResourceLocation WAYFINDER_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_right_wide.png");
-    private static final ResourceLocation WAYFINDER_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_full_body.png");
-    private static final ResourceLocation WAYFINDER_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wayfinder_slim_full_body.png");
-
-    private static final ResourceLocation WILD_LEFT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_left_leg.png");
-    private static final ResourceLocation WILD_LEFT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_left_slim.png");
-    private static final ResourceLocation WILD_LEFT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_left_wide.png");
-    private static final ResourceLocation WILD_RIGHT_LEG =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_right_leg.png");
-    private static final ResourceLocation WILD_RIGHT_SLIM =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_right_slim.png");
-    private static final ResourceLocation WILD_RIGHT_WIDE =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_right_wide.png");
-    private static final ResourceLocation WILD_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_full_body.png");
-    private static final ResourceLocation WILD_SLIM_FULL_BODY =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/trims/wild_slim_full_body.png");
-
-
-
-
     public static final String JACKED_IN_STANDIN_FLAG = "CreateCyberneticsJackedInStandIn";
 
     public static SkinModifierState getPlayerSkinState(AbstractClientPlayer player) {
+        var render = SkinVanillaWearVisibility.currentRender();
+        if (render != null && render.player == player && render.state != null) return render.state;
+
         PlayerCyberwareData data = PlayerCyberwareData.getForVisual(player, player.registryAccess());
         if (data == null) {
             data = tryBuildCyberwareDataFromSnapshot(player);
         }
         if (data == null) return null;
 
-        UUID playerId = player.getUUID();
-        SkinModifierState state = PLAYER_STATES.computeIfAbsent(playerId, k -> new SkinModifierState());
-        state.clearModifiers();
+        SkinModifierState state = new SkinModifierState();
 
         // Style Over Substance redirects the third hasSpecificItem call in this method.
         boolean hasCybereyes = data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
         boolean hasNaturalSkin = data.hasSpecificItem(ModItems.BODYPART_SKIN.get(), CyberwareSlot.SKIN);
         boolean hasSynthSkin = data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN);
-        return collectSkinState(data, state, player, hasCybereyes, hasNaturalSkin, hasSynthSkin);
+        SkinModifierState result = collectSkinState(data, state, player, hasCybereyes, hasNaturalSkin, hasSynthSkin);
+        if (render != null && render.player == player) render.state = result;
+        return result;
     }
 
     public static SkinModifierState getCyberzombieSkinState(CyberzombieEntity zombie) {
@@ -961,22 +659,47 @@ public class SkinModifierManager {
         return cached.skin();
     }
 
-    private static SkinModifierState collectSkinState(PlayerCyberwareData data, SkinModifierState state,
-                                                       AbstractClientPlayer player, boolean hasCybereyes,
-                                                       boolean hasNaturalSkin, boolean hasSynthSkin) {
-        addTattooModifierIfLayer(state, player, TattooLayer.UNDER_CYBERWARE);
+    private static final EnumSet<SkinModifier.HideVanilla> FULL_OUTER_HIDE = EnumSet.allOf(SkinModifier.HideVanilla.class);
+    private static final EnumSet<SkinModifier.HideVanilla> GENOS_OUTER_HIDE = EnumSet.of(
+            SkinModifier.HideVanilla.JACKET,
+            SkinModifier.HideVanilla.LEFT_SLEEVE,
+            SkinModifier.HideVanilla.RIGHT_SLEEVE,
+            SkinModifier.HideVanilla.LEFT_PANTS,
+            SkinModifier.HideVanilla.RIGHT_PANTS
+    );
 
-        EnumSet<SkinModifier.HideVanilla> FULL_OUTER_HIDE = EnumSet.allOf(SkinModifier.HideVanilla.class);
-        EnumSet<SkinModifier.HideVanilla> GENOS_OUTER_HIDE = EnumSet.of(
-                SkinModifier.HideVanilla.JACKET,
-                SkinModifier.HideVanilla.LEFT_SLEEVE,
-                SkinModifier.HideVanilla.RIGHT_SLEEVE,
-                SkinModifier.HideVanilla.LEFT_PANTS,
-                SkinModifier.HideVanilla.RIGHT_PANTS
-        );
+    private static void addMuscles(SkinModifierState state, PlayerCyberwareData data) {
+        ResourceLocation texture = MISSING_SKIN_TEXTURE;
+        if (data != null) {
+            if (data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)) {
+                texture = MYOMER_MUSCLE_TEXTURE;
+            } else if (data.hasSpecificItem(ModItems.WETWARE_RAVAGERTENDONS.get(), CyberwareSlot.MUSCLE)) {
+                texture = RAVAGER_MUSCLE_TEXTURE;
+            }
+        }
+        state.addModifier(new SkinModifier(texture, texture, 0xFFFFFFFF, true));
+    }
 
+    public static SkinModifierState getSurgeryPreviewState(AbstractClientPlayer player, boolean headOnly) {
+        PlayerCyberwareData data = player == null ? null : PlayerCyberwareData.getForVisual(player, player.registryAccess());
+        if (data == null && player != null) data = tryBuildCyberwareDataFromSnapshot(player);
+        SkinModifierState state = new SkinModifierState();
+        if (!headOnly) addMuscles(state, data);
+        if (data != null) {
+            if (data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
+                addCybereyes(state, data, player);
+            }
+            if (!headOnly) {
+                addLimbOverlays(data, state, false, false);
+                addArcCannonOverlays(data, state);
+            }
+            addImplantOverlays(data, state, player, true, FullBorgHandler.detectModel(data));
+            addCustomCyberwareOverlays(data, state);
+        }
+        return state;
+    }
 
-// --- FACEPLATE BASE-SKIN OVERRIDE (alias -> Mojang skin) ---
+    private static void addFaceplateOverlay(SkinModifierState state, AbstractClientPlayer player) {
         Component custom = player == null ? null : player.getCustomName();
         if (custom != null) {
             String alias = custom.getString();
@@ -986,8 +709,87 @@ public class SkinModifierManager {
                         0xFFFFFFFF, false, FULL_OUTER_HIDE));
             }
         }
+    }
 
+    private static SkinModifierState collectSkinState(PlayerCyberwareData data, SkinModifierState state,
+                                                       AbstractClientPlayer player, boolean hasCybereyes,
+                                                       boolean hasNaturalSkin, boolean hasSynthSkin) {
+        FullBorgModel fullBorgModel = FullBorgHandler.detectModel(data);
+        // Suits supply their own limb colors. Separate implants render over the selected body.
+        boolean suit = hasFbcOverlay(fullBorgModel);
+        if (suit) {
+            addSelectedFbcOverlays(data, state, fullBorgModel);
+            if (fullBorgModel == FullBorgModel.WISEMAN) {
+                if (hasCybereyes) addCybereyes(state, data, player);
+            } else {
+                FbcEyes eyes = getFbcEyes(data, fullBorgModel);
+                if (eyes.dyed()) {
+                    state.addModifier(new SkinModifier(eyes.texture(), eyes.texture(), eyes.tint(), false));
+                    state.addHighlight(new SkinHighlight(eyes.texture(), eyes.texture(), eyes.tint(), true, true));
+                } else if (fullBorgModel == FullBorgModel.GENOS) {
+                    state.addHighlight(new SkinHighlight(GENOS_HIGHLIGHT, GENOS_HIGHLIGHT, 0xFFFFFFFF, true, false));
+                }
+            }
+        } else if (hasSynthSkin) {
+            addTattooModifierIfLayer(state, player, TattooLayer.UNDER_CYBERWARE);
+            if (hasCybereyes) addCybereyes(state, data, player);
+        } else {
+            addBaseOverlays(data, state, player, hasCybereyes, hasNaturalSkin);
+        }
+        // Plating and its trim sit above the suit, beneath arm attachments.
+        boolean platedOnly = suit || hasSynthSkin;
+        if (!platedOnly || fullBorgModel != FullBorgModel.NONE) {
+            addLimbOverlays(data, state, isMermodTailActive(player), platedOnly);
+        }
+        addArcCannonOverlays(data, state);
+        if (!suit && hasSynthSkin) addFaceplateOverlay(state, player);
+        else addSkinOverlays(data, state, suit);
 
+        addDamageOverlays(data, state, fullBorgModel);
+        addImplantOverlays(data, state, player, false, fullBorgModel);
+
+        ItemStack chestSlot = player == null ? ItemStack.EMPTY : player.getItemBySlot(EquipmentSlot.CHEST);
+        if (chestSlot.is(ModItems.EXOSUIT1)) {
+            state.addModifier(new SkinModifier(EXOSUIT1_WIDE, EXOSUIT1_SLIM, 0xFFFFFFFF, false));
+        }
+        addCustomCyberwareOverlays(data, state);
+        addTattooModifierIfLayer(state, player, TattooLayer.OVER_CYBERWARE);
+        return state;
+    }
+
+    private static void addBaseOverlays(PlayerCyberwareData data, SkinModifierState state, AbstractClientPlayer player,
+                                        boolean hasCybereyes, boolean hasNaturalSkin) {
+        addTattooModifierIfLayer(state, player, TattooLayer.UNDER_CYBERWARE);
+        addFaceplateOverlay(state, player);
+
+// MISSING SKIN
+        if (!data.isOrganReplaced(CyberwareSlot.SKIN)) {
+            addMuscles(state, data);
+        }
+
+// CYBEREYES
+        if (hasCybereyes) {
+            addCybereyes(state, data, player);
+        }
+
+// METAL PLATING
+        boolean hasMetalPlating = data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
+
+        if (!hasNaturalSkin && hasMetalPlating) {
+            addImplantModifier(state, data, ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN,
+                    new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM, 0xFFFFFFFF, true, GENOS_OUTER_HIDE));
+
+            if (data.isDyed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
+                int tint = data.dyeColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
+
+                state.addModifier(new SkinModifier(METAL_PLATING_DYED, METAL_PLATING_SLIM_DYED,
+                        tint, true, GENOS_OUTER_HIDE));
+            }
+        }
+
+    }
+
+    private static boolean isMermodTailActive(AbstractClientPlayer player) {
 // MERMOD TAIL
         boolean mermodTailActive = false;
         if (player != null && ModCompats.isInstalled("mermod")) {
@@ -1026,43 +828,14 @@ public class SkinModifierManager {
                 mermodTailActive = inWater || hasMoisturizerByItemTag || hasMoisturizerByComponent;
             }
         }
+        return mermodTailActive;
+    }
 
-
-
-
-
-// CYBEREYES
-        // Wiseman clears the base layers, so draw its configured eyes after the suit and plating.
-        FullBorgModel fullBorgModel = FullBorgHandler.detectModel(data);
-        if (hasCybereyes && fullBorgModel != FullBorgModel.WISEMAN) {
-            addCybereyes(state, data, player);
-        }
-
-// MISSING SKIN
-        if (!data.hasAnyTagged(ModTags.Items.SKIN_ITEMS, CyberwareSlot.SKIN)) {
-            state.addModifier(new SkinModifier(MISSING_SKIN_TEXTURE, MISSING_SKIN_TEXTURE,
-                    0xFFFFFFFF, true));
-        }
-
-
-// METAL PLATING
-        boolean hasMetalPlating = data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
-
-        if (fullBorgModel == FullBorgModel.NONE && !(hasNaturalSkin || hasSynthSkin) && hasMetalPlating) {
-            addImplantModifier(state, data, ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN,
-                    new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM, 0xFFFFFFFF, true, GENOS_OUTER_HIDE));
-
-            if (data.isDyed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
-                int tint = data.dyeColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
-
-                state.addModifier(new SkinModifier(METAL_PLATING_DYED, METAL_PLATING_SLIM_DYED,
-                        tint, true, GENOS_OUTER_HIDE));
-            }
-        }
-
+    private static void addLimbOverlays(PlayerCyberwareData data, SkinModifierState state,
+                                        boolean mermodTailActive, boolean platedOnly) {
 // LEFT CYBERLEG
         if (!mermodTailActive) {
-            if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)) {
+            if (!platedOnly && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG,
                         SkinModifier.leftLeg(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE, 0xFFFFFFFF));
 
@@ -1076,66 +849,34 @@ public class SkinModifierManager {
                     state.addModifier(SkinModifier.leftLeg(LEFT_CYBERLEG_SECONDARY, LEFT_CYBERLEG_SECONDARY, tint));
                 }
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.leftLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG,
                         SkinModifier.leftLeg(COPPER_PLATED_LEFT_CYBERLEG, COPPER_PLATED_LEFT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.leftLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTLEG_COPPERPLATED.get(), CyberwareSlot.LLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG,
                         SkinModifier.leftLeg(IRON_PLATED_LEFT_CYBERLEG, IRON_PLATED_LEFT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.leftLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTLEG_IRONPLATED.get(), CyberwareSlot.LLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG,
                         SkinModifier.leftLeg(GOLD_PLATED_LEFT_CYBERLEG, GOLD_PLATED_LEFT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.leftLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTLEG_GOLDPLATED.get(), CyberwareSlot.LLEG);
             }
         }
 
 // RIGHT CYBERLEG
         if (!mermodTailActive) {
-            if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)) {
+            if (!platedOnly && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG,
                         SkinModifier.rightLeg(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE, 0xFFFFFFFF));
 
@@ -1149,65 +890,33 @@ public class SkinModifierManager {
                     state.addModifier(SkinModifier.rightLeg(RIGHT_CYBERLEG_SECONDARY, RIGHT_CYBERLEG_SECONDARY, tint));
                 }
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.rightLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG,
                         SkinModifier.rightLeg(COPPER_PLATED_RIGHT_CYBERLEG, COPPER_PLATED_RIGHT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.rightLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTLEG_COPPERPLATED.get(), CyberwareSlot.RLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG,
                         SkinModifier.rightLeg(IRON_PLATED_RIGHT_CYBERLEG, IRON_PLATED_RIGHT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.rightLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTLEG_IRONPLATED.get(), CyberwareSlot.RLEG);
             }
 
             if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG)) {
                 addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG,
                         SkinModifier.rightLeg(GOLD_PLATED_RIGHT_CYBERLEG, GOLD_PLATED_RIGHT_CYBERLEG, 0xFFFFFFFF));
 
-                if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG);
-                    int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.LEG, false);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.rightLeg(tex, tex, tint));
-                    }
-                }
+                addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTLEG_GOLDPLATED.get(), CyberwareSlot.RLEG);
             }
         }
 
 // LEFT CYBERARM
-        if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)) {
+        if (!platedOnly && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM,
                     SkinModifier.leftArm(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM, 0xFFFFFFFF));
 
@@ -1221,72 +930,32 @@ public class SkinModifierManager {
                 state.addModifier(SkinModifier.leftArm(LEFT_CYBERARM_SECONDARY_WIDE, LEFT_CYBERARM_SECONDARY_SLIM, tint));
             }
 
-            boolean slim = isSlimArms(player);
-
-            if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM,
                     SkinModifier.leftArm(COPPER_PLATED_LEFT_CYBERARM_WIDE, COPPER_PLATED_LEFT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTARM_COPPERPLATED.get(), CyberwareSlot.LARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM,
                     SkinModifier.leftArm(IRON_PLATED_LEFT_CYBERARM_WIDE, IRON_PLATED_LEFT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTARM_IRONPLATED.get(), CyberwareSlot.LARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM,
                     SkinModifier.leftArm(GOLD_PLATED_LEFT_CYBERARM_WIDE, GOLD_PLATED_LEFT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_LEFTARM_GOLDPLATED.get(), CyberwareSlot.LARM);
         }
 
 // RIGHT CYBERARM
-        if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)) {
+        if (!platedOnly && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM,
                     SkinModifier.rightArm(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM, 0xFFFFFFFF));
 
@@ -1300,70 +969,32 @@ public class SkinModifierManager {
                 state.addModifier(SkinModifier.rightArm(RIGHT_CYBERARM_SECONDARY_WIDE, RIGHT_CYBERARM_SECONDARY_SLIM, tint));
             }
 
-            boolean slim = isSlimArms(player);
-
-            if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM,
                     SkinModifier.rightArm(COPPER_PLATED_RIGHT_CYBERARM_WIDE, COPPER_PLATED_RIGHT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTARM_COPPERPLATED.get(), CyberwareSlot.RARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM,
                     SkinModifier.rightArm(IRON_PLATED_RIGHT_CYBERARM_WIDE, IRON_PLATED_RIGHT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTARM_IRONPLATED.get(), CyberwareSlot.RARM);
         }
 
         if (data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM)) {
             addImplantModifier(state, data, ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM,
                     SkinModifier.rightArm(GOLD_PLATED_RIGHT_CYBERARM_WIDE, GOLD_PLATED_RIGHT_CYBERARM_SLIM, 0xFFFFFFFF));
 
-            if (data.isTrimmed(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM);
-                int tint = data.trimColor(ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM);
-
-                boolean slim = isSlimArms(player);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.BASECYBERWARE_RIGHTARM_GOLDPLATED.get(), CyberwareSlot.RARM);
         }
+    }
 
+    private static void addArcCannonOverlays(PlayerCyberwareData data, SkinModifierState state) {
 // ARC CANNON RIGHT
         if (data.hasSpecificItem(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM)) {
             addImplantModifier(state, data, ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM,
@@ -1374,17 +1005,7 @@ public class SkinModifierManager {
                 state.addModifier(SkinModifier.rightArm(ARC_CANNON_RIGHT_WIDE_DYED, ARC_CANNON_RIGHT_SLIM_DYED, tint));
             }
 
-            boolean slim = isSlimArms(player);
-
-            if (data.isTrimmed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
-                int tint = data.trimColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
         }
 
 // ARC CANNON LEFT
@@ -1397,38 +1018,54 @@ public class SkinModifierManager {
                 state.addModifier(SkinModifier.leftArm(ARC_CANNON_LEFT_WIDE_DYED, ARC_CANNON_LEFT_SLIM_DYED, tint));
             }
 
-            boolean slim = isSlimArms(player);
-
-            if (data.isTrimmed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
-                int tint = data.trimColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
-
-                ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                if (tex != null) {
-                    state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                }
-            }
+            addTrimOverlay(state, data, ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
         }
+    }
 
+    public static boolean hasFbcOverlay(FullBorgModel model) {
+        return switch (model) {
+            case NONE, GEMINI -> false;
+            case COPERNICUS -> ModCompats.isInstalled("northstar") || ModCompats.isInstalled("creatingspace");
+            default -> true;
+        };
+    }
 
-// ISOTHERMAL SKIN
-        if (data.hasSpecificItem(ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN)) {
-            addImplantModifier(state, data, ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN,
-                    new SkinModifier(NETHERPLATED_SKIN_TEXTURE_WIDE, NETHERPLATED_SKIN_TEXTURE_SLIM,
-                    0xFFFFFFFF, true, FULL_OUTER_HIDE));
-        }
+    public record FbcEyes(ResourceLocation texture, int tint, boolean dyed) {}
 
+    // The suit defines the eye positions. The implant supplies only the color.
+    public static FbcEyes getFbcEyes(PlayerCyberwareData data, FullBorgModel model) {
+        ResourceLocation texture = switch (model) {
+            case SAMSON -> SAMSON_EYES_DYED;
+            case ECLIPSE -> ECLIPSE_EYES_DYED;
+            case SPYDER -> SPYDER_EYES_DYED;
+            case WINGMAN -> WINGMAN_EYES_DYED;
+            case AQUARIUS -> AQUARIUS_EYES_DYED;
+            case DYMOND -> DYMOND_EYES_DYED;
+            case DRAGOON -> data.hasSpecificItem(ModItems.SKINUPGRADES_FACEPLATE.get(), CyberwareSlot.SKIN)
+                    ? DRAGOON_EYES_DYED_FACEPLATE : DRAGOON_EYES_DYED;
+            case COPERNICUS -> COPERNICUS_EYES_DYED;
+            case GENOS -> GENOS_EYES_DYED;
+            case KILDARE -> KILDARE_EYES_DYED;
+            case HEXBORG -> HEXBORG_EYES_DYED;
+            case NONE, GEMINI, WISEMAN -> null;
+        };
+        if (texture == null) return null;
+
+        Item eyes = ModItems.BASECYBERWARE_CYBEREYES.get();
+        Item visor = ModItems.EYEUPGRADES_MONOVISION.get();
+        boolean usesVisor = model == FullBorgModel.ECLIPSE || model == FullBorgModel.SPYDER || model == FullBorgModel.COPERNICUS;
+        Item first = usesVisor ? visor : eyes;
+        Item second = usesVisor ? eyes : visor;
+        if (data.isDyed(first, CyberwareSlot.EYES)) return new FbcEyes(texture, data.dyeColor(first, CyberwareSlot.EYES), true);
+        if (data.isDyed(second, CyberwareSlot.EYES)) return new FbcEyes(texture, data.dyeColor(second, CyberwareSlot.EYES), true);
+        if (data.isSecondaryDyed(first, CyberwareSlot.EYES)) return new FbcEyes(texture, data.secondaryDyeColor(first, CyberwareSlot.EYES), true);
+        if (data.isSecondaryDyed(second, CyberwareSlot.EYES)) return new FbcEyes(texture, data.secondaryDyeColor(second, CyberwareSlot.EYES), true);
+        return new FbcEyes(texture, 0xFFFFFFFF, false);
+    }
+
+    private static void addSelectedFbcOverlays(PlayerCyberwareData data, SkinModifierState state, FullBorgModel fullBorgModel) {
 // SAMSON MODEL
-        if (FullBorgHandler.isSamson(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.SAMSON) {
 
             state.addModifier(new SkinModifier(SAMSON_WIDE, SAMSON_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1439,28 +1076,10 @@ public class SkinModifierManager {
                 state.addModifier(new SkinModifier(SAMSON_WIDE_DYED, SAMSON_SLIM_DYED,
                         tint, false, FULL_OUTER_HIDE));
             }
-
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                state.addModifier(new SkinModifier(SAMSON_EYES_DYED, SAMSON_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(SAMSON_EYES_DYED, SAMSON_EYES_DYED,
-                        tint, true, true));
-            }
         }
 
 // ECLIPSE MODEL
-        if (FullBorgHandler.isEclipse(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.ECLIPSE) {
 
             state.addModifier(new SkinModifier(ECLIPSE_WIDE, ECLIPSE_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1472,15 +1091,6 @@ public class SkinModifierManager {
                         tint, false, FULL_OUTER_HIDE));
             }
 
-            if (data.isDyed(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES);
-
-                state.addModifier(new SkinModifier(ECLIPSE_EYES_DYED, ECLIPSE_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(ECLIPSE_EYES_DYED, ECLIPSE_EYES_DYED,
-                        tint, true, true));
-            }
-
             if (data.isTrimmed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
                 int tint = data.trimColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
                 state.addModifier(new SkinModifier(ECLIPSE_VISOR_TRIMMED, ECLIPSE_VISOR_TRIMMED,
@@ -1489,16 +1099,7 @@ public class SkinModifierManager {
         }
 
 // SPYDER MODEL
-        if (FullBorgHandler.isSpyder(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.SPYDER) {
 
             state.addModifier(new SkinModifier(SPYDER_WIDE, SPYDER_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1510,15 +1111,6 @@ public class SkinModifierManager {
                         tint, false, FULL_OUTER_HIDE));
             }
 
-            if (data.isDyed(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES);
-
-                state.addModifier(new SkinModifier(SPYDER_EYES_DYED, SPYDER_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(SPYDER_EYES_DYED, SPYDER_EYES_DYED,
-                        tint, true, true));
-            }
-
             if (data.isTrimmed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
                 int tint = data.trimColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
                 state.addModifier(new SkinModifier(SPYDER_VISOR_TRIMMED, SPYDER_VISOR_TRIMMED,
@@ -1527,16 +1119,7 @@ public class SkinModifierManager {
         }
 
 // WINGMAN MODEL
-        if (FullBorgHandler.isWingman(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.WINGMAN) {
 
             state.addModifier(new SkinModifier(WINGMAN_WIDE, WINGMAN_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1550,16 +1133,7 @@ public class SkinModifierManager {
         }
 
 // AQUARIUS MODEL
-        if (FullBorgHandler.isAquarius(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.AQUARIUS) {
 
             state.addModifier(new SkinModifier(AQUARIUS_WIDE, AQUARIUS_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1570,28 +1144,10 @@ public class SkinModifierManager {
                 state.addModifier(new SkinModifier(AQUARIUS_WIDE_DYED, AQUARIUS_SLIM_DYED,
                         tint, false, FULL_OUTER_HIDE));
             }
-
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                state.addModifier(new SkinModifier(AQUARIUS_EYES_DYED, AQUARIUS_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(AQUARIUS_EYES_DYED, AQUARIUS_EYES_DYED,
-                        tint, true, true));
-            }
         }
 
 // DYMOND MODEL
-        if (FullBorgHandler.isDymond(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.DYMOND) {
 
             state.addModifier(new SkinModifier(DYMOND_WIDE, DYMOND_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1602,21 +1158,11 @@ public class SkinModifierManager {
                 state.addModifier(new SkinModifier(DYMOND_WIDE_DYED, DYMOND_SLIM_DYED,
                         tint, false, FULL_OUTER_HIDE));
             }
-
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                state.addModifier(new SkinModifier(DYMOND_EYES_DYED, DYMOND_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(DYMOND_EYES_DYED, DYMOND_EYES_DYED,
-                        tint, true, true));
-            }
         }
 
 // DRAGOON MODEL
-        if (FullBorgHandler.isDragoon(data)) {
+        if (fullBorgModel == FullBorgModel.DRAGOON) {
 
-            state.clearModifiers();
 
             if (!data.hasSpecificItem(ModItems.SKINUPGRADES_FACEPLATE.get(), CyberwareSlot.SKIN)) {
                 state.addModifier(new SkinModifier(DRAGOON_WIDE, DRAGOON_SLIM,
@@ -1628,15 +1174,6 @@ public class SkinModifierManager {
                     state.addModifier(new SkinModifier(DRAGOON_WIDE_DYED, DRAGOON_SLIM_DYED,
                             tint, false, FULL_OUTER_HIDE));
                 }
-
-                if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                    int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                    state.addModifier(new SkinModifier(DRAGOON_EYES_DYED, DRAGOON_EYES_DYED,
-                            tint, false, FULL_OUTER_HIDE));
-                    state.addHighlight(new SkinHighlight(DRAGOON_EYES_DYED, DRAGOON_EYES_DYED,
-                            tint, true, true));
-                }
             } else {
                 state.addModifier(new SkinModifier(DRAGOON_WIDE_FACEPLATE, DRAGOON_SLIM_FACEPLATE,
                         0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1647,73 +1184,28 @@ public class SkinModifierManager {
                     state.addModifier(new SkinModifier(DRAGOON_WIDE_DYED_FACEPLATE, DRAGOON_SLIM_DYED_FACEPLATE,
                             tint, false, FULL_OUTER_HIDE));
                 }
-
-                if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                    int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                    state.addModifier(new SkinModifier(DRAGOON_EYES_DYED_FACEPLATE, DRAGOON_EYES_DYED_FACEPLATE,
-                            tint, false, FULL_OUTER_HIDE));
-                    state.addHighlight(new SkinHighlight(DRAGOON_EYES_DYED_FACEPLATE, DRAGOON_EYES_DYED_FACEPLATE,
-                            tint, true, true));
-
-                    ResourceLocation dyn = CybereyeOverlayHandler.getOrBuildOverlay(player);
-                    if (dyn != null) {
-                        state.addModifier(new SkinModifier(dyn, dyn,
-                                tint, false));
-                        state.addHighlight(new SkinHighlight(dyn, dyn,
-                                tint, true, true));
-                    }
-                }
             }
         }
 
 // COPERNICUS MODEL
-        if (ModCompats.isInstalled("northstar") ||  ModCompats.isInstalled("creatingspace")) {
-            if (FullBorgHandler.isCopernicus(data)) {
+        if (fullBorgModel == FullBorgModel.COPERNICUS) {
 
-                state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-                state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-                state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-                state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-                state.removeModifier(new SkinModifier(NETHERPLATED_SKIN_TEXTURE_WIDE, NETHERPLATED_SKIN_TEXTURE_SLIM));
-                state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-                state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-                state.clearHighlights();
-                state.clearModifiers();
+            state.addModifier(new SkinModifier(COPERNICUS_WIDE, COPERNICUS_SLIM,
+                    0xFFFFFFFF, false, FULL_OUTER_HIDE));
 
-                state.addModifier(new SkinModifier(COPERNICUS_WIDE, COPERNICUS_SLIM,
-                        0xFFFFFFFF, false, FULL_OUTER_HIDE));
+            if (data.isDyed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
+                int tint = data.dyeColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
 
-                if (data.isDyed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
-                    int tint = data.dyeColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
-
-                    state.addModifier(new SkinModifier(COPERNICUS_WIDE_DYED, COPERNICUS_SLIM_DYED,
-                            tint, false, FULL_OUTER_HIDE));
-                }
-
-                if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                    int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                    state.addModifier(new SkinModifier(COPERNICUS_EYES_DYED, COPERNICUS_EYES_DYED,
-                            tint, false, FULL_OUTER_HIDE));
-                }
+                state.addModifier(new SkinModifier(COPERNICUS_WIDE_DYED, COPERNICUS_SLIM_DYED,
+                        tint, false, FULL_OUTER_HIDE));
             }
         }
 
 // GENOS MODEL
-        if (FullBorgHandler.isGenos(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.GENOS) {
 
             state.addModifier(new SkinModifier(GENOS_WIDE, GENOS_SLIM,
                     0xFFFFFFFF, false, GENOS_OUTER_HIDE));
-            state.addHighlight(new SkinHighlight(GENOS_HIGHLIGHT, GENOS_HIGHLIGHT,
-                    0xFFFFFF, true, false));
 
             if (data.isDyed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
                 int tint = data.dyeColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
@@ -1721,27 +1213,10 @@ public class SkinModifierManager {
                 state.addModifier(new SkinModifier(GENOS_WIDE_DYED, GENOS_SLIM_DYED,
                         tint, false, GENOS_OUTER_HIDE));
             }
-
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-                state.clearHighlights();
-
-                state.addModifier(new SkinModifier(GENOS_EYES_DYED, GENOS_EYES_DYED,
-                        tint, false, GENOS_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(GENOS_EYES_DYED, GENOS_EYES_DYED,
-                        tint, true, true));
-
-                ResourceLocation dyn = CybereyeOverlayHandler.getOrBuildOverlay(player);
-                if (dyn != null) {
-                    state.addModifier(new SkinModifier(dyn, dyn, tint, false, GENOS_OUTER_HIDE));
-                    state.addHighlight(new SkinHighlight(dyn, dyn, tint, true, true));
-                }
-            }
         }
 
 // KILDARE MODEL
-        if (FullBorgHandler.isKildare(data)) {
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.KILDARE) {
             state.addModifier(new SkinModifier(KILDARE_WIDE, KILDARE_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
 
@@ -1750,20 +1225,10 @@ public class SkinModifierManager {
                 state.addModifier(new SkinModifier(KILDARE_WIDE_DYED, KILDARE_SLIM_DYED,
                         tint, false, FULL_OUTER_HIDE));
             }
-
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-                state.addModifier(new SkinModifier(KILDARE_HIGHLIGHT, KILDARE_HIGHLIGHT,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(KILDARE_HIGHLIGHT, KILDARE_HIGHLIGHT,
-                        tint, true, true));
-            }
         }
 
 // WISEMAN MODEL
         if (fullBorgModel == FullBorgModel.WISEMAN) {
-            state.clearHighlights();
-            state.clearModifiers();
 
             state.addModifier(new SkinModifier(WISEMAN_WIDE, WISEMAN_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
@@ -1774,35 +1239,23 @@ public class SkinModifierManager {
                         tint, false, FULL_OUTER_HIDE));
             }
 
-            if (hasCybereyes) {
-                addCybereyes(state, data, player);
-            }
         }
 
 // HEXBORG MODEL
-        if (FullBorgHandler.isHexborg(data)) {
-
-            state.removeModifier(new SkinModifier(LEFT_CYBERLEG_TEXTURE, LEFT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERLEG_TEXTURE, RIGHT_CYBERLEG_TEXTURE));
-            state.removeModifier(new SkinModifier(LEFT_CYBERARM_TEXTURE_WIDE, LEFT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(RIGHT_CYBERARM_TEXTURE_WIDE, RIGHT_CYBERARM_TEXTURE_SLIM));
-            state.removeModifier(new SkinModifier(METAL_PLATING_WIDE, METAL_PLATING_SLIM));
-            state.removeModifier(new SkinModifier(MANASKIN_WIDE, MANASKIN_SLIM));
-            state.removeModifier(new SkinModifier(CYBEREYES_PRIMARY, CYBEREYES_PRIMARY));
-            state.clearHighlights();
-            state.clearModifiers();
+        if (fullBorgModel == FullBorgModel.HEXBORG) {
 
             state.addModifier(new SkinModifier(HEXBORG_WIDE, HEXBORG_SLIM,
                     0xFFFFFFFF, false, FULL_OUTER_HIDE));
+        }
 
-            if (data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                int tint = data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
+    }
 
-                state.addModifier(new SkinModifier(HEXBORG_EYES_DYED, HEXBORG_EYES_DYED,
-                        tint, false, FULL_OUTER_HIDE));
-                state.addHighlight(new SkinHighlight(HEXBORG_EYES_DYED, HEXBORG_EYES_DYED,
-                        tint, true, true));
-            }
+    private static void addSkinOverlays(PlayerCyberwareData data, SkinModifierState state, boolean suit) {
+// ISOTHERMAL SKIN
+        if (!suit && data.hasSpecificItem(ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN)) {
+            addImplantModifier(state, data, ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN,
+                    new SkinModifier(NETHERPLATED_SKIN_TEXTURE_WIDE, NETHERPLATED_SKIN_TEXTURE_SLIM,
+                    0xFFFFFFFF, true, FULL_OUTER_HIDE));
         }
 
 // SCULKED
@@ -1848,113 +1301,12 @@ public class SkinModifierManager {
                     0xFFFFFFFF, false, EnumSet.of(SkinModifier.HideVanilla.RIGHT_PANTS, SkinModifier.HideVanilla.LEFT_PANTS,
                     SkinModifier.HideVanilla.RIGHT_SLEEVE, SkinModifier.HideVanilla.LEFT_SLEEVE, SkinModifier.HideVanilla.JACKET)));
         }
+    }
 
-
-// --- SYNTHSKIN  ---
-        if (hasSynthSkin) {
-            state.clearHighlights();
-            state.clearModifiers();
-            addTattooModifierIfLayer(state, player, TattooLayer.UNDER_CYBERWARE);
-
-            if (player == null) {
-                addMobCybereyes(state, data);
-            } else if (data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)) {
-                boolean hasPrimaryDye = data.isDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-                boolean hasSecondaryDye = data.isSecondaryDyed(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES);
-
-                int primaryTint = hasPrimaryDye ? data.dyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES) : 0xFFFFFFFF;
-                int secondaryTint = hasSecondaryDye ? data.secondaryDyeColor(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES) : 0xFFFFFFFF;
-
-                if (hasPrimaryDye && hasSecondaryDye) {
-                    ResourceLocation primaryOverlay = CybereyeSecondaryOverlayHandler.getOrBuildPrimaryHighlight(player);
-                    ResourceLocation secondaryOverlay = CybereyeSecondaryOverlayHandler.getOrBuildSecondaryOverlay(player);
-
-                    if (primaryOverlay != null) {
-                        addImplantModifier(state, data, ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES,
-                                new SkinModifier(primaryOverlay, primaryOverlay, primaryTint, false));
-                        state.addHighlight(new SkinHighlight(primaryOverlay, primaryOverlay, primaryTint, true, true));
-                    }
-
-                    if (secondaryOverlay != null) {
-                        addImplantModifier(state, data, ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES,
-                                new SkinModifier(secondaryOverlay, secondaryOverlay, secondaryTint, false));
-                        state.addHighlight(new SkinHighlight(secondaryOverlay, secondaryOverlay, secondaryTint, true, true));
-                    }
-                } else if (hasPrimaryDye) {
-                    ResourceLocation dyn = CybereyeOverlayHandler.getOrBuildOverlay(player);
-
-                    if (dyn != null) {
-                        addImplantModifier(state, data, ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES,
-                                new SkinModifier(dyn, dyn, primaryTint, false));
-                        state.addHighlight(new SkinHighlight(dyn, dyn, primaryTint, true, true));
-                    }
-                } else if (hasSecondaryDye) {
-                    ResourceLocation secondaryOverlay = CybereyeSecondaryOverlayHandler.getOrBuildSecondaryOverlay(player);
-
-                    if (secondaryOverlay != null) {
-                        addImplantModifier(state, data, ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES,
-                                new SkinModifier(secondaryOverlay, secondaryOverlay, secondaryTint, false));
-                        state.addHighlight(new SkinHighlight(secondaryOverlay, secondaryOverlay, secondaryTint, true, true));
-                    }
-                }
-            }
-
-            if (data.hasSpecificItem(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM)) {
-                addImplantModifier(state, data, ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM,
-                        SkinModifier.rightArm(ARC_CANNON_RIGHT_WIDE, ARC_CANNON_RIGHT_SLIM, 0xFFFFFFFF));
-
-                if (data.isDyed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM)) {
-                    int tint = data.dyeColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
-                    state.addModifier(SkinModifier.rightArm(ARC_CANNON_RIGHT_WIDE_DYED, ARC_CANNON_RIGHT_SLIM_DYED, tint));
-                }
-
-                boolean slim = isSlimArms(player);
-
-                if (data.isTrimmed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
-                    int tint = data.trimColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.RARM);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, false, Limb.ARM, slim);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.rightArm(tex, tex, tint));
-                    }
-                }
-            }
-            if (data.hasSpecificItem(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM)) {
-                addImplantModifier(state, data, ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM,
-                        SkinModifier.leftArm(ARC_CANNON_LEFT_WIDE, ARC_CANNON_LEFT_SLIM, 0xFFFFFFFF));
-
-                if (data.isDyed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM)) {
-                    int tint = data.dyeColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
-                    state.addModifier(SkinModifier.leftArm(ARC_CANNON_LEFT_WIDE_DYED, ARC_CANNON_LEFT_SLIM_DYED, tint));
-                }
-
-                boolean slim = isSlimArms(player);
-
-                if (data.isTrimmed(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM)) {
-                    ResourceLocation patternId = data.trimPatternId(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
-                    int tint = data.trimColor(ModItems.ARMUPGRADES_ARCCANNON.get(), CyberwareSlot.LARM);
-
-                    ResourceLocation tex = resolveTrimOverlay(patternId, true, Limb.ARM, slim);
-                    if (tex != null) {
-                        state.addModifier(SkinModifier.leftArm(tex, tex, tint));
-                    }
-                }
-            }
-            if (custom != null) {
-                String alias = custom.getString();
-                FaceplateSkinOverrideClient.ResolvedSkin resolved = FaceplateSkinOverrideClient.getOrRequest(alias);
-                if (resolved != null) {
-                    state.addModifier(new SkinModifier(resolved.texture(), resolved.texture(),
-                            0xFFFFFFFF, false, FULL_OUTER_HIDE));
-                }
-            }
-        }
-
-
-
+    private static void addDamageOverlays(PlayerCyberwareData data, SkinModifierState state,
+                                          FullBorgModel fullBorgModel) {
 // DURABILITY VISUAL DAMAGE
-        boolean fullBorgDurability = FullBorgHandler.isFullBorg(data);
+        boolean fullBorgDurability = fullBorgModel != FullBorgModel.NONE;
 
         // MEAT LIMBS
         float rightArmDurability = data.getDurabilityPercent(ModItems.BODYPART_RIGHTARM.get(), CyberwareSlot.RARM);
@@ -2222,14 +1574,13 @@ public class SkinModifierManager {
                 }
             }
         }
+    }
 
-
-
-
-
-
+    private static void addImplantOverlays(PlayerCyberwareData data, SkinModifierState state,
+                                           AbstractClientPlayer player, boolean musclePreview, FullBorgModel fullBorgModel) {
 // MONOVISION
-        if (data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)) {
+        if ((musclePreview || !hasFbcOverlay(fullBorgModel))
+                && data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)) {
             ResourceLocation monovision = CybereyeOpticsOverlayHandler.getShifted(player, MONOVISION, CybereyeVisualConfig.OpticsType.MONOVISION);
             ResourceLocation monovisionDyed = CybereyeOpticsOverlayHandler.getShifted(player, MONOVISION_DYE1, CybereyeVisualConfig.OpticsType.MONOVISION);
             ResourceLocation monovisionSecondaryDyed = CybereyeOpticsOverlayHandler.getShifted(player, MONOVISION_DYE2, CybereyeVisualConfig.OpticsType.MONOVISION);
@@ -2356,36 +1707,23 @@ public class SkinModifierManager {
 
 
 // METAL PLATING (TRIMMED)
-        if (data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
-            if (data.isTrimmed(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
-                ResourceLocation patternId = data.trimPatternId(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
-                int tint = data.trimColor(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
-
-                ResourceLocation wide = resolveBodyTrimOverlay(patternId, false);
-                ResourceLocation slim = resolveBodyTrimOverlay(patternId, true);
-
-                if (wide != null && slim != null) {
-                    tint = (tint & 0x00FFFFFF) | 0xFF000000;
-                    addImplantModifier(state, data, ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN,
-                            new SkinModifier(wide, slim,
-                            tint, false, false, EnumSet.noneOf(SkinModifier.HideVanilla.class), EnumSet.noneOf(HumanoidArm.class), true));
-                }
-            }
+        if (!musclePreview && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)) {
+            addTrimOverlay(state, data, ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
         }
 
 // POLAR BEAR FUR
-        if (data.hasSpecificItem(ModItems.WETWARE_POLARBEARFUR.get(), CyberwareSlot.SKIN)) {
+        if (!musclePreview && data.hasSpecificItem(ModItems.WETWARE_POLARBEARFUR.get(), CyberwareSlot.SKIN)) {
             state.addModifier(new SkinModifier(POLAR_BEAR_FUR_TEXTURE, POLAR_BEAR_FUR_TEXTURE,
                     0xFFFFFFFF, true));
         }
 // DRAGON SKIN
-        if (data.hasSpecificItem(ModItems.WETWARE_DRAGONSKIN.get(), CyberwareSlot.SKIN)) {
+        if (!musclePreview && data.hasSpecificItem(ModItems.WETWARE_DRAGONSKIN.get(), CyberwareSlot.SKIN)) {
             state.addModifier(new SkinModifier(DRAGONSKIN_WIDE, DRAGONSKIN_SLIM,
                     0xFFFFFFFF, true));
         }
 // MANA ASSIMILATOR
         if (ModItems.SKINUPGRADES_MANASKIN != null) {
-            if (!FullBorgHandler.isHexborg(data)) {
+            if (fullBorgModel != FullBorgModel.HEXBORG) {
                 if (data.hasSpecificItem(ModItems.SKINUPGRADES_MANASKIN.get(), CyberwareSlot.SKIN)) {
                     addImplantModifier(state, data, ModItems.SKINUPGRADES_MANASKIN.get(), CyberwareSlot.SKIN,
                             new SkinModifier(MANASKIN_WIDE, MANASKIN_SLIM,
@@ -2620,16 +1958,6 @@ public class SkinModifierManager {
                     0xFFFFFFFF, false));
         }
 
-// EXOSUIT
-        ItemStack chestSlot = player == null ? ItemStack.EMPTY : player.getItemBySlot(EquipmentSlot.CHEST);
-        if (chestSlot.is(ModItems.EXOSUIT1)) {
-            state.addModifier(new SkinModifier(EXOSUIT1_WIDE, EXOSUIT1_SLIM,
-                    0xFFFFFFFF, false));
-        }
-
-        addCustomCyberwareOverlays(data, state);
-        addTattooModifierIfLayer(state, player, TattooLayer.OVER_CYBERWARE);
-        return state;
     }
 
     private static void addImplantModifier(SkinModifierState state, PlayerCyberwareData data, Item item,
@@ -2721,81 +2049,23 @@ public class SkinModifierManager {
         return player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL);
     }
 
-    private enum Limb {
-        ARM("arm"),
-        LEG("leg");
+    private static void addTrimOverlay(SkinModifierState state, PlayerCyberwareData data, Item item, CyberwareSlot slot) {
+        var implant = data.getInstalledSpecificItem(item, slot);
+        if (implant == null) return;
 
-        final String id;
-        Limb(String id) { this.id = id; }
+        ItemStack stack = implant.getItem();
+        var trim = stack.get(DataComponents.TRIM);
+        if (trim == null) return;
+
+        SkinModifier overlay = CyberwareTrimOverlays.resolve(trim, slot);
+        if (overlay != null) {
+            state.addModifier(overlay.withGlint(slot == CyberwareSlot.SKIN && stack.isEnchanted()));
+        }
     }
 
-    private static ResourceLocation resolveTrimOverlay(ResourceLocation patternId, boolean left, Limb limb, boolean isSlimModelForArmsOrBody) {
-        if (patternId == null) return null;
-
-        String pattern = patternId.getPath(); // e.g. "flow"
-        String file;
-
-            String side = left ? "left" : "right";
-            if (limb == Limb.LEG) {
-                file = pattern + "_" + side + "_leg.png";
-            } else {
-                file = pattern + "_" + side + "_" + (isSlimModelForArmsOrBody ? "slim" : "wide") + ".png";
-            }
-
-        return ResourceLocation.fromNamespaceAndPath(
-                CreateCybernetics.MODID,
-                "textures/entity/trims/" + file
-        );
+    static void clearMobSkinCache() {
+        MOB_STATES.clear();
     }
-
-    private static boolean isSlimArms(AbstractClientPlayer player) {
-        return player != null && player.getSkin().model() == PlayerSkin.Model.SLIM;
-    }
-
-    private record TrimInfo(ResourceLocation patternId, int tint) {}
-
-    private static TrimInfo getLimbTrim(PlayerCyberwareData data, AbstractClientPlayer player,
-                                        CyberwareSlot slot, net.minecraft.world.item.Item item) {
-        if (!data.isTrimmed(item, slot)) return null;
-        ResourceLocation patternId = data.trimPatternId(item, slot);
-        int tint = data.trimColor(item, slot);
-        if (patternId == null) return null;
-        return new TrimInfo(patternId, tint);
-    }
-
-    private static TrimInfo getUnifiedLimbTrim(PlayerCyberwareData data, AbstractClientPlayer player) {
-        TrimInfo lArm = getLimbTrim(data, player, CyberwareSlot.LARM, ModItems.BASECYBERWARE_LEFTARM.get());
-        TrimInfo rArm = getLimbTrim(data, player, CyberwareSlot.RARM, ModItems.BASECYBERWARE_RIGHTARM.get());
-        TrimInfo lLeg = getLimbTrim(data, player, CyberwareSlot.LLEG, ModItems.BASECYBERWARE_LEFTLEG.get());
-        TrimInfo rLeg = getLimbTrim(data, player, CyberwareSlot.RLEG, ModItems.BASECYBERWARE_RIGHTLEG.get());
-
-        if (lArm == null || rArm == null || lLeg == null || rLeg == null) return null;
-
-        if (!lArm.patternId().equals(rArm.patternId())) return null;
-        if (!lArm.patternId().equals(lLeg.patternId())) return null;
-        if (!lArm.patternId().equals(rLeg.patternId())) return null;
-
-        if (lArm.tint() != rArm.tint() || lArm.tint() != lLeg.tint() || lArm.tint() != rLeg.tint()) return null;
-
-        return lArm;
-    }
-
-    private static ResourceLocation resolveBodyTrimOverlay(ResourceLocation patternId, boolean slim) {
-        if (patternId == null) return null;
-
-        String pattern = patternId.getPath();
-        String file = slim
-                ? pattern + "_slim_full_body.png"
-                : pattern + "_full_body.png";
-
-        return ResourceLocation.fromNamespaceAndPath(
-                CreateCybernetics.MODID,
-                "textures/entity/trims/" + file
-        );
-    }
-
-
-
 
     private static boolean hasMermodMoisturizerComponent(ItemStack necklace) {
         DataComponentType<?> type = getMermodNecklaceModifiersComponentType();

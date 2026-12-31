@@ -2,7 +2,6 @@ package com.perigrine3.createcybernetics.effect;
 
 import com.perigrine3.createcybernetics.common.damage.ModDamageSources;
 import com.perigrine3.createcybernetics.common.toggle.CyberwareToggleController;
-import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -69,9 +68,7 @@ public final class CyberpsychosisFugueController {
             player.setSprinting(false);
         }
 
-        if (!(player instanceof ServerPlayer server) || !IceDetectionManager.forcedFugue(server)) {
-            player.removeEffect(ModEffects.CYBERPSYCHOSIS_FUGUE);
-        }
+        player.removeEffect(ModEffects.CYBERPSYCHOSIS_FUGUE);
     }
 
     public static void tick(Player player) {
@@ -97,7 +94,7 @@ public final class CyberpsychosisFugueController {
 
         if (!state.inFugue) {
             serverPlayer.setSprinting(false);
-            if (!IceDetectionManager.forcedFugue(serverPlayer)) serverPlayer.removeEffect(ModEffects.CYBERPSYCHOSIS_FUGUE);
+            serverPlayer.removeEffect(ModEffects.CYBERPSYCHOSIS_FUGUE);
             return;
         }
 

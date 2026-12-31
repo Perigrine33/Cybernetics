@@ -1,10 +1,11 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
+import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
-import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,18 +19,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public abstract class CyberspaceBossEntity extends Monster {
+
     private static final EntityDataAccessor<Integer> LOOK_PLAYER = SynchedEntityData.defineId(
             CyberspaceBossEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossBar;
-    private final boolean flying;
+    private final boolean usesFlyingNavigation;
 
     protected CyberspaceBossEntity(EntityType<? extends CyberspaceBossEntity> type, Level level,
-                                   BossEvent.BossBarColor barColor, boolean flying) {
+                                   BossEvent.BossBarColor barColor, boolean usesFlyingNavigation) {
         super(type, level);
-        this.flying = flying;
+        this.usesFlyingNavigation = usesFlyingNavigation;
         bossBar = new ServerBossEvent(getDisplayName(), barColor, BossEvent.BossBarOverlay.PROGRESS);
-        if (flying) {
+        if (usesFlyingNavigation) {
             moveControl = new FlyingMoveControl(this, 15, true);
             navigation = new FlyingPathNavigation(this, level);
             setNoGravity(true);
@@ -43,7 +45,7 @@ public abstract class CyberspaceBossEntity extends Monster {
                 .add(Attributes.ARMOR, armor)
                 .add(Attributes.MOVEMENT_SPEED, speed)
                 .add(Attributes.FLYING_SPEED, speed)
-                .add(Attributes.FOLLOW_RANGE, 40.0);
+                .add(Attributes.FOLLOW_RANGE, 40.0D);
     }
 
     @Override
@@ -67,8 +69,11 @@ public abstract class CyberspaceBossEntity extends Monster {
         if (level().isClientSide()) return;
 
         updateBossBar();
-        if (isAlive() && getTarget() instanceof ServerPlayer target) IceDetectionManager.addDetection(target, 100);
-        if (flying) {
+        if (isAlive() && getTarget() instanceof ServerPlayer target) {
+            IceDetectionManager.addDetection(target, 100);
+        }
+
+        if (usesFlyingNavigation) {
             Player player = findLookPlayer();
             entityData.set(LOOK_PLAYER, player == null || player.isSpectator() ? -1 : player.getId());
         }
@@ -92,8 +97,12 @@ public abstract class CyberspaceBossEntity extends Monster {
         bossBar.removePlayer(player);
     }
 
+    protected Component getBossBarName() {
+        return getDisplayName();
+    }
+
     private void updateBossBar() {
-        bossBar.setName(getDisplayName());
+        bossBar.setName(getBossBarName());
         bossBar.setProgress(getHealth() / getMaxHealth());
     }
 }

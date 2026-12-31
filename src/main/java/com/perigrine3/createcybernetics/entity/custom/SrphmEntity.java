@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
+import com.perigrine3.createcybernetics.entity.ai.goal.AerialPatrolGoal;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -32,6 +32,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 public final class SrphmEntity extends CyberspaceBossEntity {
+
     private static final int DETECTION_INTERVAL = 5;
     private static final int GAZE_DAMAGE_INTERVAL = 3 * 20;
     private static final int GAZE_RECOVERY_TICKS = 3 * 20;
@@ -60,9 +61,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
 
     public SrphmEntity(EntityType<? extends SrphmEntity> type, Level level) {
         super(type, level, BossEvent.BossBarColor.WHITE, true);
-        goalSelector.addGoal(0, new RetreatGoal());
-        goalSelector.addGoal(1, new EnterPlayerViewGoal());
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false) {
+        this.goalSelector.addGoal(0, new RetreatGoal());
+        this.goalSelector.addGoal(1, new EnterPlayerViewGoal());
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0, false) {
             @Override
             public boolean canUse() {
                 return gazeTarget == null && super.canUse();
@@ -73,29 +74,24 @@ public final class SrphmEntity extends CyberspaceBossEntity {
                 return gazeTarget == null && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(3, new WaterAvoidingRandomFlyingGoal(this, 0.8) {
+        this.goalSelector.addGoal(3, new AerialPatrolGoal(this, 0.24) {
             @Override
             public boolean canUse() {
-                return gazeTarget == null && super.canUse();
-            }
-
-            @Override
-            public boolean canContinueToUse() {
-                return gazeTarget == null && super.canContinueToUse();
+                return gazeTarget == null && !isRetreating() && super.canUse();
             }
         });
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 500.0)
-                .add(Attributes.ATTACK_DAMAGE, 2.0)
-                .add(Attributes.ARMOR, 3.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.95)
-                .add(Attributes.FLYING_SPEED, 0.95)
-                .add(Attributes.FOLLOW_RANGE, 40.0);
+                .add(Attributes.MAX_HEALTH, 500.0D)
+                .add(Attributes.ATTACK_DAMAGE, 2.0D)
+                .add(Attributes.ARMOR, 3.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.95D)
+                .add(Attributes.FLYING_SPEED, 0.95D)
+                .add(Attributes.FOLLOW_RANGE, 40.0D);
     }
 
     @Override
@@ -166,7 +162,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
         if (hurt && isAlive() && getHealth() < healthBefore) {
             releaseGaze();
             var threat = source.getEntity() != null ? source.getEntity() : getTarget();
-            if (threat != null) beginRetreat(threat);
+            if (threat != null) {
+                beginRetreat(threat);
+            }
         }
         return hurt;
     }
@@ -178,7 +176,8 @@ public final class SrphmEntity extends CyberspaceBossEntity {
         gazeReadyAt = tickCount + GAZE_RECOVERY_TICKS;
     }
 
-    private record ViewPosition(BlockPos position, double score) {}
+    private record ViewPosition(BlockPos position, double score) {
+    }
 
     private void beginRetreat(Entity threat) {
         retreatThreat = threat;
@@ -220,11 +219,15 @@ public final class SrphmEntity extends CyberspaceBossEntity {
 
     @Override
     protected void doPush(Entity other) {
-        if (!passingPlayer || !(other instanceof Player)) super.doPush(other);
+        if (!passingPlayer || !(other instanceof Player)) {
+            super.doPush(other);
+        }
     }
 
     private void stopEscapeFlight() {
-        if (escapeDestination != null) setDeltaMovement(Vec3.ZERO);
+        if (escapeDestination != null) {
+            setDeltaMovement(Vec3.ZERO);
+        }
         escapeDestination = null;
         passingPlayer = false;
     }
@@ -247,7 +250,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
         AABB start = getBoundingBox().move(from.subtract(position()));
         for (int step = 1; step <= steps; step++) {
             AABB bounds = start.move(offset.scale((double) step / steps));
-            if (!level().getWorldBorder().isWithinBounds(bounds) || !level().noBlockCollision(this, bounds)) return false;
+            if (!level().getWorldBorder().isWithinBounds(bounds) || !level().noBlockCollision(this, bounds)) {
+                return false;
+            }
         }
         return true;
     }
@@ -327,7 +332,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
             }
 
             Vec3 above = from.add(0, RETREAT_CLEARANCE, 0);
-            if (canFlyStraight(from, above)) escapeDestination = above;
+            if (canFlyStraight(from, above)) {
+                escapeDestination = above;
+            }
         }
     }
 
@@ -381,8 +388,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
                 if (flyTo(candidate.position(), REPOSITION_SPEED)) return;
                 if (++attempts >= 4) break;
             }
-            if (distance > STANDOFF_DISTANCE + 1.0) getNavigation().moveTo(player, REPOSITION_SPEED);
-            else getNavigation().stop();
+            if (distance > STANDOFF_DISTANCE + 1.0) {
+                getNavigation().moveTo(player, REPOSITION_SPEED);
+            } else getNavigation().stop();
         }
 
         private List<ViewPosition> findViewPositions(Vec3 playerEye, Vec3 look, float yaw) {
@@ -397,7 +405,9 @@ public final class SrphmEntity extends CyberspaceBossEntity {
                         Vec3 eye = playerEye.add(direction.scale(distance)).add(0, viewHeight + offset, 0);
                         BlockPos destination = BlockPos.containing(eye.subtract(0, heightOffset, 0));
                         Vec3 feet = Vec3.atBottomCenterOf(destination);
-                        if (!level().noCollision(SrphmEntity.this, getBoundingBox().move(feet.subtract(position())))) continue;
+                        if (!level().noCollision(SrphmEntity.this, getBoundingBox().move(feet.subtract(position())))) {
+                            continue;
+                        }
                         Vec3 destinationEye = feet.add(0, heightOffset, 0);
                         if (level().clip(new ClipContext(playerEye, destinationEye, ClipContext.Block.COLLIDER,
                                 ClipContext.Fluid.NONE, SrphmEntity.this)).getType() != HitResult.Type.MISS) continue;

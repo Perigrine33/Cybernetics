@@ -17,11 +17,13 @@ import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CerebralProcessingUnitItem;
 import com.perigrine3.createcybernetics.util.ModTags;
+import com.perigrine3.createcybernetics.screen.custom.surgery.FbcCarousel;
+import com.perigrine3.createcybernetics.screen.custom.surgery.SurgeryModelViewer;
+import com.perigrine3.createcybernetics.screen.custom.surgery.SurgeryPreview;
+import com.perigrine3.createcybernetics.screen.custom.surgery.SurgeryPreview.ViewMode;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -29,33 +31,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> {
     private ViewMode viewMode = ViewMode.FULL_BODY;
-    private final ModelViewer modelViewer = new ModelViewer();
-    private final MarkerManager markerManager = new MarkerManager(MARKER_ICON);
-    private int typingTicks = 0;
-    private String animatedTitle = "";
-    private static final int TYPE_DELAY = 4;
-    private final Skeleton skeletonPreview = new Skeleton(EntityType.SKELETON, Minecraft.getInstance().level);
-    private float modelFade = 0f;
-    private final int backX = 4;
-    private final int backY = 117;
-    private final int backW = 20;
-    private final int backH = 10;
+    private final SurgeryModelViewer modelViewer = new SurgeryModelViewer();
+    private final SurgeryPreview preview = new SurgeryPreview(MARKER_ICON);
+    private final FbcCarousel fbc = new FbcCarousel();
     private static final int HUMANITY_BAR_WIDTH = 10;
     private static final int HUMANITY_BAR_HEIGHT = 75;
     private static final int WARNING_W = 12;
@@ -67,9 +56,6 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     private static final int ENERGY_BAR_X = 24;
     private static final int ENERGY_BAR_Y = 30;
 
-    private final ItemStack renderSkin = new ItemStack(ModItems.BODYPART_SKIN.get());
-    private final ItemStack renderMuscle = new ItemStack(ModItems.BODYPART_MUSCLE.get());
-    private final ItemStack renderBone = new ItemStack(Items.BONE);
     private SurgeryPreviewDiagnostics.Preview currentDiagnostics = SurgeryPreviewDiagnostics.emptyPreview();
 
     // -----------------------
@@ -81,9 +67,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     private static final ResourceLocation MARKER_ICON =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID,
                     "textures/gui/robosurgeon/robosurgeon_interface_marker.png");
-    private static final ResourceLocation BACK_ICON =
-            ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID,
-                    "textures/gui/robosurgeon/robosurgeon_interface_backbutton.png");
+
     private static final ResourceLocation SLOT_ICON =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID,
                     "textures/gui/robosurgeon/robosurgeon_interface_slot.png");
@@ -161,95 +145,11 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         super.init();
 
         this.topPos -= 10;
-        modelViewer.triggerZoomReset();
         modelViewer.setAutoRotateEnabled(RobosurgeonClientConfig.AUTO_ROTATE.get());
-        markerManager.setEnabled(RobosurgeonClientConfig.SHOW_MARKERS.get());
+        preview.setMarkersEnabled(RobosurgeonClientConfig.SHOW_MARKERS.get());
 
-        registerMarkers();
         registerSlotBackgrounds();
         registerSlotViews();
-    }
-
-    private void registerMarkers() {
-        markerManager.clear();
-        // Full body selection
-        markerManager.add(new MarkerManager.Marker(-8, -78, ViewMode.FULL_BODY, ViewMode.HEAD, Component.translatable("gui.marker.head"), false));
-        markerManager.add(new MarkerManager.Marker(-8, -52, ViewMode.FULL_BODY, ViewMode.TORSO, Component.translatable("gui.marker.torso"), false));
-        markerManager.add(new MarkerManager.Marker(50, -52, ViewMode.FULL_BODY, ViewMode.SKIN, Component.translatable("gui.marker.skin"), false));
-        markerManager.add(new MarkerManager.Marker(9, -55, ViewMode.FULL_BODY, ViewMode.LARM, Component.translatable("gui.marker.larm"), true));
-        markerManager.add(new MarkerManager.Marker(-25, -55, ViewMode.FULL_BODY, ViewMode.RARM, Component.translatable("gui.marker.rarm"), true));
-        markerManager.add(new MarkerManager.Marker(-2, -28, ViewMode.FULL_BODY, ViewMode.LLEG, Component.translatable("gui.marker.lleg"), true));
-        markerManager.add(new MarkerManager.Marker(-14, -28, ViewMode.FULL_BODY, ViewMode.RLEG, Component.translatable("gui.marker.rleg"), true));
-        // Expanded head details
-        markerManager.add(new MarkerManager.Marker(-35, -210, ViewMode.HEAD, ViewMode.BRAIN, Component.translatable("gui.marker.brain"), false));
-        markerManager.add(new MarkerManager.Marker(-10, -197, ViewMode.HEAD, ViewMode.EYES, Component.translatable("gui.marker.eyes"), false));
-        markerManager.add(new MarkerManager.Marker(15, -197, ViewMode.HEAD, ViewMode.EYES, Component.translatable("gui.marker.eyes"), false));
-        // Expanded torso details
-        markerManager.add(new MarkerManager.Marker(0, -185, ViewMode.TORSO, ViewMode.HEART, Component.translatable("gui.marker.heart"), false));
-        markerManager.add(new MarkerManager.Marker(-15, -170, ViewMode.TORSO, ViewMode.LUNGS, Component.translatable("gui.marker.lungs"), false));
-        markerManager.add(new MarkerManager.Marker(-5, -135, ViewMode.TORSO, ViewMode.ORGANS, Component.translatable("gui.marker.organs"), false));
-    }
-
-    // -----------------------
-    // Enum representing zoom categories
-    // -----------------------
-    public enum ViewMode {
-        //               scale         rotate        animated        offsetY        offsetX
-        FULL_BODY      (45,     true,   true,   0,      0),
-        HEAD(FULL_BODY, 110,    false,  false,  150,    0),
-        TORSO(FULL_BODY,135,    false,  false,  110,    0),
-        SKIN(FULL_BODY, 75,     false,  true,   0,      0),
-        LARM(FULL_BODY, 130,    true,   true,   110,    -40),
-        RARM(FULL_BODY, 130,    true,   true,   110,    40),
-        LLEG(FULL_BODY, 130,    true,   true,   20,     0),
-        RLEG(FULL_BODY, 130,    true,   true,   20,     0),
-        BRAIN(HEAD,     110,    false,  false,  150,    0),
-        EYES(HEAD,      110,    false,  false,  150,    0),
-        HEART(TORSO,    135,    false,  false,  110,    0),
-        LUNGS(TORSO,    135,    false,  false,  110,    0),
-        ORGANS(TORSO,   135,    false,  false,  110,    0);
-
-        public final ViewMode parent;
-        public final int baseScale;
-        public final boolean allowRotation;
-        public final boolean allowMarkerAnimation;
-
-        public final int verticalOffset;
-        public final int horizontalOffset;
-
-        ViewMode(int scale, boolean rotate, boolean animate, int offsetY, int offsetX) {
-            this.parent = this;
-            this.baseScale = scale;
-            this.allowRotation = rotate;
-            this.allowMarkerAnimation = animate;
-            this.verticalOffset = offsetY;
-            this.horizontalOffset = offsetX;
-        }
-
-        ViewMode(ViewMode parent, int scale, boolean rotate, boolean animate, int offsetY, int offsetX) {
-            this.parent = parent;
-            this.baseScale = scale;
-            this.allowRotation = rotate;
-            this.allowMarkerAnimation = animate;
-            this.verticalOffset = offsetY;
-            this.horizontalOffset = offsetX;
-        }
-    }
-
-    // -----------------------
-    // Title Typing Animation
-    // -----------------------
-    private void updateTypingAnimation() {
-        String full = this.title.getString();
-
-        if (animatedTitle.length() < full.length()) {
-            typingTicks++;
-
-            if (typingTicks >= TYPE_DELAY) {
-                typingTicks = 0;
-                animatedTitle = full.substring(0, animatedTitle.length() + 1);
-            }
-        }
     }
 
     // -----------------------
@@ -257,15 +157,6 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     // -----------------------
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        float scale = 0.75f;
-        int titleWidth = this.font.width(animatedTitle);
-        int scaledX = (int) ((this.imageWidth - (titleWidth * scale)) / 2);
-
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(scale, scale, 1f);
-        guiGraphics.drawString(this.font, animatedTitle, (int) (scaledX / scale), (int) (6 / scale), 65318, false);
-        guiGraphics.pose().popPose();
-
         float invScale = 0.85f;
         int labelY = this.imageHeight - 94 + 4;
 
@@ -285,8 +176,6 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         guiGraphics.blit(GUI_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 176, 222);
 
         updateDiagnostics();
-        drawHumanityBar(guiGraphics);
-        drawEnergyBar(guiGraphics);
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -766,19 +655,6 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     }
 
     // -----------------------
-    // Apply STATIC scissor box
-    // -----------------------
-    private void applyScissor(GuiGraphics gui) {
-
-        int y1 = topPos  + 15;   // TOP edge
-        int x1 = leftPos + 3;   // LEFT edge
-        int x2 = leftPos + 173;  // RIGHT edge
-        int y2 = topPos  + 128;  // BOTTOM edge
-
-        gui.enableScissor(x1, y1, x2, y2);
-    }
-
-    // -----------------------
     // Auto-rotate toggle rendering
     // -----------------------
     private void renderRotationToggle(GuiGraphics gui, int mouseX, int mouseY) {
@@ -842,7 +718,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         float alpha = hovering ? 1f : 0.75f;
         gui.setColor(1f, 1f, 1f, alpha);
 
-        ResourceLocation icon = markerManager.isEnabled() ? ROT_TOGGLE_ON_ICON : ROT_TOGGLE_OFF_ICON;
+        ResourceLocation icon = preview.markersEnabled() ? ROT_TOGGLE_ON_ICON : ROT_TOGGLE_OFF_ICON;
         gui.blit(icon, x, y, 0, 0, MARKER_TOGGLE_W, MARKER_TOGGLE_H, MARKER_TOGGLE_W, MARKER_TOGGLE_H);
 
         gui.setColor(1f, 1f, 1f, 1f);
@@ -856,8 +732,8 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         int y = topPos + ROT_TOGGLE_PAD_Y + ROT_TOGGLE_H + MARKER_TOGGLE_SPACING_Y;
 
         if (mouseX >= x && mouseX < x + MARKER_TOGGLE_W && mouseY >= y && mouseY < y + MARKER_TOGGLE_H) {
-            boolean next = !markerManager.isEnabled();
-            markerManager.setEnabled(next);
+            boolean next = !preview.markersEnabled();
+            preview.setMarkersEnabled(next);
             RobosurgeonClientConfig.SHOW_MARKERS.set(next);
             RobosurgeonClientConfig.SPEC.save();
 
@@ -905,107 +781,30 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
         updateTeSlotActivity();
 
-        int baseModelY = topPos + 105;
-
-        updateTypingAnimation();
         renderBackground(gui, mouseX, mouseY, partialTick);
         super.render(gui, mouseX, mouseY, partialTick);
 
-        if (viewMode.allowRotation) {
-            modelViewer.updateRotation(mouseX);
+        int modelX = leftPos + 88;
+        int modelY = topPos + SurgeryPreview.MODEL_Y;
+        if (viewMode == ViewMode.FBC) {
+            fbc.render(gui, minecraft.player, leftPos, topPos, mouseX, mouseY);
+            fbc.renderNavigation(gui, font, viewMode, leftPos, topPos, mouseX, mouseY);
+            this.renderTooltip(gui, mouseX, mouseY);
+            return;
         }
+        var pose = modelViewer.render(gui, modelX, modelY, mouseX, viewMode,
+                minecraft.player, () -> collectBoneOverlays(1f));
 
-        int modelX = leftPos + 88 + viewMode.horizontalOffset;
-        int modelY = baseModelY + viewMode.verticalOffset;
-        boolean cropping = (viewMode != ViewMode.FULL_BODY);
-        if (cropping) {
-            applyScissor(gui);
-        }
+        gui.pose().pushPose();
+        gui.pose().translate(0, 0, 180);
+        drawHumanityBar(gui);
+        drawEnergyBar(gui);
+        preview.renderTitle(gui, font, modelX, topPos, this.title.getString());
+        gui.pose().popPose();
 
-        boolean isHeadGroup =
-                viewMode == ViewMode.HEAD ||
-                        viewMode == ViewMode.BRAIN ||
-                        viewMode == ViewMode.EYES;
-        boolean isTorsoGroup =
-                viewMode == ViewMode.TORSO ||
-                        viewMode == ViewMode.HEART ||
-                        viewMode == ViewMode.LUNGS ||
-                        viewMode == ViewMode.ORGANS;
-        boolean isLeftArm =
-                viewMode == ViewMode.LARM;
-        boolean isRightArm =
-                viewMode == ViewMode.RARM;
-        boolean isLeftLeg =
-                viewMode == ViewMode.LLEG;
-        boolean isRightLeg =
-                viewMode == ViewMode.RLEG;
-        boolean isSkin =
-                viewMode == ViewMode.SKIN;
+        fbc.renderNavigation(gui, font, viewMode, leftPos, topPos, mouseX, mouseY);
 
-        if (isHeadGroup) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderHeadModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isTorsoGroup) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderTorsoModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isRightArm) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderRightArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isLeftArm) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderLeftArmModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isLeftLeg) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderLeftLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isRightLeg) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderRightLegModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else if (isSkin) {
-            modelFade = Math.min(modelFade + 0.06f, 1f);
-            renderSkinModeFade(gui, modelX, modelY, viewMode.baseScale, modelFade);
-        }
-        else {
-            modelFade = Math.max(modelFade - 0.06f, 0f);
-            modelViewer.render(gui, modelX, modelY, viewMode.baseScale, minecraft.player, viewMode);
-        }
-
-        if (cropping) {
-            gui.disableScissor();
-        }
-
-        if (viewMode != ViewMode.FULL_BODY) {
-
-            gui.pose().pushPose();
-            gui.pose().translate(0, 0, 300);
-
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-
-            int bx = leftPos + backX;
-            int by = topPos + backY;
-
-            boolean hoveringBack =
-                    mouseX >= bx && mouseX <= bx + backW &&
-                            mouseY >= by && mouseY <= by + backH;
-
-            float alpha = hoveringBack ? 1f : 0.35f;
-            gui.setColor(1f, 1f, 1f, alpha);
-
-            gui.blit(BACK_ICON, bx, by, 0, 0, backW, backH, backW, backH);
-
-            gui.setColor(1f, 1f, 1f, 1f);
-            RenderSystem.disableBlend();
-            gui.pose().popPose();
-        }
-
-        markerManager.render(gui, modelX, modelY, mouseX, mouseY,
-                viewMode, modelViewer.getRotationPhase(), this.font);
+        preview.renderMarkers(gui, modelX, modelY, mouseX, mouseY, viewMode, pose, font);
 
         renderRotationToggleLabel(gui);
         renderRotationToggle(gui, mouseX, mouseY);
@@ -1075,82 +874,10 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
         return overlays;
     }
 
-    private void renderSkeletonPreviewWithOverlays(GuiGraphics gui, int x, int y, int scale,
-                                                   Quaternionf spin,
-                                                   List<RobosurgeonPreviewOverlayContext.Entry> overlays) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-
-        RobosurgeonPreviewOverlayContext.begin(skeletonPreview, overlays);
-
-        try {
-            InventoryScreen.renderEntityInInventory(
-                    gui, x, y, scale,
-                    new Vector3f(),
-                    spin,
-                    null,
-                    skeletonPreview
-            );
-        } finally {
-            RobosurgeonPreviewOverlayContext.end();
-            RenderSystem.disableBlend();
-        }
-    }
-
-    private void renderBoneOverlayModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        Quaternionf spin = new Quaternionf()
-                .rotateX((float) Math.toRadians(180))
-                .rotateY((float) Math.toRadians(25));
-
-        renderSkeletonPreviewWithOverlays(gui, x, y, scale, spin, collectBoneOverlays(fade));
-    }
-
-    private void renderHeadModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderTorsoModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderRightArmModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderLeftArmModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderRightLegModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderLeftLegModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        renderBoneOverlayModeFade(gui, x, y, scale, fade);
-    }
-
-    private void renderSkinModeFade(GuiGraphics gui, int x, int y, int scale, float fade) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        gui.setColor(1f, 1f, 1f, 1f); // keep clean for UI
-
-        gui.pose().pushPose();
-        int baseX = x - 43;
-        int baseY = y - 75;
-        float itemScale = 1.5f;
-
-        gui.pose().translate(baseX, baseY, 100f);
-        gui.pose().scale(itemScale, itemScale, 1f);
-
-        gui.renderItem(renderSkin, 2, -10);
-        gui.pose().translate(20, 0, 0);
-        gui.renderItem(renderMuscle, 0, -10);
-        gui.pose().translate(20, 0, 0);
-        gui.renderItem(renderBone, -2, -10);
-
-        gui.pose().popPose();
-
-        RenderSystem.disableBlend();
+    @Override
+    public void removed() {
+        modelViewer.close();
+        super.removed();
     }
 
     // -----------------------
@@ -1278,44 +1005,29 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-
-        if (button == 0 && clickRotationToggle(mouseX, mouseY)) return true;
-        if (button == 0 && clickMarkerToggle(mouseX, mouseY)) return true;
-
-        if (button == 0 && viewMode != ViewMode.FULL_BODY) {
-            int bx = leftPos + backX;
-            int by = topPos + backY;
-
-            if (mouseX >= bx && mouseX <= bx + backW &&
-                    mouseY >= by && mouseY <= by + backH) {
-
-                if (minecraft.player != null) {
-                    minecraft.player.playNotifySound(SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.MASTER, 1f, 1f);
-                }
-
-                viewMode = (viewMode.parent != null) ? viewMode.parent : ViewMode.FULL_BODY;
-                modelViewer.triggerZoomReset();
+        Player patient = minecraft.player;
+        double x = mouseX - leftPos, y = mouseY - topPos;
+        if (button == 0) {
+            ViewMode next = fbc.navigate(viewMode, patient, x, y);
+            if (next != viewMode) {
+                viewMode = next;
                 return true;
             }
         }
-
-        if (button == 0) {
-            modelViewer.beginDrag(mouseX);
+        if (viewMode == ViewMode.FBC) {
+            return fbc.click(patient, menu.containerId, x, y, button) || super.mouseClicked(mouseX, mouseY, button);
         }
+        if (button == 0 && clickRotationToggle(mouseX, mouseY)) return true;
+        if (button == 0 && clickMarkerToggle(mouseX, mouseY)) return true;
 
-        int modelX = leftPos + 88;
-        int modelY = topPos + 105 + viewMode.verticalOffset;
-
-        RobosurgeonScreen.ViewMode clicked =
-                markerManager.tryClick(mouseX, mouseY,
-                        modelX, modelY,
-                        modelViewer.getRotationPhase(),
-                        viewMode);
-
+        ViewMode clicked = preview.tryClick(viewMode, mouseX, mouseY);
         if (clicked != null) {
             viewMode = clicked;
-            modelViewer.triggerZoomReset();
             return true;
+        }
+
+        if (button == 0 && viewMode != ViewMode.SKIN) {
+            modelViewer.beginDrag(mouseX);
         }
 
         Slot hovered = this.getSlotUnderMouse();
@@ -1330,6 +1042,7 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) {
             modelViewer.endDrag();
+            fbc.endDrag();
         }
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -1348,6 +1061,10 @@ public class RobosurgeonScreen extends AbstractContainerScreen<RobosurgeonMenu> 
 
     @Override
     protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        if (viewMode == ViewMode.FBC) {
+            super.renderTooltip(guiGraphics, mouseX, mouseY);
+            return;
+        }
         if (isMouseOverEnergyBar(mouseX, mouseY)) {
             SurgeryPreviewDiagnostics.EnergyPreview energy = currentDiagnostics.energy();
             List<Component> tooltip = List.of(

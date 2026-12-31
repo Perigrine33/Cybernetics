@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:alpine_heathlands", "required": false },
+    { "id": "still_life:alpine_plains", "required": false },
+    { "id": "still_life:barren_tundra", "required": false },
+    { "id": "still_life:lush_tundra", "required": false },
+    { "id": "still_life:snowy_tundra", "required": false }
+  ]
+}

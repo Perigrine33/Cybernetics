@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,7 +12,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 
 public final class KrakenEntity extends Monster {
+
     private static final EntityDataAccessor<Integer> CAPTIVE =
             SynchedEntityData.defineId(KrakenEntity.class, EntityDataSerializers.INT);
 
@@ -30,11 +31,12 @@ public final class KrakenEntity extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 100)
-                .add(Attributes.SCALE, 1.4)
-                .add(Attributes.MOVEMENT_SPEED, 0.41)
-                .add(Attributes.FOLLOW_RANGE, 24)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 100.0D)
+                .add(Attributes.SCALE, 1.4D)
+                .add(Attributes.MOVEMENT_SPEED, 0.41D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.5D);
     }
 
     @Override
@@ -54,11 +56,12 @@ public final class KrakenEntity extends Monster {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new GrappleGoal());
-        goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.8));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 1, true, false, null));
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new GrappleGoal());
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 0.8));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 1, true, false, null));
     }
 
     private final class GrappleGoal extends Goal {
@@ -141,7 +144,9 @@ public final class KrakenEntity extends Monster {
             }
             // Pull with normal collision handling. No teleport, mount or persistent movement modifier.
             Vec3 pull = position().add(offset).subtract(player.position()).multiply(1, 0, 1);
-            if (pull.lengthSqr() > 0.25) pull = pull.normalize().scale(0.5);
+            if (pull.lengthSqr() > 0.25) {
+                pull = pull.normalize().scale(0.5);
+            }
             player.setDeltaMovement(pull.x * 0.8, Math.min(0, player.getDeltaMovement().y), pull.z * 0.8);
             player.hurtMarked = true;
         }

@@ -17,6 +17,10 @@ out
 build
 .gradle
 
+# logs
+logs/
+*.log
+
 # other
 eclipse
 run

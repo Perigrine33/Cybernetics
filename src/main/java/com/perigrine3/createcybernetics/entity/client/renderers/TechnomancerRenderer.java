@@ -4,18 +4,19 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.block.ServerTowerBlock;
 import com.perigrine3.createcybernetics.client.skin.SkinRenderTypes;
+import com.perigrine3.createcybernetics.entity.client.models.TechnomancerModel;
+import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.Direction;
-import com.perigrine3.createcybernetics.entity.client.models.TechnomancerModel;
-import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
 public final class TechnomancerRenderer extends MobRenderer<TechnomancerEntity, TechnomancerModel> {
+
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "textures/entity/technomancer.png");
 

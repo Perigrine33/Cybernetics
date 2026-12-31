@@ -54,6 +54,10 @@ public final class ClientItemProperties {
                     (stack, level, entity, seed) -> stack.has(DataComponents.DYED_COLOR) || SecondaryDyeColor.hasColor(stack) ? 1.0F : 0.0F);
             ItemProperties.register(ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL.get(), ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "dyed"),
                     (stack, level, entity, seed) -> stack.has(DataComponents.DYED_COLOR) || SecondaryDyeColor.hasColor(stack) ? 1.0F : 0.0F);
+            ItemProperties.register(ModItems.DATA_SHARD_INFOLOG_SKL_137.get(), ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "dyed"),
+                    (stack, level, entity, seed) -> stack.has(DataComponents.DYED_COLOR) || SecondaryDyeColor.hasColor(stack) ? 1.0F : 0.0F);
+            ItemProperties.register(ModItems.DATA_SHARD_INFOLOG_THE_NETHER_HISTORY.get(), ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "dyed"),
+                    (stack, level, entity, seed) -> stack.has(DataComponents.DYED_COLOR) || SecondaryDyeColor.hasColor(stack) ? 1.0F : 0.0F);
             if (ModItems.DATA_SHARD_INFOLOG_CYBERCHEMS != null) {
                 ItemProperties.register(ModItems.DATA_SHARD_INFOLOG_CYBERCHEMS.get(), ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "dyed"),
                         (stack, level, entity, seed) -> stack.has(DataComponents.DYED_COLOR) || SecondaryDyeColor.hasColor(stack) ? 1.0F : 0.0F);

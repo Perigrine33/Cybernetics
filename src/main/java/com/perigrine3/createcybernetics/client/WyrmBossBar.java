@@ -14,12 +14,14 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, value = Dist.CLIENT)
 public final class WyrmBossBar {
+
     private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("boss_bar/white_background");
     private static final ResourceLocation PROGRESS = ResourceLocation.withDefaultNamespace("boss_bar/white_progress");
     private static final int WIDTH = 182;
     private static final int HEIGHT = 5;
 
-    private WyrmBossBar() {}
+    private WyrmBossBar() {
+    }
 
     @SubscribeEvent
     public static void render(CustomizeGuiOverlayEvent.BossEventProgress event) {
@@ -36,7 +38,9 @@ public final class WyrmBossBar {
         try {
             graphics.setColor(1.0F, 0.56F, 0.13F, 1.0F);
             graphics.blitSprite(BACKGROUND, x, y, WIDTH, HEIGHT);
-            if (progress > 0) graphics.blitSprite(PROGRESS, WIDTH, HEIGHT, 0, 0, x, y, progress, HEIGHT);
+            if (progress > 0) {
+                graphics.blitSprite(PROGRESS, WIDTH, HEIGHT, 0, 0, x, y, progress, HEIGHT);
+            }
         } finally {
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.disableBlend();

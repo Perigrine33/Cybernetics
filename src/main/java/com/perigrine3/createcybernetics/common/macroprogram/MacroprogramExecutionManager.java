@@ -142,6 +142,7 @@ public final class MacroprogramExecutionManager {
         }
 
         CompoundTag runtime = getRuntime(player);
+        boolean hadCooldowns = !getCooldowns(runtime).isEmpty();
         cleanupCooldowns(player, runtime);
 
         CompoundTag activePrograms = getActivePrograms(runtime);
@@ -178,7 +179,9 @@ public final class MacroprogramExecutionManager {
         MacroprogramArmorEquipmentHandler.tick(player);
         VPNShroudHandler.tick(player);
 
-        if ((player.tickCount % 10) == 0) {
+        boolean cooldownsEmpty = getCooldowns(runtime).isEmpty();
+        if ((hadCooldowns && cooldownsEmpty)
+                || (player.tickCount % 10 == 0 && (!activePrograms.isEmpty() || !cooldownsEmpty))) {
             sync(player);
         }
     }
@@ -624,6 +627,7 @@ public final class MacroprogramExecutionManager {
 
     private static void cleanupCooldowns(ServerPlayer player, CompoundTag runtime) {
         CompoundTag cooldowns = getCooldowns(runtime);
+        if (cooldowns.isEmpty()) return;
         long gameTime = player.level().getGameTime();
 
         for (String id : List.copyOf(cooldowns.getAllKeys())) {

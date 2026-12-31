@@ -26,8 +26,10 @@ public final class TrimColorPresets {
         if (material == null) return 0xFFFFFFFF;
 
         ResourceLocation id = material.unwrapKey().map(k -> k.location()).orElse(null);
-        if (id == null) return 0xFFFFFFFF;
+        Integer preset = id == null ? null : BY_ID.get(id);
+        if (preset != null) return preset;
 
-        return BY_ID.getOrDefault(id, 0xFFFFFFFF);
+        var color = material.value().description().getStyle().getColor();
+        return color == null ? 0xFFFFFFFF : 0xFF000000 | color.getValue();
     }
 }

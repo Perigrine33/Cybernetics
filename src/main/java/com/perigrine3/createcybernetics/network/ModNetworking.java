@@ -11,7 +11,7 @@ public final class ModNetworking {
     private ModNetworking() {
     }
 
-    private static final String PROTOCOL_VERSION = "3";
+    private static final String PROTOCOL_VERSION = "4";
 
     @SubscribeEvent
     public static void onRegisterPayloadHandlers(

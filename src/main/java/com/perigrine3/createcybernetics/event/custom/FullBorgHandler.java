@@ -13,11 +13,17 @@ import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import com.perigrine3.createcybernetics.util.ModTags;
 import com.perigrine3.createcybernetics.util.SculkedConversionHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class FullBorgHandler {
@@ -69,34 +75,60 @@ public final class FullBorgHandler {
         applySculkedLevelModifiers(player, player.experienceLevel + event.getLevels());
     }
 
+    // The choice survives a missing implant, but its effects require the complete set.
     public static FullBorgModel detectModel(PlayerCyberwareData data) {
-        if (!hasCommonFullBorgChassis(data)) {
-            return FullBorgModel.NONE;
-        }
-        if (isGemini(data)) return FullBorgModel.GEMINI;
-        if (isSamson(data)) return FullBorgModel.SAMSON;
-        if (isEclipse(data)) return FullBorgModel.ECLIPSE;
-        if (isSpyder(data)) return FullBorgModel.SPYDER;
-        if (ModCompats.isInstalled("caelus") && isWingman(data)) return FullBorgModel.WINGMAN;
-        if (isAquarius(data)) return FullBorgModel.AQUARIUS;
-        if (isDymond(data)) return FullBorgModel.DYMOND;
-        if (isDragoon(data)) return FullBorgModel.DRAGOON;
-        if (isCopernicus(data)) return FullBorgModel.COPERNICUS;
-        if (isGenos(data)) return FullBorgModel.GENOS;
-        if (isKildare(data)) return FullBorgModel.KILDARE;
-        if (isWiseman(data)) return FullBorgModel.WISEMAN;
-        if (ModCompats.isInstalled("irons_spellbooks") && isHexborg(data)) return FullBorgModel.HEXBORG;
-        return FullBorgModel.NONE;
+        if (data == null) return FullBorgModel.NONE;
+        FullBorgModel selected = data.getSelectedFbc();
+        return hasSet(data, selected) ? selected : FullBorgModel.NONE;
     }
 
-    private static boolean hasCommonFullBorgChassis(PlayerCyberwareData data) {
-        return data != null
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE);
+    private static final FullBorgModel[] MODELS = FullBorgModel.values();
+
+    private static List<Requirement> requirementsFor(FullBorgModel model) {
+        return switch (model) {
+            case NONE -> List.of();
+            case GEMINI -> GEMINI;
+            case SAMSON -> SAMSON;
+            case ECLIPSE -> ECLIPSE;
+            case SPYDER -> SPYDER;
+            case WINGMAN -> ModCompats.isInstalled("caelus") ? WINGMAN : List.of();
+            case AQUARIUS -> AQUARIUS;
+            case DYMOND -> DYMOND;
+            case DRAGOON -> DRAGOON;
+            case COPERNICUS -> COPERNICUS;
+            case GENOS -> GENOS;
+            case KILDARE -> KILDARE;
+            case WISEMAN -> WISEMAN;
+            case HEXBORG -> ModCompats.isInstalled("irons_spellbooks") ? HEXBORG : List.of();
+        };
+    }
+
+    public static boolean hasSet(PlayerCyberwareData data, FullBorgModel model) {
+        List<Requirement> requirements = requirementsFor(model);
+        if (data == null || requirements.isEmpty()) return false;
+        for (Requirement requirement : requirements) {
+            if (requirement.missing(data) > 0) return false;
+        }
+        return true;
+    }
+
+    public static List<MissingImplant> missingImplants(PlayerCyberwareData data, FullBorgModel model) {
+        List<MissingImplant> missing = new ArrayList<>();
+        for (Requirement requirement : requirementsFor(model)) {
+            int count = requirement.missing(data);
+            if (count > 0) missing.add(new MissingImplant(requirement.item().get(), count));
+        }
+        return missing;
+    }
+
+    public static boolean selectModel(Player patient, int id) {
+        if (!(patient instanceof ServerPlayer) || id <= 0 || id >= MODELS.length) return false;
+        PlayerCyberwareData data = patient.getData(ModAttachments.CYBERWARE);
+        FullBorgModel model = MODELS[id];
+        if (!hasSet(data, model)) return false;
+        data.setSelectedFbc(model);
+        CyberwareProfileManager.synchronizeAndPublish(patient, data, CyberwareStateChangeEvent.ChangeReason.LOADOUT_MUTATED);
+        return true;
     }
 
     private static void applyModelModifiers(Player player, FullBorgModel model, boolean sculkedBody) {
@@ -197,12 +229,11 @@ public final class FullBorgHandler {
             CyberwareAttributeHelper.removeModifier(player, "dragoon_step");
         }
 
-        if (ModCompats.isInstalled("creatingspace") || ModCompats.isInstalled("northstar")) {
-            if (model == FullBorgModel.COPERNICUS) {
-                CyberwareAttributeHelper.applyModifier(player, "copernicus_oxygen");
-            } else {
-                CyberwareAttributeHelper.removeModifier(player, "copernicus_oxygen");
-            }
+        if (model == FullBorgModel.COPERNICUS
+                && (ModCompats.isInstalled("creatingspace") || ModCompats.isInstalled("northstar"))) {
+            CyberwareAttributeHelper.applyModifier(player, "copernicus_oxygen");
+        } else {
+            CyberwareAttributeHelper.removeModifier(player, "copernicus_oxygen");
         }
 
         if (model == FullBorgModel.GENOS) {
@@ -276,270 +307,256 @@ public final class FullBorgHandler {
 
     /* -------------------- Model predicates (reused by other systems) -------------------- */
 
+    public record MissingImplant(Item item, int count) {}
+
+    private record Requirement(Supplier<? extends Item> item, TagKey<Item> tag, int count, CyberwareSlot... slots) {
+        int missing(PlayerCyberwareData data) {
+            if (tag != null) return data.hasAnyTagged(tag, slots) ? 0 : 1;
+            Item implant = item.get();
+            if (count == 1) return data.hasSpecificItem(implant, slots) ? 0 : 1;
+            for (int installed = count; installed > 0; installed--) {
+                if (data.hasMultipleSpecificItem(implant, installed, slots)) return count - installed;
+            }
+            return count;
+        }
+    }
+
+    private static Requirement implant(Supplier<? extends Item> item, int count, CyberwareSlot... slots) {
+        return new Requirement(item, null, count, slots);
+    }
+
+    private static List<Requirement> withCyberlimbs(Requirement... implants) {
+        // Optional integrations leave their items unregistered when the mod is absent.
+        for (Requirement implant : implants) {
+            if (implant.item() == null) return List.of();
+        }
+        List<Requirement> requirements = new ArrayList<>();
+        requirements.add(new Requirement(ModItems.BASECYBERWARE_RIGHTARM, ModTags.Items.RIGHT_CYBERARM, 1, CyberwareSlot.RARM));
+        requirements.add(new Requirement(ModItems.BASECYBERWARE_LEFTARM, ModTags.Items.LEFT_CYBERARM, 1, CyberwareSlot.LARM));
+        requirements.add(new Requirement(ModItems.BASECYBERWARE_RIGHTLEG, ModTags.Items.RIGHT_CYBERLEG, 1, CyberwareSlot.RLEG));
+        requirements.add(new Requirement(ModItems.BASECYBERWARE_LEFTLEG, ModTags.Items.LEFT_CYBERLEG, 1, CyberwareSlot.LLEG));
+        requirements.addAll(List.of(implants));
+        return List.copyOf(requirements);
+    }
+
+    private static final List<Requirement> GEMINI = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_SYNTHSKIN, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.LUNGSUPGRADES_SYNTHLUNGS, 1, CyberwareSlot.LUNGS),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE));
+
+    private static final List<Requirement> SAMSON = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.MUSCLEUPGRADES_BALLISTICGEL, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 3, CyberwareSlot.BONE),
+            implant(ModItems.SKINUPGRADES_SUBDERMALARMOR, 3, CyberwareSlot.SKIN),
+            implant(ModItems.ARMUPGRADES_PNEUMATICWRIST, 2, CyberwareSlot.RARM, CyberwareSlot.LARM));
+
+    private static final List<Requirement> ECLIPSE = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.LUNGSUPGRADES_SYNTHLUNGS, 1, CyberwareSlot.LUNGS),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.EYEUPGRADES_MONOVISION, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE),
+            implant(ModItems.LUNGSUPGRADES_HYPEROXYGENATION, 3, CyberwareSlot.LUNGS),
+            implant(ModItems.LEGUPGRADES_OCELOTPAWS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.SKINUPGRADES_CHROMATOPHORES, 1, CyberwareSlot.SKIN),
+            implant(ModItems.BONEUPGRADES_SANDEVISTAN, 1, CyberwareSlot.BONE));
+
+    private static final List<Requirement> SPYDER = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.EYEUPGRADES_MONOVISION, 1, CyberwareSlot.EYES),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 2, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE),
+            implant(ModItems.LEGUPGRADES_JUMPBOOST, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.LEGUPGRADES_ANKLEBRACERS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.LEGUPGRADES_OCELOTPAWS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.SKINUPGRADES_CHROMATOPHORES, 1, CyberwareSlot.SKIN),
+            implant(ModItems.SKINUPGRADES_SYNTHETICSETULES, 1, CyberwareSlot.SKIN));
+
+    private static final List<Requirement> WINGMAN = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE),
+            implant(ModItems.BONEUPGRADES_CYBERSKULL, 1, CyberwareSlot.BONE),
+            implant(ModItems.BONEUPGRADES_ELYTRA, 1, CyberwareSlot.BONE),
+            implant(ModItems.LEGUPGRADES_JUMPBOOST, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG));
+
+    private static final List<Requirement> AQUARIUS = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE),
+            implant(ModItems.LEGUPGRADES_PROPELLERS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.EYEUPGRADES_UNDERWATERVISION, 1, CyberwareSlot.EYES),
+            implant(ModItems.LUNGSUPGRADES_OXYGEN, 3, CyberwareSlot.LUNGS),
+            implant(ModItems.LUNGSUPGRADES_SYNTHLUNGS, 1, CyberwareSlot.LUNGS));
+
+    private static final List<Requirement> DYMOND = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 1, CyberwareSlot.BONE),
+            implant(ModItems.ARMUPGRADES_PNEUMATICWRIST, 2, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.LEGUPGRADES_ANKLEBRACERS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.LEGUPGRADES_METALDETECTOR, 1, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.BRAINUPGRADES_MATRIX, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.ARMUPGRADES_DRILLFIST, 1, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.ARMUPGRADES_REINFORCEDKNUCKLES, 2, CyberwareSlot.RARM, CyberwareSlot.LARM));
+
+    private static final List<Requirement> DRAGOON = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 3, CyberwareSlot.BONE),
+            implant(ModItems.SKINUPGRADES_SUBDERMALARMOR, 3, CyberwareSlot.SKIN),
+            implant(ModItems.ARMUPGRADES_PNEUMATICWRIST, 2, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.LEGUPGRADES_ANKLEBRACERS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.LEGUPGRADES_JUMPBOOST, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.ARMUPGRADES_ARMCANNON, 1, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.EYEUPGRADES_TARGETING, 1, CyberwareSlot.EYES),
+            implant(ModItems.BRAINUPGRADES_MATRIX, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.BONEUPGRADES_SANDEVISTAN, 1, CyberwareSlot.BONE));
+
+    private static final List<Requirement> COPERNICUS = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.EYEUPGRADES_MONOVISION, 1, CyberwareSlot.EYES),
+            implant(ModItems.LUNGSUPGRADES_SYNTHLUNGS, 1, CyberwareSlot.LUNGS),
+            implant(ModItems.LUNGSUPGRADES_OXYGEN, 3, CyberwareSlot.LUNGS),
+            implant(ModItems.SKINUPGRADES_SOLARSKIN, 1, CyberwareSlot.SKIN),
+            implant(ModItems.SKINUPGRADES_NETHERITEPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.EYEUPGRADES_ZOOM, 1, CyberwareSlot.EYES),
+            implant(ModItems.ARMUPGRADES_CRAFTHANDS, 1, CyberwareSlot.LARM, CyberwareSlot.RARM));
+
+    private static final List<Requirement> GENOS = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.BONEUPGRADES_BONELACING, 2, CyberwareSlot.BONE),
+            implant(ModItems.SKINUPGRADES_SUBDERMALARMOR, 3, CyberwareSlot.SKIN),
+            implant(ModItems.ARMUPGRADES_PNEUMATICWRIST, 2, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.LUNGSUPGRADES_HYPEROXYGENATION, 3, CyberwareSlot.LUNGS),
+            implant(ModItems.LEGUPGRADES_ANKLEBRACERS, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.LEGUPGRADES_JUMPBOOST, 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG),
+            implant(ModItems.ARMUPGRADES_ARMCANNON, 1, CyberwareSlot.RARM, CyberwareSlot.LARM),
+            implant(ModItems.EYEUPGRADES_TARGETING, 1, CyberwareSlot.EYES),
+            implant(ModItems.EYEUPGRADES_HUDJACK, 1, CyberwareSlot.EYES),
+            implant(ModItems.MUSCLEUPGRADES_WIREDREFLEXES, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.BRAINUPGRADES_MATRIX, 1, CyberwareSlot.BRAIN));
+
+    private static final List<Requirement> KILDARE = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.EYEUPGRADES_BIOMONITOR, 1, CyberwareSlot.EYES),
+            implant(ModItems.EYEUPGRADES_ZOOM, 1, CyberwareSlot.EYES),
+            implant(ModItems.EYEUPGRADES_HUDJACK, 1, CyberwareSlot.EYES),
+            implant(ModItems.ARMUPGRADES_CRAFTHANDS, 1, CyberwareSlot.LARM, CyberwareSlot.RARM),
+            implant(ModItems.ARMUPGRADES_RIPPERCLAW, 1, CyberwareSlot.LARM, CyberwareSlot.RARM));
+
+    private static final List<Requirement> WISEMAN = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_METALPLATING, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_CYBERHEART, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.EYEUPGRADES_HUDJACK, 1, CyberwareSlot.EYES),
+            implant(ModItems.BRAINUPGRADES_COAXIALPORT, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.BRAINUPGRADES_CYBERDECK, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.BRAINUPGRADES_ICEPROTOCOL, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.BRAINUPGRADES_CHIPWARESLOTS, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.BRAINUPGRADES_CYBERBRAIN, 1, CyberwareSlot.BRAIN),
+            implant(ModItems.ARMUPGRADES_INTERNALLINK, 1, CyberwareSlot.LARM, CyberwareSlot.RARM, CyberwareSlot.BRAIN));
+
+    private static final List<Requirement> HEXBORG = withCyberlimbs(
+            implant(ModItems.SKINUPGRADES_MANASKIN, 1, CyberwareSlot.SKIN),
+            implant(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE, 1, CyberwareSlot.MUSCLE),
+            implant(ModItems.HEARTUPGRADES_ANOMALY, 1, CyberwareSlot.HEART),
+            implant(ModItems.BASECYBERWARE_LINEARFRAME, 1, CyberwareSlot.BONE),
+            implant(ModItems.BASECYBERWARE_CYBEREYES, 1, CyberwareSlot.EYES),
+            implant(ModItems.ORGANSUPGRADES_MANABATTERY, 3, CyberwareSlot.ORGANS),
+            implant(ModItems.EYEUPGRADES_HUDJACK, 1, CyberwareSlot.EYES),
+            implant(ModItems.ARMUPGRADES_CRAFTHANDS, 1, CyberwareSlot.LARM, CyberwareSlot.RARM));
+
     public static boolean isGemini(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.LUNGSUPGRADES_SYNTHLUNGS.get(), CyberwareSlot.LUNGS)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE);
+        return hasSet(data, FullBorgModel.GEMINI);
     }
 
     public static boolean isSamson(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_BALLISTICGEL.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasMultipleSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE, 3)
-                && data.hasMultipleSpecificItem(ModItems.SKINUPGRADES_SUBDERMALARMOR.get(), CyberwareSlot.SKIN, 3)
-                && data.hasMultipleSpecificItem(ModItems.ARMUPGRADES_PNEUMATICWRIST.get(), 2, CyberwareSlot.RARM, CyberwareSlot.LARM);
+        return hasSet(data, FullBorgModel.SAMSON);
     }
 
     public static boolean isEclipse(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.LUNGSUPGRADES_SYNTHLUNGS.get(), CyberwareSlot.LUNGS)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE)
-                && data.hasMultipleSpecificItem(ModItems.LUNGSUPGRADES_HYPEROXYGENATION.get(), CyberwareSlot.LUNGS, 3)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_OCELOTPAWS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_CHROMATOPHORES.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_SANDEVISTAN.get(), CyberwareSlot.BONE);
+        return hasSet(data, FullBorgModel.ECLIPSE);
     }
 
     public static boolean isSpyder(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)
-                && data.hasMultipleSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES, 2)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_JUMPBOOST.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_ANKLEBRACERS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_OCELOTPAWS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_CHROMATOPHORES.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHETICSETULES.get(), CyberwareSlot.SKIN);
+        return hasSet(data, FullBorgModel.SPYDER);
     }
 
     public static boolean isWingman(PlayerCyberwareData data) {
-        if (data == null) return false;
-        if (ModItems.BONEUPGRADES_ELYTRA != null) {
-            return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                    && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                    && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                    && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                    && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE)
-                    && data.hasSpecificItem(ModItems.BONEUPGRADES_CYBERSKULL.get(), CyberwareSlot.BONE)
-                    && data.hasSpecificItem(ModItems.BONEUPGRADES_ELYTRA.get(), CyberwareSlot.BONE)
-                    && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_JUMPBOOST.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG);
-
-        }
-        return false;
+        return hasSet(data, FullBorgModel.WINGMAN);
     }
 
     public static boolean isAquarius(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_PROPELLERS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_UNDERWATERVISION.get(), CyberwareSlot.EYES)
-                && data.hasMultipleSpecificItem(ModItems.LUNGSUPGRADES_OXYGEN.get(), 3, CyberwareSlot.LUNGS)
-                && data.hasSpecificItem(ModItems.LUNGSUPGRADES_SYNTHLUNGS.get(), CyberwareSlot.LUNGS);
+        return hasSet(data, FullBorgModel.AQUARIUS);
     }
 
     public static boolean isDymond(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE)
-                && data.hasMultipleSpecificItem(ModItems.ARMUPGRADES_PNEUMATICWRIST.get(), 2, CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_ANKLEBRACERS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.LEGUPGRADES_METALDETECTOR.get(), CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_MATRIX.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_DRILLFIST.get(), CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasMultipleSpecificItem(ModItems.ARMUPGRADES_REINFORCEDKNUCKLES.get(), 2, CyberwareSlot.RARM, CyberwareSlot.LARM);
+        return hasSet(data, FullBorgModel.DYMOND);
     }
 
     public static boolean isDragoon(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasMultipleSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE, 3)
-                && data.hasMultipleSpecificItem(ModItems.SKINUPGRADES_SUBDERMALARMOR.get(), CyberwareSlot.SKIN, 3)
-                && data.hasMultipleSpecificItem(ModItems.ARMUPGRADES_PNEUMATICWRIST.get(), 2, CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_ANKLEBRACERS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_JUMPBOOST.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_ARMCANNON.get(), CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_TARGETING.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_MATRIX.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.BONEUPGRADES_SANDEVISTAN.get(), CyberwareSlot.BONE);
+        return hasSet(data, FullBorgModel.DRAGOON);
     }
 
     public static boolean isCopernicus(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.LUNGSUPGRADES_SYNTHLUNGS.get(), CyberwareSlot.LUNGS)
-                && data.hasMultipleSpecificItem(ModItems.LUNGSUPGRADES_OXYGEN.get(), CyberwareSlot.LUNGS, 3)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_SOLARSKIN.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_ZOOM.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_CRAFTHANDS.get(), CyberwareSlot.LARM, CyberwareSlot.RARM);
+        return hasSet(data, FullBorgModel.COPERNICUS);
     }
 
     public static boolean isGenos(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasMultipleSpecificItem(ModItems.BONEUPGRADES_BONELACING.get(), CyberwareSlot.BONE, 2)
-                && data.hasMultipleSpecificItem(ModItems.SKINUPGRADES_SUBDERMALARMOR.get(), CyberwareSlot.SKIN, 3)
-                && data.hasMultipleSpecificItem(ModItems.ARMUPGRADES_PNEUMATICWRIST.get(), 2, CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasMultipleSpecificItem(ModItems.LUNGSUPGRADES_HYPEROXYGENATION.get(), 3, CyberwareSlot.LUNGS)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_ANKLEBRACERS.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasMultipleSpecificItem(ModItems.LEGUPGRADES_JUMPBOOST.get(), 2, CyberwareSlot.RLEG, CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_ARMCANNON.get(), CyberwareSlot.RARM, CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_TARGETING.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_HUDJACK.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_WIREDREFLEXES.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_MATRIX.get(), CyberwareSlot.BRAIN);
+        return hasSet(data, FullBorgModel.GENOS);
     }
 
     public static boolean isKildare(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_BIOMONITOR.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_ZOOM.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_HUDJACK.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_CRAFTHANDS.get(), CyberwareSlot.LARM, CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_RIPPERCLAW.get(), CyberwareSlot.LARM, CyberwareSlot.RARM);
+        return hasSet(data, FullBorgModel.KILDARE);
     }
 
     public static boolean isWiseman(PlayerCyberwareData data) {
-        if (data == null) return false;
-        return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                && data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN)
-                && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                && data.hasSpecificItem(ModItems.HEARTUPGRADES_CYBERHEART.get(), CyberwareSlot.HEART)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.EYEUPGRADES_HUDJACK.get(), CyberwareSlot.EYES)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_COAXIALPORT.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERDECK.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_ICEPROTOCOL.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CHIPWARESLOTS.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.BRAINUPGRADES_CYBERBRAIN.get(), CyberwareSlot.BRAIN)
-                && data.hasSpecificItem(ModItems.ARMUPGRADES_INTERNALLINK.get(), CyberwareSlot.LARM, CyberwareSlot.RARM, CyberwareSlot.BRAIN);
+        return hasSet(data, FullBorgModel.WISEMAN);
     }
 
     public static boolean isHexborg(PlayerCyberwareData data) {
-        if (data == null) return false;
-        if (ModItems.HEARTUPGRADES_ANOMALY != null && ModItems.SKINUPGRADES_MANASKIN != null && ModItems.ORGANSUPGRADES_MANABATTERY != null) {
-            return data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTARM.get(), CyberwareSlot.RARM)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTARM.get(), CyberwareSlot.LARM)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_RIGHTLEG.get(), CyberwareSlot.RLEG)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LEFTLEG.get(), CyberwareSlot.LLEG)
-                    && data.hasSpecificItem(ModItems.SKINUPGRADES_MANASKIN.get(), CyberwareSlot.SKIN)
-                    && data.hasSpecificItem(ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(), CyberwareSlot.MUSCLE)
-                    && data.hasSpecificItem(ModItems.HEARTUPGRADES_ANOMALY.get(), CyberwareSlot.HEART)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_LINEARFRAME.get(), CyberwareSlot.BONE)
-                    && data.hasSpecificItem(ModItems.BASECYBERWARE_CYBEREYES.get(), CyberwareSlot.EYES)
-                    && data.hasMultipleSpecificItem(ModItems.ORGANSUPGRADES_MANABATTERY.get(), 3, CyberwareSlot.ORGANS)
-                    && data.hasSpecificItem(ModItems.EYEUPGRADES_HUDJACK.get(), CyberwareSlot.EYES)
-                    && data.hasSpecificItem(ModItems.ARMUPGRADES_CRAFTHANDS.get(), CyberwareSlot.LARM, CyberwareSlot.RARM);
-        }
-        return false;
+        return hasSet(data, FullBorgModel.HEXBORG);
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     public static boolean isSculked(PlayerCyberwareData data) {
         return SculkedConversionHelper.hasFullDefaultSculkConversion(data);
@@ -553,23 +570,7 @@ public final class FullBorgHandler {
 
 
     public static boolean isFullBorg(PlayerCyberwareData data) {
-        if (data == null) return false;
-
-        if (isGemini(data)) return true;
-        if (isSamson(data)) return true;
-        if (isEclipse(data)) return true;
-        if (isSpyder(data)) return true;
-        if (ModCompats.isInstalled("caelus") && isWingman(data)) return true;
-        if (isAquarius(data)) return true;
-        if (isDymond(data)) return true;
-        if (isDragoon(data)) return true;
-        if (isCopernicus(data)) return true;
-        if (isGenos(data)) return true;
-        if (isKildare(data)) return true;
-        if (isWiseman(data)) return true;
-        if (ModCompats.isInstalled("irons_spellbooks") && isHexborg(data)) return true;
-
-        return false;
+        return detectModel(data) != FullBorgModel.NONE;
     }
 
     public static boolean isFullBorg(ServerPlayer player) {

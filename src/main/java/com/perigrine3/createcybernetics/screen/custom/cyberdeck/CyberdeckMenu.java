@@ -2,17 +2,23 @@ package com.perigrine3.createcybernetics.screen.custom.cyberdeck;
 
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.screen.ModMenuTypes;
+import com.perigrine3.createcybernetics.screen.container.CyberdeckInventoryHandler;
 import com.perigrine3.createcybernetics.util.ModTags;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerCopySlot;
+
+import java.util.function.BooleanSupplier;
 
 public class CyberdeckMenu extends AbstractContainerMenu {
     public static final int QUICKHACK_SLOT_COUNT = PlayerCyberwareData.CYBERDECK_QUICKHACK_SLOT_COUNT;
@@ -46,19 +52,29 @@ public class CyberdeckMenu extends AbstractContainerMenu {
 
     private final IItemHandler cyberdeckInventory;
     private final Player player;
+    private final int lockedSlot;
+    private final BooleanSupplier deckPresent;
+
+    public static void open(ServerPlayer player, ItemStack deck, int lockedSlot, Runnable onChange, BooleanSupplier deckPresent) {
+        if (deck.isEmpty() || deck.getCount() != 1) return;
+        player.openMenu(new SimpleMenuProvider(
+                (id, inventory, ignored) -> new CyberdeckMenu(id, inventory,
+                        new CyberdeckInventoryHandler(deck, onChange), lockedSlot, deckPresent),
+                deck.getHoverName()
+        ), buf -> buf.writeVarInt(lockedSlot));
+    }
 
     public CyberdeckMenu(int containerId, Inventory playerInventory, FriendlyByteBuf buf) {
-        this(containerId, playerInventory, new ItemStackHandler(PlayerCyberwareData.CYBERDECK_SLOT_COUNT));
+        this(containerId, playerInventory, new ItemStackHandler(CYBERDECK_SLOT_COUNT), buf.readVarInt(), () -> true);
     }
 
-    public CyberdeckMenu(int containerId, Inventory playerInventory) {
-        this(containerId, playerInventory, new ItemStackHandler(PlayerCyberwareData.CYBERDECK_SLOT_COUNT));
-    }
-
-    public CyberdeckMenu(int containerId, Inventory playerInventory, IItemHandler cyberdeckInventory) {
+    private CyberdeckMenu(int containerId, Inventory playerInventory, IItemHandler cyberdeckInventory,
+                          int lockedSlot, BooleanSupplier deckPresent) {
         super(ModMenuTypes.CYBERDECK_MENU.get(), containerId);
         this.cyberdeckInventory = cyberdeckInventory;
         this.player = playerInventory.player;
+        this.lockedSlot = lockedSlot;
+        this.deckPresent = deckPresent;
 
         addQuickhackSlots();
         addMicroprogramChipSlot();
@@ -104,35 +120,35 @@ public class CyberdeckMenu extends AbstractContainerMenu {
     private void addPlayerHotbar(Inventory playerInventory) {
         for (int i = 0; i < 9; i++) {
             int x = HOTBAR_X + i * SLOT_SIZE;
-            addSlot(new Slot(playerInventory, i, x, HOTBAR_Y));
+            addSlot(new Slot(playerInventory, i, x, HOTBAR_Y) {
+                @Override
+                public boolean mayPickup(Player player) {
+                    return getContainerSlot() != lockedSlot;
+                }
+
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return getContainerSlot() != lockedSlot;
+                }
+            });
         }
     }
 
     @Override
+    public void clicked(int slotId, int button, ClickType type, Player player) {
+        if (lockedSlot >= 0 && type == ClickType.SWAP && button == lockedSlot) return;
+        super.clicked(slotId, button, type, player);
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        ItemStack copiedStack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
 
-        if (!slot.hasItem()) {
-            return ItemStack.EMPTY;
-        }
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
 
         boolean inCyberspace = isInCyberspace(player);
-
-        if (inCyberspace && index >= 0 && index < QUICKHACK_SLOT_COUNT) {
-            return ItemStack.EMPTY;
-        }
-
-        if (inCyberspace && index == MICROPROGRAM_CHIP_SLOT) {
-            return ItemStack.EMPTY;
-        }
-
-        if (!inCyberspace && index >= MACROPROGRAM_SLOT_START && index < MACROPROGRAM_SLOT_START + MACROPROGRAM_SLOT_COUNT) {
-            return ItemStack.EMPTY;
-        }
-
         ItemStack stackInSlot = slot.getItem();
-        copiedStack = stackInSlot.copy();
+        ItemStack copiedStack = stackInSlot.copy();
 
         if (index < CYBERDECK_SLOT_COUNT) {
             if (!moveItemStackTo(stackInSlot, PLAYER_INV_START, HOTBAR_END, true)) {
@@ -176,14 +192,14 @@ public class CyberdeckMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return player.isAlive() && deckPresent.getAsBoolean();
     }
 
     private static boolean isInCyberspace(Player player) {
         return player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL);
     }
 
-    private static class QuickhackSlot extends SlotItemHandler {
+    private static class QuickhackSlot extends ItemHandlerCopySlot {
         private final Player player;
 
         public QuickhackSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, Player player) {
@@ -207,7 +223,7 @@ public class CyberdeckMenu extends AbstractContainerMenu {
         }
     }
 
-    private static class MicroprogramChipSlot extends SlotItemHandler {
+    private static class MicroprogramChipSlot extends ItemHandlerCopySlot {
         private final Player player;
 
         public MicroprogramChipSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, Player player) {
@@ -231,7 +247,7 @@ public class CyberdeckMenu extends AbstractContainerMenu {
         }
     }
 
-    private static class MacroprogramSlot extends SlotItemHandler {
+    private static class MacroprogramSlot extends ItemHandlerCopySlot {
         public MacroprogramSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition) {
             super(itemHandler, index, xPosition, yPosition);
         }

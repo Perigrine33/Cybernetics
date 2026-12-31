@@ -1,19 +1,18 @@
 package com.perigrine3.createcybernetics.block.entity;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
-import com.perigrine3.createcybernetics.entity.ModEntities;
-import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.BossEvent;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData;
+import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.custom.CyberspaceBossEntity;
 import com.perigrine3.createcybernetics.entity.custom.WyrmEntity;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.bus.api.EventPriority;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -21,16 +20,19 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.List;
 import java.util.function.Supplier;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class DaemonAnchorBlockEntity extends BlockEntity {
+
     private static final String ORIGIN = "CreateCyberneticsDaemonAnchor";
     private static final int ACTIVATION_RANGE = 16;
 
@@ -91,17 +93,10 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
             return;
         }
 
-        EntityType<? extends Mob> type = switch (boss) {
-            case "createcybernetics:s810" -> ModEntities.S810.get();
-            case "createcybernetics:wthr" -> ModEntities.WTHR.get();
-            case "createcybernetics:wyrm" -> ModEntities.WYRM.get();
-            case "createcybernetics:k1ng" -> ModEntities.K1NG.get();
-            case "createcybernetics:spdr" -> ModEntities.SPDR.get();
-            case "createcybernetics:srphm" -> ModEntities.SRPHM.get();
-            case "createcybernetics:zbmb" -> ModEntities.ZBMB.get();
-            default -> null;
-        };
-        if (type != null) spawnMember(server, type);
+        EntityType<? extends CyberspaceBossEntity> type = IceProgram.fromBoss(boss).bossType();
+        if (type != null) {
+            spawnMember(server, type);
+        }
     }
 
     private boolean spawnMember(ServerLevel server, EntityType<? extends Mob> type) {
@@ -110,12 +105,14 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
     }
 
     public boolean summonWyrm(ServerPlayer player) {
-        if (!(level instanceof ServerLevel server) || !boss.equals("createcybernetics:wyrm")
+        if (!(level instanceof ServerLevel server) || !boss.equals(IceProgram.ORANGE.bossId())
                 || server.getDifficulty() == Difficulty.PEACEFUL) return false;
         var member = wave.singleMember();
         WyrmEntity wyrm;
         if (member != null) {
-            if (!(server.getEntity(member) instanceof WyrmEntity existing) || !existing.isAlive()) return false;
+            if (!(server.getEntity(member) instanceof WyrmEntity existing) || !existing.isAlive()) {
+                return false;
+            }
             wyrm = existing;
             wyrm.teleportTo(player.getX(), player.getY(), player.getZ());
         } else {
@@ -133,7 +130,7 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
     public static void onBossDeath(LivingDeathEvent event) {
         var mob = event.getEntity();
         if (mob.level() instanceof ServerLevel server && mob.getPersistentData().contains(ORIGIN)
-                && (mob instanceof WyrmEntity || mob instanceof CyberspaceBossEntity)) {
+                && mob instanceof CyberspaceBossEntity) {
             BlockPos origin = BlockPos.of(mob.getPersistentData().getLong(ORIGIN));
             CyberspaceDungeonSavedData.get(server.getServer()).bossChanged(origin, BossEvent.KILLED);
         }
@@ -147,7 +144,9 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
         mob.getPersistentData().putLong(ORIGIN, worldPosition.asLong());
         if (!server.addFreshEntity(mob)) return false;
         wave.add(mob.getUUID());
-        if (!basicRoom) CyberspaceDungeonSavedData.get(server.getServer()).bossChanged(worldPosition, BossEvent.SPAWNED);
+        if (!basicRoom) {
+            CyberspaceDungeonSavedData.get(server.getServer()).bossChanged(worldPosition, BossEvent.SPAWNED);
+        }
         setChanged();
         return true;
     }
@@ -169,7 +168,9 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
 
     @SubscribeEvent
     public static void onMemberRemoved(EntityLeaveLevelEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(event.getLevel() instanceof ServerLevel server)) return;
+        if (!(event.getEntity() instanceof Mob mob) || !(event.getLevel() instanceof ServerLevel server)) {
+            return;
+        }
         // Unloading a chunk or changing dimensions must never unlock another spawn.
         var reason = mob.getRemovalReason();
         if (reason != Entity.RemovalReason.KILLED
@@ -179,7 +180,9 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
         BlockPos pos = BlockPos.of(mob.getPersistentData().getLong(ORIGIN));
         if (cyberspace != null && cyberspace.getBlockEntity(pos) instanceof DaemonAnchorBlockEntity anchor
                 && anchor.wave.finishMember(mob.getUUID())) {
-            if (anchor.wave.ready()) anchor.nextCheck = 0;
+            if (anchor.wave.ready()) {
+                anchor.nextCheck = 0;
+            }
             anchor.setChanged();
         }
     }
@@ -187,10 +190,14 @@ public final class DaemonAnchorBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider);
-        if (!boss.isEmpty()) tag.putString("Boss", boss);
+        if (!boss.isEmpty()) {
+            tag.putString("Boss", boss);
+        }
         if (basicRoom) {
             tag.putBoolean("BasicRoom", true);
-            if (!program.isEmpty()) tag.putString("Program", program);
+            if (!program.isEmpty()) {
+                tag.putString("Program", program);
+            }
         }
         wave.save(tag);
     }

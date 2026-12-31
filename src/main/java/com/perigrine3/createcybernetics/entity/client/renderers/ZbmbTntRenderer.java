@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.TntRenderer;
 import net.minecraft.world.entity.item.PrimedTnt;
 
 public final class ZbmbTntRenderer extends TntRenderer {
+
     public ZbmbTntRenderer(EntityRendererProvider.Context context) {
         super(context);
         shadowRadius = 0.15F;

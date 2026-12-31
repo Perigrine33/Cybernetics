@@ -2,8 +2,8 @@ package com.perigrine3.createcybernetics.screen.custom.cyberspace;
 
 import com.perigrine3.createcybernetics.client.IceDetectionClientState;
 import com.perigrine3.createcybernetics.client.MacroprogramClientRuntimeState;
-import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
 import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
+import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
 import com.perigrine3.createcybernetics.network.payload.BreachProtocolPayloads;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class BreachProtocolScreen extends Screen {
+
     private static final int GRID_SIZE = 5;
 
     private static final int CELL_WIDTH = 30;
@@ -355,8 +356,6 @@ public final class BreachProtocolScreen extends Screen {
 
         return column == requiredIndex;
     }
-
-
 
     private static boolean startsWith(List<String> code, List<String> input) {
         if (input.size() > code.size()) {

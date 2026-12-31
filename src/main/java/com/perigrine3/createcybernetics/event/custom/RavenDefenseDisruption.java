@@ -15,17 +15,21 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class RavenDefenseDisruption {
+
     private static final String UNTIL = "CreateCyberneticsRavenDisruptionUntil";
     private static final int DURATION = 80;
     private static final ResourceLocation PENALTY =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "raven_disruption");
 
-    private RavenDefenseDisruption() {}
+    private RavenDefenseDisruption() {
+    }
 
     public static void apply(ServerPlayer player) {
         player.getPersistentData().putLong(UNTIL, player.level().getGameTime() + DURATION);
         var shield = ModItems.MATERIALIZED_FIREWALL.get();
-        if (player.getUseItem().is(shield)) player.stopUsingItem();
+        if (player.getUseItem().is(shield)) {
+            player.stopUsingItem();
+        }
         player.getCooldowns().addCooldown(shield, DURATION);
         update(player, true);
     }
@@ -36,7 +40,9 @@ public final class RavenDefenseDisruption {
         long until = player.getPersistentData().getLong(UNTIL);
         if (until == 0) return;
         boolean active = player.level().getGameTime() < until;
-        if (!active) player.getPersistentData().remove(UNTIL);
+        if (!active) {
+            player.getPersistentData().remove(UNTIL);
+        }
         update(player, active);
     }
 
@@ -51,7 +57,9 @@ public final class RavenDefenseDisruption {
         double amount = active ? -CyberwareAttributeHelper.defensiveBonus(player, attribute) : 0;
         var current = instance.getModifier(PENALTY);
         if (current != null && current.amount() == amount) return;
-        if (current != null) instance.removeModifier(PENALTY);
+        if (current != null) {
+            instance.removeModifier(PENALTY);
+        }
         if (amount != 0) {
             instance.addTransientModifier(new AttributeModifier(PENALTY, amount, AttributeModifier.Operation.ADD_VALUE));
         }

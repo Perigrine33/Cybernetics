@@ -100,14 +100,14 @@ public final class SkinLayerHandler extends RenderLayer<AbstractClientPlayer, Pl
         boolean prevRightLeg = model.rightLeg.visible;
         boolean prevRightPants = model.rightPants.visible;
 
+        if (cyberspaceAvatar) {
+            renderCyberspaceBaseSkin(player, model, poseStack, buffer, packedLight, cyberspaceColor);
+        }
+
         SkinVanillaWearVisibility.pushSuppress();
 
         try {
             applyOverlayVisibility(player, model);
-
-            if (cyberspaceAvatar) {
-                renderCyberspaceBaseSkin(player, model, poseStack, buffer, packedLight, cyberspaceColor);
-            }
 
             if (state == null || !state.hasModifiers()) return;
 

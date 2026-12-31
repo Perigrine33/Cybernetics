@@ -32,13 +32,17 @@ final class DaemonWave {
     void save(CompoundTag tag) {
         if (!members.isEmpty()) {
             ListTag ids = new ListTag();
-            for (UUID id : members) ids.add(NbtUtils.createUUID(id));
+            for (UUID id : members) {
+                ids.add(NbtUtils.createUUID(id));
+            }
             tag.put("WaveMembers", ids);
         }
     }
 
     void load(CompoundTag tag) {
         members.clear();
-        for (Tag id : tag.getList("WaveMembers", Tag.TAG_INT_ARRAY)) members.add(NbtUtils.loadUUID(id));
+        for (Tag id : tag.getList("WaveMembers", Tag.TAG_INT_ARRAY)) {
+            members.add(NbtUtils.loadUUID(id));
+        }
     }
 }

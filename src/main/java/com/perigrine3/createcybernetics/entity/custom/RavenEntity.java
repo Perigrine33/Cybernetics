@@ -1,9 +1,9 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
+import com.perigrine3.createcybernetics.entity.ai.goal.AerialPatrolGoal;
 import com.perigrine3.createcybernetics.event.custom.RavenDefenseDisruption;
 import com.perigrine3.createcybernetics.item.ModItems;
-import com.perigrine3.createcybernetics.entity.ai.goal.AerialPatrolGoal;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -21,28 +21,25 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public final class RavenEntity extends Monster {
+
     public RavenEntity(EntityType<? extends RavenEntity> type, Level level) {
         super(type, level);
         setNoGravity(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 16)
-                .add(Attributes.ATTACK_DAMAGE, 3).add(Attributes.FOLLOW_RANGE, 28);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 16.0D)
+                .add(Attributes.ATTACK_DAMAGE, 3.0D)
+                .add(Attributes.FOLLOW_RANGE, 28.0D);
     }
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new DiveGoal());
-        goalSelector.addGoal(2, new AerialPatrolGoal(this, point -> {
-            Vec3 delta = point.subtract(position());
-            float yaw = (float) (Mth.atan2(delta.z, delta.x) * Mth.RAD_TO_DEG) - 90;
-            setYRot(yaw);
-            setYHeadRot(yaw);
-            setYBodyRot(yaw);
-            flyTo(point, 0.33);
-        }));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(1, new DiveGoal());
+        this.goalSelector.addGoal(2, new AerialPatrolGoal(this, 0.33));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     private void flyTo(Vec3 point, double speed) {
@@ -51,7 +48,7 @@ public final class RavenEntity extends Monster {
         setDeltaMovement(getDeltaMovement().lerp(motion, 0.55));
     }
 
-    private enum Phase { CIRCLE, DIVE, PECK }
+    private enum Phase {CIRCLE, DIVE, PECK}
 
     private final class DiveGoal extends Goal {
         private Phase phase;
@@ -99,7 +96,9 @@ public final class RavenEntity extends Monster {
             boolean visible = hasLineOfSight(player);
             if (phase == Phase.CIRCLE) {
                 if (tickCount < phaseEnd || !visible) {
-                    if (horizontalCollision) turn = -turn;
+                    if (horizontalCollision) {
+                        turn = -turn;
+                    }
                     angle += turn;
                     flyTo(player.position().add(5 * Math.cos(angle), 5 + Math.sin(angle * 2),
                             5 * Math.sin(angle)), 0.53);
@@ -118,7 +117,9 @@ public final class RavenEntity extends Monster {
                 if (delta.lengthSqr() > 2.25) return;
                 swing(InteractionHand.MAIN_HAND);
                 // Lower a raised Firewall before its reflection handler cancels the dive.
-                if (player.getUseItem().is(ModItems.MATERIALIZED_FIREWALL.get())) player.stopUsingItem();
+                if (player.getUseItem().is(ModItems.MATERIALIZED_FIREWALL.get())) {
+                    player.stopUsingItem();
+                }
                 if (!doHurtTarget(player)) {
                     circle(40 + random.nextInt(40));
                     return;
@@ -142,7 +143,9 @@ public final class RavenEntity extends Monster {
                 swing(InteractionHand.MAIN_HAND);
                 player.hurt(damageSources().mobAttack(RavenEntity.this), 2);
                 nextPeck = tickCount + 14;
-                if (++pecks == 2) circle(100 + random.nextInt(61));
+                if (++pecks == 2) {
+                    circle(100 + random.nextInt(61));
+                }
             }
         }
 

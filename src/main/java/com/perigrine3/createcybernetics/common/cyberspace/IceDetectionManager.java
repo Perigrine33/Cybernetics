@@ -4,8 +4,8 @@ import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonManager;
-import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData;
 import com.perigrine3.createcybernetics.network.payload.IceDetectionSyncPayload;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.nbt.CompoundTag;
@@ -23,18 +23,23 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class IceDetectionManager {
+
     private static final String DETECTION = "IceDetection";
     private static final String HISTORY = "CreateCyberneticsIceHistory";
     private static final int MINUTE = 20 * 60;
     private static final int RATE = 5;
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Dungeon> DUNGEONS = new HashMap<>();
 
-    private IceDetectionManager() {}
+    private IceDetectionManager() {
+    }
 
     public static int gateChange(int bytes) {
         return switch (bytes) {
@@ -49,47 +54,62 @@ public final class IceDetectionManager {
         Session session = SESSIONS.get(player.getUUID());
         var data = CyberspaceDungeonSavedData.get(player.getServer());
         long now = player.getServer().overworld().getGameTime();
-        if (session == null || !session.tower.equals(tower)) {
-            if (session != null) endSession(player);
-            var stats = CyberspaceDungeonManager.getDungeonStats(player.getServer(), tower);
-            CompoundTag history = child(child(player.getPersistentData(), Player.PERSISTED_NBT_TAG), HISTORY);
-            session = new Session(tower, stats.ice(), history, connection, now);
+        if (session == null || session.player != player || !session.dungeon.tower.equals(tower)) {
+            if (session != null) {
+                leave(session);
+            }
+            CompoundTag history = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(HISTORY);
+            Dungeon dungeon = DUNGEONS.computeIfAbsent(tower, id -> {
+                var stats = CyberspaceDungeonManager.getDungeonStats(player.getServer(), id);
+                CompoundTag record = data.detectionRecord(id, history.getCompound(id.toString()));
+                return new Dungeon(data, id, stats.ice(), record, connection, now);
+            });
+            history.remove(tower.toString());
+            connection.remove(DETECTION);
+            session = new Session(player, dungeon, new IceResponse());
             SESSIONS.put(player.getUUID(), session);
-            var boss = data.bossState(tower);
-            session.active = session.ice != IceProgram.UNKNOWN && boss != null && !boss.cleared();
-            if (!session.active) session.clear();
-            sync(player, session);
+            dungeon.members.add(session);
+            dungeon.sync(player);
         }
-        if (!session.active) return;
+
+        Dungeon dungeon = session.dungeon;
+        if (!dungeon.active) return;
         var boss = data.bossState(tower);
         if (boss == null || boss.cleared()) {
-            session.clear();
-            session.response.stop(player);
-            sync(player, session);
+            dungeon.clear();
             return;
         }
-        int increase = session.advance(now, !boss.broken() && !boss.killed() && !shrouded(player));
-        if (increase > 0) addDetection(player, increase);
-        if (session.level == 100 && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
-            session.response.tick(player, session.ice, boss);
+        if (now > dungeon.lastTick) {
+            boolean detecting = !boss.broken() && !boss.killed()
+                    && dungeon.members.stream().anyMatch(member -> !member.player.isSpectator() && !shrouded(member.player));
+            dungeon.advance(now, detecting);
+        }
+        if (dungeon.level == 100 && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
+            session.response.tick(player, dungeon.ice, boss);
         }
     }
 
     public static void endSession(ServerPlayer player) {
-        Session session = SESSIONS.remove(player.getUUID());
+        Session session = SESSIONS.get(player.getUUID());
         if (session == null) return;
-        session.leave(player);
+        leave(session);
         PacketDistributor.sendToPlayer(player, new IceDetectionSyncPayload(0, false, false));
+    }
+
+    private static void leave(Session session) {
+        SESSIONS.remove(session.player.getUUID());
+        session.response.stop();
+        Dungeon dungeon = session.dungeon;
+        dungeon.members.remove(session);
+        if (dungeon.members.isEmpty()) {
+            DUNGEONS.remove(dungeon.tower);
+            dungeon.leave(session.player.getServer().overworld().getGameTime());
+        }
     }
 
     public static boolean redIce(ServerPlayer player) {
         Session session = SESSIONS.get(player.getUUID());
-        return session != null && session.active && session.level == 100 && session.ice == IceProgram.RED;
-    }
-
-    public static boolean forcedFugue(ServerPlayer player) {
-        Session session = SESSIONS.get(player.getUUID());
-        return session != null && session.response.fugueUntil > player.level().getGameTime();
+        return session != null && session.dungeon.level == 100 && session.dungeon.ice == IceProgram.RED;
     }
 
     private static boolean shrouded(ServerPlayer player) {
@@ -98,19 +118,11 @@ public final class IceDetectionManager {
 
     public static void addDetection(ServerPlayer player, int amount) {
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null || !session.active || !player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
+        if (session == null || !session.dungeon.active || !player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) {
+            return;
+        }
         if (amount > 0 && shrouded(player)) return;
-        int next = Mth.clamp(session.level + amount, 0, 100);
-        if (next == session.level) return;
-        if (next < 100 && session.level == 100) session.response.stop(player);
-        session.level = next;
-        session.record.putInt(DETECTION, next);
-        sync(player, session);
-    }
-
-    private static void sync(ServerPlayer player, Session session) {
-        PacketDistributor.sendToPlayer(player, new IceDetectionSyncPayload(
-                session.active ? session.level : 0, session.active, session.active && session.level == 100));
+        session.dungeon.change(amount);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -122,50 +134,55 @@ public final class IceDetectionManager {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer player) addDetection(player, 2);
+        if (event.getPlayer() instanceof ServerPlayer player) {
+            addDetection(player, 2);
+        }
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            Session session = SESSIONS.remove(player.getUUID());
-            if (session != null) session.leave(player);
+            Session session = SESSIONS.get(player.getUUID());
+            if (session != null) {
+                leave(session);
+            }
         }
     }
 
     @SubscribeEvent
     public static void onStop(ServerStoppedEvent event) {
         SESSIONS.clear();
+        DUNGEONS.clear();
     }
 
-    private static CompoundTag child(CompoundTag parent, String key) {
-        CompoundTag tag = parent.getCompound(key);
-        parent.put(key, tag);
-        return tag;
+    private record Session(ServerPlayer player, Dungeon dungeon, IceResponse response) {
     }
 
-    private static final class Session {
+    private static final class Dungeon {
+        final CyberspaceDungeonSavedData data;
         final UUID tower;
         final IceProgram ice;
-        final CompoundTag history;
         final CompoundTag record;
-        final IceResponse response = new IceResponse();
+        final Set<Session> members = new HashSet<>();
         int level;
         boolean active;
         long lastTick;
         int insideTicks;
 
-        Session(UUID tower, IceProgram ice, CompoundTag history, CompoundTag connection, long now) {
+        Dungeon(CyberspaceDungeonSavedData data, UUID tower, IceProgram ice, CompoundTag record, CompoundTag connection, long now) {
+            this.data = data;
             this.tower = tower;
             this.ice = ice;
-            this.history = history;
-            record = child(history, tower.toString());
+            this.record = record;
             lastTick = now;
+            var boss = data.bossState(tower);
+            active = ice != IceProgram.UNKNOWN && boss != null && !boss.cleared();
+            if (!active) {
+                clear();
+                return;
+            }
             insideTicks = record.getInt("InsideTicks");
-            // Migrate players already connected when upgrading from the session-only meter.
             level = Mth.clamp(record.contains(DETECTION) ? record.getInt(DETECTION) : connection.getInt(DETECTION), 0, 100);
-            connection.remove(DETECTION);
-            // Resolve elapsed time on return without ticking every previously visited dungeon.
             if (record.contains("LeftAt")) {
                 long elapsed = Math.max(0L, now - record.getLong("LeftAt")) + record.getInt("AwayTicks");
                 level = (int) Math.max(0L, level - elapsed / MINUTE * RATE);
@@ -173,29 +190,61 @@ public final class IceDetectionManager {
                 record.remove("LeftAt");
             }
             record.putInt(DETECTION, level);
+            data.setDirty();
         }
 
-        int advance(long now, boolean detecting) {
-            long elapsed = Math.max(0L, now - lastTick);
+        void advance(long now, boolean detecting) {
+            long elapsed = now - lastTick;
             lastTick = now;
-            if (!detecting) return 0;
+            if (!detecting) return;
             long total = insideTicks + elapsed;
             insideTicks = (int) (total % MINUTE);
-            return (int) Math.min(100L, total / MINUTE * RATE);
+            if (total >= MINUTE) {
+                change((int) Math.min(100L, total / MINUTE * RATE));
+            }
         }
 
-        void leave(ServerPlayer player) {
-            response.stop(player);
+        void change(int amount) {
+            int next = Mth.clamp(level + amount, 0, 100);
+            if (next == level) return;
+            level = next;
+            if (level == 0) {
+                record.remove("AwayTicks");
+            }
+            publish();
+        }
+
+        void publish() {
+            record.putInt(DETECTION, level);
+            record.putInt("InsideTicks", insideTicks);
+            data.setDirty();
+            for (Session member : members) {
+                if (level < 100) {
+                    member.response.stop();
+                }
+                sync(member.player);
+            }
+        }
+
+        void sync(ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new IceDetectionSyncPayload(level, active, ice == IceProgram.YELLOW));
+        }
+
+        void leave(long now) {
             if (!active) return;
             record.putInt("InsideTicks", insideTicks);
-            if (level > 0) record.putLong("LeftAt", player.getServer().overworld().getGameTime());
-            else record.remove("AwayTicks");
+            if (level > 0) {
+                record.putLong("LeftAt", now);
+            }
+            data.setDirty();
         }
 
         void clear() {
             active = false;
-            level = 0;
-            history.remove(tower.toString());
+            level = insideTicks = 0;
+            record.remove("LeftAt");
+            record.remove("AwayTicks");
+            publish();
         }
     }
 }

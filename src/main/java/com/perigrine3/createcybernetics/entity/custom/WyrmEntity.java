@@ -1,12 +1,8 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
-import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerBossEvent;
-import com.perigrine3.createcybernetics.common.cyberspace.IceDetectionManager;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -23,7 +19,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-public final class WyrmEntity extends Monster {
+public final class WyrmEntity extends CyberspaceBossEntity {
+
     public static final String BOSS_BAR_NAME = "boss.createcybernetics.wyrm";
     public static final int BODY_SEGMENTS = 39;
     public static final float DEFAULT_SCALE = 3.0F;
@@ -45,11 +42,9 @@ public final class WyrmEntity extends Monster {
     private static final int LUNGE_TICKS = 36;
     private static final int EMERGENCE_TICKS = 60;
 
-    private enum FlightPhase { CRUISE, PATROL, APPROACH, LUNGE }
+    private enum FlightPhase {CRUISE, PATROL, APPROACH, LUNGE}
 
     private final Deque<Vec3> trail = new ArrayDeque<>();
-    private final ServerBossEvent bossBar = new ServerBossEvent(Component.empty(),
-            BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
     private double trailLength;
     private Vec3 previousHead;
     private Vec3 previousRenderHeading;
@@ -69,18 +64,18 @@ public final class WyrmEntity extends Monster {
     private boolean emerged;
 
     public WyrmEntity(EntityType<? extends WyrmEntity> type, Level level) {
-        super(type, level);
+        super(type, level, BossEvent.BossBarColor.YELLOW, false);
         setNoGravity(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 750.0)
+                .add(Attributes.MAX_HEALTH, 750.0D)
                 .add(Attributes.SCALE, DEFAULT_SCALE)
-                .add(Attributes.ATTACK_DAMAGE, 8.0)
-                .add(Attributes.FOLLOW_RANGE, 50.0)
+                .add(Attributes.ATTACK_DAMAGE, 8.0D)
+                .add(Attributes.FOLLOW_RANGE, 50.0D)
                 .add(Attributes.MOVEMENT_SPEED, BASE_MOVEMENT_SPEED)
-                .add(Attributes.FLYING_SPEED, 0.27);
+                .add(Attributes.FLYING_SPEED, 0.27D);
     }
 
     @Override
@@ -90,7 +85,7 @@ public final class WyrmEntity extends Monster {
 
     @Override
     protected void registerGoals() {
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 5, false, false, null));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 5, false, false, null));
     }
 
     @Override
@@ -99,26 +94,8 @@ public final class WyrmEntity extends Monster {
     }
 
     @Override
-    public boolean causeFallDamage(float fallDistance, float damageMultiplier, DamageSource source) {
-        return false;
-    }
-
-    @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        updateBossBar();
-        bossBar.addPlayer(player);
-    }
-
-    @Override
-    public void stopSeenByPlayer(ServerPlayer player) {
-        super.stopSeenByPlayer(player);
-        bossBar.removePlayer(player);
-    }
-
-    private void updateBossBar() {
-        bossBar.setName(Component.translatable(BOSS_BAR_NAME, getDisplayName()));
-        bossBar.setProgress(getHealth() / getMaxHealth());
+    protected Component getBossBarName() {
+        return Component.translatable(BOSS_BAR_NAME, getDisplayName());
     }
 
     private Vec3 headCenter() {
@@ -130,9 +107,9 @@ public final class WyrmEntity extends Monster {
         Vec3 before = headCenter();
         super.tick();
         if (!level().isClientSide()) {
-            updateBossBar();
-            if (isAlive() && getTarget() instanceof ServerPlayer target) IceDetectionManager.addDetection(target, 100);
-            if (isAlive() && !isNoAi()) steerFlight();
+            if (isAlive() && !isNoAi()) {
+                steerFlight();
+            }
             return;
         }
         Vec3 after = headCenter();
@@ -156,7 +133,9 @@ public final class WyrmEntity extends Monster {
             renderHeading = renderHeading == null ? direction : turnToward(renderHeading, direction, TURN_RATE * 1.5);
         }
         if (latest == null || latest.distanceToSqr(before) > 1.0E-8) {
-            if (latest != null) trailLength += latest.distanceTo(before);
+            if (latest != null) {
+                trailLength += latest.distanceTo(before);
+            }
             trail.addFirst(before);
             while (trail.size() > 2 && (trailLength > HISTORY_LENGTH * getScale() + 8.0 || trail.size() > 4096)) {
                 trailLength -= trail.removeLast().distanceTo(trail.getLast());
@@ -166,7 +145,9 @@ public final class WyrmEntity extends Monster {
 
     private void steerFlight() {
         Vec3 center = headCenter();
-        if (heading == null) heading = getViewVector(1.0F).normalize();
+        if (heading == null) {
+            heading = getViewVector(1.0F).normalize();
+        }
         Player target = getTarget() instanceof Player player && player.isAlive() ? player : null;
         if (pursuedPlayer != target) {
             pursuedPlayer = target;
@@ -181,7 +162,9 @@ public final class WyrmEntity extends Monster {
 
         Vec3 strikePoint = target.position().add(0, target.getBbHeight() * 0.55, 0);
         Vec3 exitPoint = target.position().add(0, getBbHeight() * 0.5 + 0.15, 0);
-        if (phase == FlightPhase.CRUISE) beginBurrow(target);
+        if (phase == FlightPhase.CRUISE) {
+            beginBurrow(target);
+        }
         if (phase == FlightPhase.PATROL) {
             if (level().getGameTime() < ambushReadyAt) {
                 patrol(center, target);
@@ -193,7 +176,9 @@ public final class WyrmEntity extends Monster {
         }
 
         if (phase == FlightPhase.APPROACH) {
-            if (plannedTarget.distanceToSqr(target.position()) > 49.0) planBurrow(target);
+            if (plannedTarget.distanceToSqr(target.position()) > 49.0) {
+                planBurrow(target);
+            }
             double distance = center.distanceTo(waypoint);
             if (distance <= 2.5 || --burrowTicks <= 0) {
                 phase = FlightPhase.LUNGE;
@@ -307,7 +292,9 @@ public final class WyrmEntity extends Monster {
 
     private void flyToward(Vec3 center, Vec3 destination, double desiredSpeed, boolean burrowing) {
         Vec3 desired = destination.subtract(center).normalize();
-        if (desired.lengthSqr() > 0.0) heading = turnToward(heading, desired, TURN_RATE);
+        if (desired.lengthSqr() > 0.0) {
+            heading = turnToward(heading, desired, TURN_RATE);
+        }
         double speedMultiplier = getAttributeValue(Attributes.MOVEMENT_SPEED) / BASE_MOVEMENT_SPEED;
         speed = Mth.lerp(0.2, speed, desiredSpeed * speedMultiplier);
         noPhysics = burrowing;
@@ -340,7 +327,9 @@ public final class WyrmEntity extends Monster {
     }
 
     public Vec3 flightDirection(float partialTick) {
-        if (renderHeading == null) return getViewVector(partialTick);
+        if (renderHeading == null) {
+            return getViewVector(partialTick);
+        }
         return previousRenderHeading == null ? renderHeading : previousRenderHeading.lerp(renderHeading, partialTick).normalize();
     }
 

@@ -4,6 +4,9 @@ import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.CyberwareAccess;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
+import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile.CapabilityFlag;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareProfileManager;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +25,13 @@ public final class CustomCyberwareAttributes {
     private static final Map<LivingEntity, Map<Key, AttributeModifier>> APPLIED = new WeakHashMap<>();
 
     private CustomCyberwareAttributes() {}
+
+    public static void update(Player player, PlayerCyberwareData data) {
+        if (APPLIED.containsKey(player)
+                || CyberwareProfileManager.getProfile(player, data).hasCapability(CapabilityFlag.CUSTOM_CYBERWARE)) {
+            update(player, data.getAll().values());
+        }
+    }
 
     public static void update(LivingEntity entity, Iterable<InstalledCyberware[]> slots) {
         Map<Key, AttributeModifier> desired = null;

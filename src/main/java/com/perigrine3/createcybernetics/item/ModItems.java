@@ -1097,6 +1097,27 @@ public class ModItems {
             }
     );
 
+    public static final DeferredItem<Item> DATA_SHARD_INFOLOG_THE_NETHER_HISTORY = ITEMS.register("data_shard_infolog_the_nether_history",
+            () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
+                    new DyedItemColor(0x303030, false)),
+
+                    "item.createcybernetics.data_shard_infolog_the_nether_history.title",
+                    "item.createcybernetics.data_shard_infolog_the_nether_history.text",
+
+                    true
+            ) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc"));
+
+                    Component key = com.perigrine3.createcybernetics.client.ModKeyMappings.INFOLOG.get().getTranslatedKeyMessage();
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc2", key));
+
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }
+            }
+    );
+
 
 
 
@@ -2654,7 +2675,7 @@ public class ModItems {
             }
         });
     public static final DeferredItem<Item> BRAINUPGRADES_CYBERDECK = ITEMS.register("brainupgrades_cyberdeck",
-        () -> new CyberdeckItem(new Item.Properties().stacksTo(16), 8) {
+        () -> new CyberdeckItem(new Item.Properties().stacksTo(1), 8) {
             @Override
             public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
                 if (Screen.hasShiftDown()) {

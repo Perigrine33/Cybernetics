@@ -3,20 +3,22 @@ package com.perigrine3.createcybernetics.entity.client.models;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.perigrine3.createcybernetics.CreateCybernetics;
-import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import com.perigrine3.createcybernetics.entity.client.anims.TechnomancerAnimations;
 import com.perigrine3.createcybernetics.entity.custom.TechnomancerEntity;
-import net.minecraft.client.model.HierarchicalModel;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.client.model.ArmedModel;
-import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 
 public final class TechnomancerModel extends HierarchicalModel<TechnomancerEntity> implements ArmedModel {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "technomancer"), "main");
     private final ModelPart root, head, rightLeg, leftLeg, arms, rightArm, leftArm;
@@ -64,7 +66,7 @@ public final class TechnomancerModel extends HierarchicalModel<TechnomancerEntit
         if (cyberspace && entity.isUsingItem()) {
             ModelPart main = entity.getMainArm() == HumanoidArm.RIGHT ? rightArm : leftArm;
             ModelPart off = main == rightArm ? leftArm : rightArm;
-            if (entity.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND) {
+            if (entity.getUsedItemHand() == InteractionHand.OFF_HAND) {
                 off.xRot = -1.15F;
             } else {
                 main.xRot = off.xRot = head.xRot - Mth.HALF_PI;
@@ -79,8 +81,8 @@ public final class TechnomancerModel extends HierarchicalModel<TechnomancerEntit
         PartDefinition partdefinition = meshdefinition.getRoot();
 
         PartDefinition head = partdefinition.addOrReplaceChild("head", CubeListBuilder.create().texOffs(32, 7).addBox(4.1F, -10.5F, 2.0F, 0.0F, 3.0F, 1.0F, new CubeDeformation(0.0F))
-        .texOffs(35, 13).addBox(-3.0F, -5.0F, 4.5F, 6.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 0).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+                .texOffs(35, 13).addBox(-3.0F, -5.0F, 4.5F, 6.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 0).addBox(-4.0F, -10.0F, -4.0F, 8.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
 
         PartDefinition nose = head.addOrReplaceChild("nose", CubeListBuilder.create().texOffs(24, 0).addBox(-1.0F, -1.0F, -6.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -2.0F, 0.0F));
 
@@ -91,8 +93,8 @@ public final class TechnomancerModel extends HierarchicalModel<TechnomancerEntit
         PartDefinition LeftLeg = partdefinition.addOrReplaceChild("LeftLeg", CubeListBuilder.create().texOffs(0, 22).mirror().addBox(-2.0F, 0.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offset(2.0F, 12.0F, 0.0F));
 
         PartDefinition arms = partdefinition.addOrReplaceChild("arms", CubeListBuilder.create().texOffs(44, 22).addBox(-8.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F))
-        .texOffs(44, 22).mirror().addBox(4.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false)
-        .texOffs(18, 26).addBox(-4.0F, 2.0F, -2.0F, 8.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 2.0F, 0.0F, -0.7854F, 0.0F, 0.0F));
+                .texOffs(44, 22).mirror().addBox(4.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(18, 26).addBox(-4.0F, 2.0F, -2.0F, 8.0F, 4.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 2.0F, 0.0F, -0.7854F, 0.0F, 0.0F));
 
         PartDefinition RightArm = partdefinition.addOrReplaceChild("RightArm", CubeListBuilder.create().texOffs(40, 46).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offset(-5.0F, 2.0F, 0.0F));
 

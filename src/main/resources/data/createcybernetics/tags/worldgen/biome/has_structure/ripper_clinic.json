@@ -9,6 +9,10 @@
     "minecraft:badlands",
     "minecraft:eroded_badlands",
 
+    "#createcybernetics:compat/still_life/plains_and_savannas",
+    "#createcybernetics:compat/still_life/badlands",
+    "#createcybernetics:compat/still_life/deserts",
+
     {
       "id": "biomesoplenty:chaparral",
       "required": false

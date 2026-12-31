@@ -38,6 +38,7 @@
     "PlayerEyeHeightMixin",
     "client.AbstractContainerScreenAccessor",
     "client.AbstractContainerScreenMixin",
+    "client.CapeLayerMixin",
     "client.CorpseAdditionalScreenMixin",
     "client.CorpseInventoryScreenMixin",
     "client.CorpseRendererMixin",

@@ -103,6 +103,8 @@ public final class ClientItemColors {
                         ModItems.DATA_SHARD_INFOLOG_AI_CHAT.get(),
                         ModItems.DATA_SHARD_INFOLOG_CYBERPSYCHO_TRANSCRIPT.get(),
                         ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL.get(),
+                        ModItems.DATA_SHARD_INFOLOG_SKL_137.get(),
+                        ModItems.DATA_SHARD_INFOLOG_THE_NETHER_HISTORY.get(),
 
                         ModItems.DATA_SHARD_GAME_MINESWEEPER.get(),
                         ModItems.DATA_SHARD_GAME_CHESS.get()

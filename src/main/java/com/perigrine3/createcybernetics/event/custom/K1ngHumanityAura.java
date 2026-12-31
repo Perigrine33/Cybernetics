@@ -15,11 +15,13 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class K1ngHumanityAura {
+
     private static final ResourceLocation AURA = ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "k1ng_aura");
     private static final double RANGE = 32;
     private static final double FULL_STRENGTH = 3;
 
-    private K1ngHumanityAura() {}
+    private K1ngHumanityAura() {
+    }
 
     // Updating from the player also clears the penalty when the boss dies or unloads.
     @SubscribeEvent
@@ -31,7 +33,9 @@ public final class K1ngHumanityAura {
         int penalty = penaltyFor(player);
         AttributeModifier previous = humanity.getModifier(AURA);
         if (previous != null && previous.amount() == -penalty) return;
-        if (previous != null) humanity.removeModifier(AURA);
+        if (previous != null) {
+            humanity.removeModifier(AURA);
+        }
         if (penalty > 0) {
             humanity.addTransientModifier(new AttributeModifier(AURA, -penalty, AttributeModifier.Operation.ADD_VALUE));
         }
@@ -41,7 +45,9 @@ public final class K1ngHumanityAura {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return 0;
         double nearest = RANGE;
         for (K1ngEntity king : player.level().getEntitiesOfClass(K1ngEntity.class, player.getBoundingBox().inflate(RANGE))) {
-            if (king.isAlive()) nearest = Math.min(nearest, player.distanceTo(king));
+            if (king.isAlive()) {
+                nearest = Math.min(nearest, player.distanceTo(king));
+            }
         }
         if (nearest >= RANGE || DataIntegrityHandler.usesDataIntegrity(player)) return 0;
         double fraction = Mth.clampedMap(nearest, FULL_STRENGTH, RANGE, 0.5, 0);

@@ -3,7 +3,6 @@ package com.perigrine3.createcybernetics.cyberspace;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.advancement.ModCriteria;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
-import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.block.ModBlocks;
 import com.perigrine3.createcybernetics.block.entity.ServerTowerBlockEntity;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
@@ -35,16 +34,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -54,6 +53,7 @@ import java.util.UUID;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class CyberspaceTravelManager {
+
     private static final String NBT_RETURN = "CreateCyberneticsCyberspaceReturn";
     private static final String NBT_DIMENSION = "Dimension";
     private static final String NBT_X = "X";
@@ -85,9 +85,10 @@ public final class CyberspaceTravelManager {
     private static final TicketType<UUID> BODY_TICKET = TicketType.create(
             "createcybernetics_body", Comparator.comparing(UUID::toString), 40);
 
-    private enum PendingExit { SAFE, UNSAFE, DEATH }
+    private enum PendingExit {SAFE, UNSAFE, DEATH}
 
-    private CyberspaceTravelManager() {}
+    private CyberspaceTravelManager() {
+    }
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -109,7 +110,9 @@ public final class CyberspaceTravelManager {
         }
 
         UUID connected = connectedTower(player);
-        if (connected != null) IceDetectionManager.tick(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
+        if (connected != null) {
+            IceDetectionManager.tick(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
+        }
 
         // Refresh a short-lived ticket so the physical body remains loaded.
         // Entity loading after a reconnect is asynchronous, so retry pending exits on later ticks.
@@ -118,7 +121,9 @@ public final class CyberspaceTravelManager {
 
         PendingExit pending = PENDING_EXITS.remove(player.getUUID());
         if (pending == null) {
-            if (connected != null) TechnomancerIncursions.tickSession(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
+            if (connected != null) {
+                TechnomancerIncursions.tickSession(player, connected, player.getPersistentData().getCompound(NBT_RETURN));
+            }
             return;
         }
         switch (pending) {
@@ -774,6 +779,10 @@ public final class CyberspaceTravelManager {
 
         applySynapseBurnout(player);
 
+        // Burnout can already have fired the death event and dropped the player's cyberware.
+        if (!player.isAlive()) return;
+
+        player.setHealth(0.0F);
         player.die(player.damageSources().generic());
     }
 
@@ -793,7 +802,9 @@ public final class CyberspaceTravelManager {
 
     private static void restoreBodyEffects(ServerPlayer player, JackedInPlayerBodyEntity body) {
         player.removeAllEffects();
-        if (body != null) moveEffects(body, player);
+        if (body != null) {
+            moveEffects(body, player);
+        }
     }
 
     private static void moveEffects(LivingEntity source, LivingEntity destination) {
@@ -864,6 +875,15 @@ public final class CyberspaceTravelManager {
 
         UUID bodyUUID = returnTag.getUUID(NBT_BODY_UUID);
 
+        if (returnLevel.getEntity(bodyUUID) instanceof JackedInPlayerBodyEntity body) {
+            if (body.needsTicketRefresh(returnLevel.getGameTime())) {
+                ChunkPos chunk = new ChunkPos(BlockPos.containing(
+                        returnTag.getDouble(NBT_X), returnTag.getDouble(NBT_Y), returnTag.getDouble(NBT_Z)));
+                returnLevel.getChunkSource().addRegionTicket(BODY_TICKET, chunk, 2, bodyUUID);
+            }
+            return body;
+        }
+
         ChunkPos bodyChunk = new ChunkPos(BlockPos.containing(
                 returnTag.getDouble(NBT_X), returnTag.getDouble(NBT_Y), returnTag.getDouble(NBT_Z)));
         returnLevel.getChunkSource().addRegionTicket(BODY_TICKET, bodyChunk, 2, bodyUUID);
@@ -931,25 +951,7 @@ public final class CyberspaceTravelManager {
             return ItemStack.EMPTY;
         }
 
-        InstalledCyberware[] brain = data.getAll().get(CyberwareSlot.BRAIN);
-
-        if (brain == null) {
-            return ItemStack.EMPTY;
-        }
-
-        for (InstalledCyberware installed : brain) {
-            if (installed == null) continue;
-
-            ItemStack stack = installed.getItem();
-
-            if (stack == null || stack.isEmpty()) continue;
-
-            if (stack.is(ModItems.BRAINUPGRADES_CYBERDECK.get())) {
-                return stack;
-            }
-        }
-
-        return ItemStack.EMPTY;
+        return data.getInstalledCyberdeck();
     }
 
     private static void clearProgress(ServerPlayer player) {

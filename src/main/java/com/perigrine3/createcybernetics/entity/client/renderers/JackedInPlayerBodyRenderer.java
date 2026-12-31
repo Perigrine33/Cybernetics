@@ -3,6 +3,7 @@ package com.perigrine3.createcybernetics.entity.client.renderers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.perigrine3.createcybernetics.client.render.JackedInPlayerBodyOverlayRenderer;
+import com.perigrine3.createcybernetics.client.skin.SkinVanillaWearVisibility;
 import com.perigrine3.createcybernetics.entity.custom.JackedInPlayerBodyEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -48,7 +49,13 @@ public class JackedInPlayerBodyRenderer extends LivingEntityRenderer<JackedInPla
         PlayerSkin skin = resolveSkin(entity);
         this.model = skin.model() == PlayerSkin.Model.SLIM ? slimModel : wideModel;
 
-        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        var proxy = JackedInPlayerBodyOverlayRenderer.prepareProxy(entity);
+        SkinVanillaWearVisibility.pushPlayer(proxy);
+        try {
+            super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
+        } finally {
+            if (proxy != null) SkinVanillaWearVisibility.popPlayer(proxy);
+        }
 
         renderTether(entity, entity.getTetherPos(), entity.getTetherFacing(), partialTick, poseStack, buffer, packedLight);
     }

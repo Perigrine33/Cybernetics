@@ -43,6 +43,7 @@ logoFile="cybernetics_icon.png" #optional
 
 # A text field displayed in the mod UI
 authors="${mod_authors}" #optional
+credits="Select textures sourced from Flaxbeard's Cyberware and An_Sar's Robotic Parts port under the MIT License (Textures created by Yulife, Flaxbeard and An_Sar)."
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''${mod_description}'''

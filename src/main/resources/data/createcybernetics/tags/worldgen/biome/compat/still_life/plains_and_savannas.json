@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:cold_steppe", "required": false },
+    { "id": "still_life:dry_cold_steppe", "required": false },
+    { "id": "still_life:flooded_savanna", "required": false },
+    { "id": "still_life:grassland_savanna", "required": false },
+    { "id": "still_life:mediterranean_steppe", "required": false },
+    { "id": "still_life:mixed_forest_steppe", "required": false },
+    { "id": "still_life:savanna_highlands", "required": false },
+    { "id": "still_life:shrub_steppe", "required": false },
+    { "id": "still_life:tropical_dry_forest", "required": false },
+    { "id": "still_life:warm_temperate_clearings", "required": false },
+    { "id": "still_life:wooded_mediterranean_steppe", "required": false },
+    { "id": "still_life:wooded_savanna", "required": false }
+  ]
+}

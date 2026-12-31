@@ -1,16 +1,15 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import com.perigrine3.createcybernetics.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -18,8 +17,11 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public final class K1ngEntity extends CyberspaceBossEntity {
+
     private static final int MIMIC_COUNT = 15;
     private static final double HEALTH = 1200;
     private final K1ngMimicEntity[] mimics = new K1ngMimicEntity[MIMIC_COUNT];
@@ -32,8 +34,8 @@ public final class K1ngEntity extends CyberspaceBossEntity {
 
     public static AttributeSupplier.Builder createAttributes() {
         return bossAttributes(HEALTH, 22, 12, 0.16)
-                .add(Attributes.ATTACK_KNOCKBACK, 2.5)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1);
+                .add(Attributes.ATTACK_KNOCKBACK, 2.5D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
     @Override
@@ -55,7 +57,9 @@ public final class K1ngEntity extends CyberspaceBossEntity {
         double start = random.nextDouble() * Math.PI * 2;
         for (int i = 0; i < MIMIC_COUNT; i++) {
             if (mimics[i] != null && mimics[i].isAlive() && mimics[i].level() == server) {
-                if (mimics[i].getTarget() != player) mimics[i].setTarget(player);
+                if (mimics[i].getTarget() != player) {
+                    mimics[i].setTarget(player);
+                }
                 continue;
             }
             mimics[i] = null;
@@ -68,11 +72,15 @@ public final class K1ngEntity extends CyberspaceBossEntity {
                 K1ngMimicEntity mimic = new K1ngMimicEntity(ModEntities.K1NG_MIMIC.get(), server);
                 mimic.moveTo(spot.x, spot.y, spot.z, (float) Math.toDegrees(angle) + 90, 0);
                 mimic.pursue(this, player);
-                if (server.addFreshEntity(mimic)) mimics[i] = mimic;
+                if (server.addFreshEntity(mimic)) {
+                    mimics[i] = mimic;
+                }
                 break;
             }
             // Only throttle failed placements in cramped terrain.
-            if (mimics[i] == null) retryAt[i] = tickCount + 10;
+            if (mimics[i] == null) {
+                retryAt[i] = tickCount + 10;
+            }
         }
     }
 
@@ -123,9 +131,11 @@ public final class K1ngEntity extends CyberspaceBossEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 5, false, false, null));
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 0.8));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 5, false, false, null));
     }
 }
 

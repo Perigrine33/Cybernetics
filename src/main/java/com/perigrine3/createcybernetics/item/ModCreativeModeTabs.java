@@ -497,6 +497,8 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.DATA_SHARD_INFOLOG_AI_CHAT);
                         output.accept(ModItems.DATA_SHARD_INFOLOG_CYBERPSYCHO_TRANSCRIPT);
                         output.accept(ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL);
+                        output.accept(ModItems.DATA_SHARD_INFOLOG_SKL_137);
+                        output.accept(ModItems.DATA_SHARD_INFOLOG_THE_NETHER_HISTORY);
 
                         //GAME SHARDS
                         output.accept(ModItems.DATA_SHARD_GAME_MINESWEEPER);

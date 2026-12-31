@@ -9,6 +9,7 @@ import com.perigrine3.createcybernetics.common.attributes.ModAttributes;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager;
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager.BatteryChargeSource;
 import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile.FullBorgModel;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.item.cyberware.arm.ArmCannonItem;
@@ -17,6 +18,7 @@ import com.perigrine3.createcybernetics.item.cyberware.brain.ChipwareSlotsItem;
 import com.perigrine3.createcybernetics.item.cyberware.brain.CyberdeckItem;
 import com.perigrine3.createcybernetics.item.cyberware.lungs.VampyresItem;
 import com.perigrine3.createcybernetics.item.cyberware.organs.HeatEngineItem;
+import com.perigrine3.createcybernetics.screen.container.CyberdeckInventoryHandler;
 import com.perigrine3.createcybernetics.util.ModTags;
 import com.perigrine3.createcybernetics.util.SecondaryDyeColor;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +26,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -51,6 +55,7 @@ public class PlayerCyberwareData implements ICyberwareData {
     public static final String HOLO_SNAPSHOT_CYBERWARE = "cc_holo_snapshot_cyberware";
 
     private static final String NBT_CYBERWARE = "Cyberware";
+    private static final String NBT_PREFERRED_FBC = "PreferredFbc";
     private static final String NBT_HUMANITY = "Humanity";
     private static final String NBT_HUMANITY_BONUS = "HumanityBonus";
     private static final String NBT_HUMANITY_PENALTIES = "HumanityPenalties";
@@ -94,7 +99,6 @@ public class PlayerCyberwareData implements ICyberwareData {
     public static final int CYBERDECK_MACROPROGRAM_SLOT_COUNT = 10;
     public static final int CYBERDECK_SLOT_COUNT = CYBERDECK_MACROPROGRAM_SLOT_START + CYBERDECK_MACROPROGRAM_SLOT_COUNT;
     private static final String NBT_CYBERDECK_INV = "CyberdeckInv";
-    private final ItemStack[] cyberdeckInv = new ItemStack[CYBERDECK_SLOT_COUNT];
 
     public static final int VAMPYRES_SLOT_COUNT = 2;
     private static final String NBT_VAMPYRES_INV = "VampyresInv";
@@ -150,13 +154,26 @@ public class PlayerCyberwareData implements ICyberwareData {
     private int cyberdeckMaxRam = -1;
 
     private int loadoutVersion = 1;
+    private FullBorgModel selectedFbc = FullBorgModel.NONE;
     private boolean useClientVisualDefaults;
     private PlayerCyberwareData clientVisualDefaults;
     private int chipwareVersion = 1;
     private transient com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile cachedProfile;
+    private transient CompoundTag lastBroadcast;
     private transient com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile lastDispatchedProfile;
     private transient int lastMovementBitmask = -1;
     private transient com.perigrine3.createcybernetics.event.custom.CyberwarePlayerMovementStateEvent.MovementSnapshot lastMovementSnapshot;
+
+    public FullBorgModel getSelectedFbc() {
+        return selectedFbc;
+    }
+
+    public void setSelectedFbc(FullBorgModel model) {
+        if (selectedFbc == model) return;
+        selectedFbc = model;
+        incrementLoadoutVersion();
+        setDirty();
+    }
 
     public int getLoadoutVersion() {
         return loadoutVersion;
@@ -247,9 +264,6 @@ public class PlayerCyberwareData implements ICyberwareData {
             chipwareInv[i] = ItemStack.EMPTY;
         }
         chipwareQuickhackFiredMask = 0;
-        for (int i = 0; i < cyberdeckInv.length; i++) {
-            cyberdeckInv[i] = ItemStack.EMPTY;
-        }
         for (int i = 0; i < vampyresInv.length; i++) {
             vampyresInv[i] = ItemStack.EMPTY;
         }
@@ -718,57 +732,29 @@ public class PlayerCyberwareData implements ICyberwareData {
         return count;
     }
 
-    /* ---------------- CYBERDECK QUICKHACK INVENTORY (4 SLOTS) ---------------- */
+    /* ---------------- CYBERDECK INVENTORY ---------------- */
+
+    public ItemStack getInstalledCyberdeck() {
+        for (InstalledCyberware implant : slots.get(CyberwareSlot.BRAIN)) {
+            if (implant != null && implant.getItem().getItem() instanceof CyberdeckItem) {
+                return implant.getItem();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
 
     public ItemStack getCyberdeckStack(int slot) {
-        if (slot < 0 || slot >= cyberdeckInv.length) return ItemStack.EMPTY;
-        ItemStack st = cyberdeckInv[slot];
-        return st == null ? ItemStack.EMPTY : st;
+        if (slot < 0 || slot >= CYBERDECK_SLOT_COUNT) return ItemStack.EMPTY;
+        ItemContainerContents contents = getInstalledCyberdeck().getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+        return slot < contents.getSlots() ? contents.getStackInSlot(slot) : ItemStack.EMPTY;
     }
 
     public void setCyberdeckStack(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= cyberdeckInv.length) return;
-
-        if (stack == null || stack.isEmpty()) {
-            cyberdeckInv[slot] = ItemStack.EMPTY;
-            dirty = true;
-            return;
-        }
-
-        if (slot < CYBERDECK_QUICKHACK_SLOT_COUNT) {
-            if (!stack.is(ModTags.Items.QUICKHACK_SHARDS)) {
-                cyberdeckInv[slot] = ItemStack.EMPTY;
-                dirty = true;
-                return;
-            }
-        } else if (slot == CYBERDECK_MICROPROGRAM_CHIP_SLOT) {
-            if (!stack.is(ModTags.Items.MICROPROGRAM_SHARDS)) {
-                cyberdeckInv[slot] = ItemStack.EMPTY;
-                dirty = true;
-                return;
-            }
-        } else if (slot >= CYBERDECK_MACROPROGRAM_SLOT_START && slot < CYBERDECK_SLOT_COUNT) {
-            if (!stack.is(ModTags.Items.MACROPROGRAMS)) {
-                cyberdeckInv[slot] = ItemStack.EMPTY;
-                dirty = true;
-                return;
-            }
-        } else {
-            return;
-        }
-
-        ItemStack copy = stack.copy();
-        copy.setCount(1);
-
-        cyberdeckInv[slot] = copy;
-        dirty = true;
-    }
-
-    public void clearCyberdeckInventory() {
-        for (int i = 0; i < cyberdeckInv.length; i++) {
-            cyberdeckInv[i] = ItemStack.EMPTY;
-        }
-        dirty = true;
+        ItemStack deck = getInstalledCyberdeck();
+        if (deck.isEmpty() || slot < 0 || slot >= CYBERDECK_SLOT_COUNT) return;
+        CyberdeckInventoryHandler inventory = new CyberdeckInventoryHandler(deck, this::setDirty);
+        if (stack == null || !inventory.isItemValid(slot, stack)) return;
+        inventory.setStackInSlot(slot, stack.copyWithCount(1));
     }
 
     /* ---------------- VAMPYRES INVENTORY ---------------- */
@@ -1490,9 +1476,6 @@ public class PlayerCyberwareData implements ICyberwareData {
         for (int i = 0; i < chipwareInv.length; i++) {
             chipwareInv[i] = ItemStack.EMPTY;
         }
-        for (int i = 0; i < cyberdeckInv.length; i++) {
-            cyberdeckInv[i] = ItemStack.EMPTY;
-        }
         for (int i = 0; i < vampyresInv.length; i++) {
             vampyresInv[i] = ItemStack.EMPTY;
         }
@@ -1771,11 +1754,6 @@ public class PlayerCyberwareData implements ICyberwareData {
             return;
         }
 
-        if (item instanceof CyberdeckItem) {
-            ejectCyberdeckInventory(player);
-            return;
-        }
-
         if (item instanceof SpinalInjectorItem) {
             if (player instanceof ServerPlayer serverPlayer) {
                 SpinalInjectorItem.dropAndClearInstalledStack(
@@ -1812,15 +1790,6 @@ public class PlayerCyberwareData implements ICyberwareData {
 
         chipwareQuickhackFiredMask = 0;
         incrementChipwareVersion();
-        dirty = true;
-    }
-
-    public void ejectCyberdeckInventory(Player player) {
-        for (int slot = 0; slot < cyberdeckInv.length; slot++) {
-            giveOrDropStoredStack(player, cyberdeckInv[slot]);
-            cyberdeckInv[slot] = ItemStack.EMPTY;
-        }
-
         dirty = true;
     }
 
@@ -2322,7 +2291,80 @@ public class PlayerCyberwareData implements ICyberwareData {
         return (t instanceof CompoundTag ct) ? ct : new CompoundTag();
     }
 
+    private static final String RECEIVED = "EnergyReceivedSinceDurabilityDamage";
+    private static final String EXTRACTED = "EnergyExtractedSinceDurabilityDamage";
+
+    void writeSync(RegistryFriendlyByteBuf buf, boolean initialSync) {
+        CompoundTag current = serializeNBT(buf.registryAccess(), true);
+        CompoundTag previous = lastBroadcast;
+        // Initial sync goes to one tracker. Reestablish a shared baseline on the next broadcast.
+        lastBroadcast = initialSync ? null : current;
+        ListTag counters = new ListTag();
+        boolean compact = !initialSync && previous != null && onlyResourcesChanged(previous, current, counters);
+        buf.writeBoolean(compact);
+        if (!compact) {
+            buf.writeNbt(current);
+            return;
+        }
+
+        buf.writeVarInt(energyStored);
+        buf.writeVarInt(cyberdeckRam);
+        buf.writeVarInt(cyberdeckMaxRam);
+        buf.writeVarInt(cyberdeckRamRegenTicks);
+        buf.writeVarInt(counters.size());
+        for (int i = 0; i < counters.size(); i++) {
+            CompoundTag entry = counters.getCompound(i);
+            buf.writeEnum(CyberwareSlot.valueOf(entry.getString("SlotGroup")));
+            buf.writeVarInt(entry.getInt("Index"));
+            buf.writeVarLong(entry.getLong(RECEIVED));
+            buf.writeVarLong(entry.getLong(EXTRACTED));
+        }
+    }
+
+    private static boolean onlyResourcesChanged(CompoundTag previous, CompoundTag current, ListTag counters) {
+        ListTag oldSlots = previous.getList(NBT_CYBERWARE, Tag.TAG_COMPOUND);
+        ListTag newSlots = current.getList(NBT_CYBERWARE, Tag.TAG_COMPOUND);
+        if (oldSlots.size() != newSlots.size()) return false;
+        for (int i = 0; i < newSlots.size(); i++) {
+            CompoundTag before = oldSlots.getCompound(i);
+            CompoundTag after = newSlots.getCompound(i);
+            if (before.getLong(RECEIVED) != after.getLong(RECEIVED)
+                    || before.getLong(EXTRACTED) != after.getLong(EXTRACTED)) {
+                counters.add(after);
+                before.put(RECEIVED, after.get(RECEIVED));
+                before.put(EXTRACTED, after.get(EXTRACTED));
+            }
+        }
+
+        previous.put(NBT_ENERGY, current.get(NBT_ENERGY));
+        previous.put(NBT_CYBERDECK_RAM, current.get(NBT_CYBERDECK_RAM));
+        previous.put(NBT_CYBERDECK_MAX_RAM, current.get(NBT_CYBERDECK_MAX_RAM));
+        previous.put(NBT_CYBERDECK_RAM_REGEN_TICKS, current.get(NBT_CYBERDECK_RAM_REGEN_TICKS));
+        return previous.equals(current);
+    }
+
+    void readResources(RegistryFriendlyByteBuf buf) {
+        energyStored = buf.readVarInt();
+        cyberdeckRam = buf.readVarInt();
+        cyberdeckMaxRam = buf.readVarInt();
+        cyberdeckRamRegenTicks = Mth.clamp(buf.readVarInt(), 0, 99);
+        int count = buf.readVarInt();
+        for (int i = 0; i < count; i++) {
+            InstalledCyberware implant = get(buf.readEnum(CyberwareSlot.class), buf.readVarInt());
+            long received = buf.readVarLong();
+            long extracted = buf.readVarLong();
+            if (implant != null) {
+                implant.setEnergyReceivedSinceDurabilityDamage(received);
+                implant.setEnergyExtractedSinceDurabilityDamage(extracted);
+            }
+        }
+    }
+
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+        return serializeNBT(provider, false);
+    }
+
+    private CompoundTag serializeNBT(HolderLookup.Provider provider, boolean forSync) {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
 
@@ -2338,7 +2380,7 @@ public class PlayerCyberwareData implements ICyberwareData {
                 ItemStack stack = installed.getItem();
                 if (stack == null || stack.isEmpty()) continue;
 
-                CompoundTag c = installed.save(provider);
+                CompoundTag c = installed.save(provider, forSync);
 
                 c.putString("SlotGroup", slot.name());
                 c.putInt("Index", i);
@@ -2349,6 +2391,7 @@ public class PlayerCyberwareData implements ICyberwareData {
         }
 
         tag.put(NBT_CYBERWARE, list);
+        if (selectedFbc != FullBorgModel.NONE) tag.putString(NBT_PREFERRED_FBC, selectedFbc.name());
         tag.putInt(NBT_HUMANITY, legacyHumanity);
         tag.putInt(NBT_HUMANITY_BONUS, legacyHumanityBonus);
         tag.putInt(NBT_ENERGY, energyStored);
@@ -2414,27 +2457,6 @@ public class PlayerCyberwareData implements ICyberwareData {
             }
         }
 
-        ListTag cyberdeck = new ListTag();
-        for (int i = 0; i < cyberdeckInv.length; i++) {
-            ItemStack st = cyberdeckInv[i];
-
-            boolean valid = st != null && !st.isEmpty()
-                    && (i < CYBERDECK_QUICKHACK_SLOT_COUNT
-                    ? st.is(ModTags.Items.QUICKHACK_SHARDS)
-                    : i == CYBERDECK_MICROPROGRAM_CHIP_SLOT
-                    ? st.is(ModTags.Items.MICROPROGRAM_SHARDS)
-                    : i >= CYBERDECK_MACROPROGRAM_SLOT_START && i < CYBERDECK_SLOT_COUNT && st.is(ModTags.Items.MACROPROGRAMS));
-
-            if (valid) {
-                ItemStack copy = st.copy();
-                copy.setCount(1);
-
-                cyberdeck.add(cc$saveStackToCompound(provider, copy));
-            } else {
-                cyberdeck.add(new CompoundTag());
-            }
-        }
-
         ListTag vampyres = new ListTag();
 
         for (int i = 0; i < vampyresInv.length; i++) {
@@ -2480,7 +2502,6 @@ public class PlayerCyberwareData implements ICyberwareData {
 
         tag.put(NBT_CHIPWARE_INV, chip);
         tag.putInt(NBT_CHIPWARE_QUICKHACK_FIRED, chipwareQuickhackFiredMask);
-        tag.put(NBT_CYBERDECK_INV, cyberdeck);
 
         tag.put(NBT_VAMPYRES_INV, vampyres);
 
@@ -2495,6 +2516,15 @@ public class PlayerCyberwareData implements ICyberwareData {
         useClientVisualDefaults = false;
         clientVisualDefaults = null;
         clear();
+
+        selectedFbc = FullBorgModel.NONE;
+        if (tag.contains(NBT_PREFERRED_FBC, Tag.TAG_STRING)) {
+            try {
+                selectedFbc = FullBorgModel.valueOf(tag.getString(NBT_PREFERRED_FBC));
+            } catch (IllegalArgumentException ignored) {
+                // A removed or unknown model leaves the player without an active FBC.
+            }
+        }
 
         ListTag list = tag.getList(NBT_CYBERWARE, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -2638,30 +2668,12 @@ public class PlayerCyberwareData implements ICyberwareData {
             }
         }
 
-        for (int i = 0; i < cyberdeckInv.length; i++) {
-            cyberdeckInv[i] = ItemStack.EMPTY;
-        }
-
-        if (tag.contains(NBT_CYBERDECK_INV, Tag.TAG_LIST)) {
-            ListTag cyberdeck = tag.getList(NBT_CYBERDECK_INV, Tag.TAG_COMPOUND);
-            for (int i = 0; i < cyberdeckInv.length && i < cyberdeck.size(); i++) {
-                CompoundTag c = cyberdeck.getCompound(i);
-                ItemStack st = ItemStack.parseOptional(provider, c);
-
-                boolean valid = !st.isEmpty()
-                        && (i < CYBERDECK_QUICKHACK_SLOT_COUNT
-                        ? st.is(ModTags.Items.QUICKHACK_SHARDS)
-                        : i == CYBERDECK_MICROPROGRAM_CHIP_SLOT
-                        ? st.is(ModTags.Items.MICROPROGRAM_SHARDS)
-                        : i >= CYBERDECK_MACROPROGRAM_SLOT_START && i < CYBERDECK_SLOT_COUNT && st.is(ModTags.Items.MACROPROGRAMS));
-
-                if (!valid) {
-                    cyberdeckInv[i] = ItemStack.EMPTY;
-                    continue;
-                }
-
-                st.setCount(1);
-                cyberdeckInv[i] = st;
+        // Older saves kept the slots on the player. Only the deck is serialized from now on.
+        if (tag.contains(NBT_CYBERDECK_INV, Tag.TAG_LIST) && !getInstalledCyberdeck().has(DataComponents.CONTAINER)) {
+            ListTag legacy = tag.getList(NBT_CYBERDECK_INV, Tag.TAG_COMPOUND);
+            for (int i = 0; i < CYBERDECK_SLOT_COUNT && i < legacy.size(); i++) {
+                ItemStack stack = ItemStack.parseOptional(provider, legacy.getCompound(i));
+                if (!stack.isEmpty()) setCyberdeckStack(i, stack);
             }
         }
 
@@ -2931,6 +2943,51 @@ public class PlayerCyberwareData implements ICyberwareData {
         }
 
         return null;
+    }
+
+    public static final class Appearance {
+        private record Part(ItemStack stack, boolean enabled, boolean powered, int durability) {}
+
+        private final EnumMap<CyberwareSlot, Part[]> parts = new EnumMap<>(CyberwareSlot.class);
+        private final ItemStack[] chips = new ItemStack[CHIPWARE_SLOT_COUNT];
+        private final boolean heatEngineActive;
+
+        public Appearance(PlayerCyberwareData data) {
+            heatEngineActive = data.isHeatEngineActive();
+            for (int i = 0; i < chips.length; i++) chips[i] = data.chipwareInv[i].copy();
+            for (var entry : data.slots.entrySet()) {
+                CyberwareSlot slot = entry.getKey();
+                Part[] group = new Part[entry.getValue().length];
+                for (int i = 0; i < group.length; i++) {
+                    InstalledCyberware implant = entry.getValue()[i];
+                    if (implant != null) {
+                        group[i] = new Part(implant.getItem().copy(), data.isEnabled(slot, i),
+                                implant.isPowered(), implant.getDurability());
+                    }
+                }
+                parts.put(slot, group);
+            }
+        }
+
+        public boolean matches(PlayerCyberwareData data) {
+            if (heatEngineActive != data.isHeatEngineActive()) return false;
+            for (int i = 0; i < chips.length; i++) {
+                if (!ItemStack.matches(chips[i], data.chipwareInv[i])) return false;
+            }
+            for (var entry : parts.entrySet()) {
+                CyberwareSlot slot = entry.getKey();
+                Part[] group = entry.getValue();
+                for (int i = 0; i < group.length; i++) {
+                    InstalledCyberware implant = data.get(slot, i);
+                    Part part = group[i];
+                    if (implant == null && part == null) continue;
+                    if (implant == null || part == null || part.enabled != data.isEnabled(slot, i)
+                            || part.powered != implant.isPowered() || part.durability != implant.getDurability()
+                            || !ItemStack.matches(part.stack, implant.getItem())) return false;
+                }
+            }
+            return true;
+        }
     }
 
     public static CompoundTag createSnapshotTagFor(Player player, HolderLookup.Provider provider) {

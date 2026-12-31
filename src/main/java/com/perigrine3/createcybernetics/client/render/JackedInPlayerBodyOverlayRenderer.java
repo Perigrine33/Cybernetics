@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.client.render;
 
 import com.mojang.authlib.GameProfile;
+import com.perigrine3.createcybernetics.api.ICyberwareVisualDataHolder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.perigrine3.createcybernetics.client.skin.SkinHighlight;
@@ -9,6 +10,7 @@ import com.perigrine3.createcybernetics.client.skin.SkinModifierManager;
 import com.perigrine3.createcybernetics.client.skin.SkinModifierState;
 import com.perigrine3.createcybernetics.client.skin.SkinOverlayModelRenderer;
 import com.perigrine3.createcybernetics.client.skin.SkinRenderTypes;
+import com.perigrine3.createcybernetics.client.skin.SkinVanillaWearVisibility;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.entity.custom.JackedInPlayerBodyEntity;
 import net.minecraft.client.Minecraft;
@@ -21,7 +23,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
@@ -29,7 +31,22 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedInPlayerBodyEntity, PlayerModel<JackedInPlayerBodyEntity>> {
-    private static final Map<UUID, RemotePlayer> PROXY_PLAYERS = new HashMap<>();
+    private static final Map<UUID, BodyProxy> PROXY_PLAYERS = new HashMap<>();
+
+    private static final class BodyProxy extends RemotePlayer implements ICyberwareVisualDataHolder {
+        private PlayerCyberwareData visualData;
+
+        BodyProxy(ClientLevel level, GameProfile profile) {
+            super(level, profile);
+            getPersistentData().putBoolean(PlayerCyberwareData.HOLO_SNAPSHOT_FLAG, true);
+            getPersistentData().putBoolean(SkinModifierManager.JACKED_IN_STANDIN_FLAG, true);
+        }
+
+        @Override
+        public PlayerCyberwareData createcybernetics$getCyberwareVisualData(HolderLookup.Provider provider) {
+            return visualData;
+        }
+    }
 
 
     private static ClientLevel proxyLevel;
@@ -38,16 +55,25 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
         super(parent);
     }
 
+    public static RemotePlayer prepareProxy(JackedInPlayerBodyEntity entity) {
+        BodyProxy proxy = getProxyPlayer(entity);
+        if (proxy == null) return null;
+
+        PlayerCyberwareData visualData = entity.getVisualData();
+        if (visualData == null) return null;
+        if (proxy.visualData != visualData) {
+            proxy.visualData = visualData;
+            proxy.getPersistentData().put(PlayerCyberwareData.HOLO_SNAPSHOT_CYBERWARE, entity.getCyberwareSnapshot());
+        }
+
+        syncProxy(entity, proxy);
+        return proxy;
+    }
+
     @Override
     public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, JackedInPlayerBodyEntity entity, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        RemotePlayer proxy = getProxyPlayer(entity);
-        if (proxy == null) return;
-
-        CompoundTag snapshot = entity.getCyberwareSnapshot();
-        if (snapshot.isEmpty()) return;
-
-        syncProxy(entity, proxy, snapshot);
-
+        if (!(SkinVanillaWearVisibility.currentPlayer() instanceof RemotePlayer proxy)
+                || !proxy.getUUID().equals(entity.getOwnerUUID())) return;
         SkinModifierState state = SkinModifierManager.getPlayerSkinState(proxy);
         if (state == null) return;
         if (!state.hasModifiers() && !state.hasHighlights()) return;
@@ -68,12 +94,14 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
         boolean prevRightLeg = model.rightLeg.visible;
         boolean prevRightPants = model.rightPants.visible;
 
+        SkinVanillaWearVisibility.pushSuppress();
         try {
             applyVisibility(proxy, model);
 
             renderModifiers(state, modelType, model, poseStack, buffer, packedLight);
             renderHighlights(state, modelType, model, poseStack, buffer, packedLight);
         } finally {
+            SkinVanillaWearVisibility.popSuppress();
             model.head.visible = prevHead;
             model.hat.visible = prevHat;
             model.body.visible = prevBody;
@@ -89,7 +117,7 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
         }
     }
 
-    private static RemotePlayer getProxyPlayer(JackedInPlayerBodyEntity entity) {
+    private static BodyProxy getProxyPlayer(JackedInPlayerBodyEntity entity) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
 
@@ -105,18 +133,18 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
 
         String ownerName = entity.hasCustomName() ? entity.getCustomName().getString() : entity.getName().getString();
 
-        RemotePlayer existing = PROXY_PLAYERS.get(ownerUUID);
+        BodyProxy existing = PROXY_PLAYERS.get(ownerUUID);
 
         if (existing != null && existing.getGameProfile().getName().equals(ownerName)) {
             return existing;
         }
 
-        RemotePlayer created = new RemotePlayer(level, new GameProfile(ownerUUID, ownerName));
+        BodyProxy created = new BodyProxy(level, new GameProfile(ownerUUID, ownerName));
         PROXY_PLAYERS.put(ownerUUID, created);
         return created;
     }
 
-    private static void syncProxy(JackedInPlayerBodyEntity entity, RemotePlayer proxy, CompoundTag snapshot) {
+    private static void syncProxy(JackedInPlayerBodyEntity entity, RemotePlayer proxy) {
         proxy.tickCount = entity.tickCount;
 
         proxy.setPos(entity.getX(), entity.getY(), entity.getZ());
@@ -128,11 +156,6 @@ public final class JackedInPlayerBodyOverlayRenderer extends RenderLayer<JackedI
         proxy.yBodyRotO = entity.yBodyRotO;
         proxy.yHeadRot = entity.yHeadRot;
         proxy.yHeadRotO = entity.yHeadRotO;
-
-        CompoundTag persistentData = proxy.getPersistentData();
-        persistentData.putBoolean(PlayerCyberwareData.HOLO_SNAPSHOT_FLAG, true);
-        persistentData.put(PlayerCyberwareData.HOLO_SNAPSHOT_CYBERWARE, snapshot.copy());
-        persistentData.putBoolean(SkinModifierManager.JACKED_IN_STANDIN_FLAG, true);
     }
 
     private static void applyVisibility(RemotePlayer proxy, PlayerModel<JackedInPlayerBodyEntity> model) {

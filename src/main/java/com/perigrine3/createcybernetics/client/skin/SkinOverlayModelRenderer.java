@@ -3,11 +3,37 @@ package com.perigrine3.createcybernetics.client.skin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.LivingEntity;
 
 public final class SkinOverlayModelRenderer {
 
     private SkinOverlayModelRenderer() {}
+
+    public static <T extends LivingEntity> void renderLayers(PlayerModel<T> model, PlayerSkin.Model modelType,
+                                                            SkinModifierState skin, PoseStack poseStack,
+                                                            MultiBufferSource buffer, int light, int overlay) {
+        for (SkinModifier modifier : skin.getModifiers()) {
+            var texture = modifier.getTexture(modelType);
+            SkinOverlayModelRenderer.renderModifier(model, modifier, poseStack,
+                    buffer.getBuffer(RenderType.entityTranslucent(texture)), light, overlay, modifier.getColor());
+            if (modifier.hasGlint()) {
+                SkinOverlayModelRenderer.renderModifier(model, modifier, poseStack,
+                        buffer.getBuffer(SkinRenderTypes.translucentGlintOverlay(texture)), light, overlay, modifier.getColor());
+            }
+        }
+        for (SkinHighlight highlight : skin.getHighlights()) {
+            var texture = highlight.getTexture(modelType);
+            boolean tinted = highlight.isEmissive() && highlight.tintOnEmissive();
+            RenderType type = tinted ? SkinRenderTypes.emissiveTinted(texture) : RenderType.entityTranslucent(texture);
+            int color = highlight.isEmissive() && !tinted ? 0xFFFFFFFF : highlight.getColor();
+            model.renderToBuffer(poseStack, buffer.getBuffer(type),
+                    highlight.isEmissive() ? LightTexture.FULL_BRIGHT : light, overlay, color);
+        }
+    }
 
     public static <T extends LivingEntity> void renderModifier(
             PlayerModel<T> model,

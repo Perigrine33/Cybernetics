@@ -2,11 +2,11 @@ package com.perigrine3.createcybernetics.block;
 
 import com.perigrine3.createcybernetics.block.entity.DaemonAnchorBlockEntity;
 import com.perigrine3.createcybernetics.block.entity.ModBlockEntities;
-import com.perigrine3.createcybernetics.item.ModItems;
-import net.minecraft.core.BlockPos;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonManager;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -21,6 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
 public class DaemonAnchorBlock extends Block implements EntityBlock {
+
     public DaemonAnchorBlock(Properties properties) {
         super(properties);
     }

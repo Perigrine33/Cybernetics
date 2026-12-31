@@ -7,7 +7,9 @@ import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.client.skin.CybereyeOpticsOverlayHandler;
 import com.perigrine3.createcybernetics.client.skin.CybereyeSecondaryOverlayHandler;
 import com.perigrine3.createcybernetics.client.skin.CybereyeUndyedGlitchOverlayHandler;
+import com.perigrine3.createcybernetics.client.skin.SkinModifierManager;
 import com.perigrine3.createcybernetics.client.skin.SkinRenderTypes;
+import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.cybereyes.CybereyeVisualConfig;
@@ -221,6 +223,13 @@ public final class CyberwareRejectionEyeGlitchRenderer {
     }
 
     private static List<EyeLayer> getEyeLayers(AbstractClientPlayer player, PlayerCyberwareData data) {
+        var model = FullBorgHandler.detectModel(data);
+        if (SkinModifierManager.hasFbcOverlay(model)) {
+            var eyes = SkinModifierManager.getFbcEyes(data, model);
+            if (eyes == null) return getCybereyeLayers(player, data); // Wiseman
+            return List.of(new EyeLayer(eyes.texture(), eyes.tint(), false),
+                    new EyeLayer(eyes.texture(), eyes.tint(), true));
+        }
         if (data.hasSpecificItem(ModItems.EYEUPGRADES_MONOVISION.get(), CyberwareSlot.EYES)) {
             return getOpticsLayers(player, data, ModItems.EYEUPGRADES_MONOVISION.get(), CybereyeVisualConfig.OpticsType.MONOVISION, MONOVISION, MONOVISION_DYED, MONOVISION_HIGHLIGHT, 0xFFFFFFFF);
         }

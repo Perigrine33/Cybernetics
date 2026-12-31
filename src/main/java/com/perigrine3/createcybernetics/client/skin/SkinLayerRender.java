@@ -39,6 +39,7 @@ public final class SkinLayerRender {
     private static final Map<UUID, FirstPersonArmRenderRequest> FP_LEFT = new HashMap<>();
 
     private record FirstPersonArmRenderRequest(
+            SkinModifierState state,
             boolean replaceVanillaArm,
             boolean hideVanillaSleeve,
             boolean vanillaSleeveEnabled,
@@ -98,11 +99,11 @@ public final class SkinLayerRender {
                 }
             }
 
-            boolean hideVanillaSleeve = state != null && shouldHideVanillaSleeve(state, arm);
+            boolean hideVanillaSleeve = state != null && state.hidesVanillaSleeve(arm);
             boolean vanillaSleeveEnabled = isSleeveEnabled(player, arm);
 
             FirstPersonArmRenderRequest request =
-                    new FirstPersonArmRenderRequest(replaceVanillaArm, hideVanillaSleeve, vanillaSleeveEnabled, cyberspaceAvatar);
+                    new FirstPersonArmRenderRequest(state, replaceVanillaArm, hideVanillaSleeve, vanillaSleeveEnabled, cyberspaceAvatar);
 
             if (arm == HumanoidArm.RIGHT) {
                 FP_RIGHT.put(id, request);
@@ -142,7 +143,7 @@ public final class SkinLayerRender {
 
             if (request == null || !request.shouldCancelVanillaRender()) return;
 
-            SkinModifierState state = SkinModifierManager.getPlayerSkinState(player);
+            SkinModifierState state = request.state();
 
             Minecraft mc = Minecraft.getInstance();
 
@@ -365,14 +366,6 @@ public final class SkinLayerRender {
 
                 poseStack.popPose();
             }
-        }
-
-        private static boolean shouldHideVanillaSleeve(SkinModifierState state, HumanoidArm arm) {
-            var hide = state.getHideMask();
-
-            return arm == HumanoidArm.RIGHT
-                    ? hide.contains(SkinModifier.HideVanilla.RIGHT_SLEEVE)
-                    : hide.contains(SkinModifier.HideVanilla.LEFT_SLEEVE);
         }
 
         private static boolean isSleeveEnabled(AbstractClientPlayer player, HumanoidArm arm) {

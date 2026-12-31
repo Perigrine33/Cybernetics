@@ -9,7 +9,16 @@ import java.util.Deque;
 
 public final class SkinVanillaWearVisibility {
 
-    private static final ThreadLocal<Deque<AbstractClientPlayer>> CURRENT_PLAYER =
+    static final class RenderContext {
+        final AbstractClientPlayer player;
+        SkinModifierState state;
+
+        RenderContext(AbstractClientPlayer player) {
+            this.player = player;
+        }
+    }
+
+    private static final ThreadLocal<Deque<RenderContext>> CURRENT_PLAYER =
             ThreadLocal.withInitial(ArrayDeque::new);
 
     private static final ThreadLocal<Integer> SUPPRESS_DEPTH =
@@ -19,19 +28,23 @@ public final class SkinVanillaWearVisibility {
 
     public static void pushPlayer(AbstractClientPlayer player) {
         if (player != null) {
-            CURRENT_PLAYER.get().push(player);
+            CURRENT_PLAYER.get().push(new RenderContext(player));
         }
     }
 
     public static void popPlayer(AbstractClientPlayer player) {
-        Deque<AbstractClientPlayer> stack = CURRENT_PLAYER.get();
+        Deque<RenderContext> stack = CURRENT_PLAYER.get();
         if (stack.isEmpty()) return;
 
-        AbstractClientPlayer top = stack.peek();
-        if (top == player) {
+        if (stack.peek().player == player) {
             stack.pop();
         } else {
-            stack.remove(player);
+            for (var it = stack.iterator(); it.hasNext();) {
+                if (it.next().player == player) {
+                    it.remove();
+                    break;
+                }
+            }
         }
 
         if (stack.isEmpty()) {
@@ -39,9 +52,13 @@ public final class SkinVanillaWearVisibility {
         }
     }
 
+    static RenderContext currentRender() {
+        return CURRENT_PLAYER.get().peek();
+    }
+
     public static AbstractClientPlayer currentPlayer() {
-        Deque<AbstractClientPlayer> stack = CURRENT_PLAYER.get();
-        return stack.isEmpty() ? null : stack.peek();
+        RenderContext render = currentRender();
+        return render == null ? null : render.player;
     }
 
     public static void pushSuppress() {

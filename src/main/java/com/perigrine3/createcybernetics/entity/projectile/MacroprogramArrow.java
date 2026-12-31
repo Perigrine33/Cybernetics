@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class MacroprogramArrow extends AbstractArrow {
+
     private static final EntityDataAccessor<Integer> COLOR =
             SynchedEntityData.defineId(MacroprogramArrow.class, EntityDataSerializers.INT);
 

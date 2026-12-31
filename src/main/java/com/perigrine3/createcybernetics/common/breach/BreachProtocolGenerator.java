@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class BreachProtocolGenerator {
+
     private static final List<String> TOKENS = List.of(
             "1C",
             "55",
@@ -24,7 +25,8 @@ public final class BreachProtocolGenerator {
             6
     };
 
-    private BreachProtocolGenerator() {}
+    private BreachProtocolGenerator() {
+    }
 
     public static BreachProtocolPuzzle generate(RandomSource random) {
         for (int puzzleAttempt = 0; puzzleAttempt < 100; puzzleAttempt++) {

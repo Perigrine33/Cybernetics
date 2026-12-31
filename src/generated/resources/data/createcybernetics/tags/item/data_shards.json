@@ -42,6 +42,8 @@
     "createcybernetics:data_shard_infolog_ai_chat",
     "createcybernetics:data_shard_infolog_cyberpsycho_transcript",
     "createcybernetics:data_shard_infolog_cpu_install",
+    "createcybernetics:data_shard_infolog_skl_137",
+    "createcybernetics:data_shard_infolog_the_nether_history",
     "createcybernetics:data_shard_game_minesweeper",
     "createcybernetics:data_shard_game_chess",
     "createcybernetics:data_shard_microprograms",

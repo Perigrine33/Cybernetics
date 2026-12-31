@@ -3,22 +3,23 @@ package com.perigrine3.createcybernetics.screen.custom.hud;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.client.IceDetectionClientState;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class IceDetectionHudLayer {
+
     public static final ResourceLocation LAYER =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "ice_detection");
 
@@ -54,7 +55,8 @@ public final class IceDetectionHudLayer {
 
     private static final int TEXT_COLOR = 0xFFFFFFFF;
 
-    private IceDetectionHudLayer() {}
+    private IceDetectionHudLayer() {
+    }
 
     @SubscribeEvent
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
@@ -66,7 +68,9 @@ public final class IceDetectionHudLayer {
 
         int barY = nextY;
         nextY = TOP;
-        if (minecraft.player == null || !minecraft.player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) return;
+        if (minecraft.player == null || !minecraft.player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) {
+            return;
+        }
         if (minecraft.options.hideGui) return;
         if (!IceDetectionClientState.isActive()) return;
 

@@ -10,10 +10,12 @@ import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityMan
 import com.perigrine3.createcybernetics.common.durability.CyberwareDurabilityManager.BatteryChargeSource;
 import com.perigrine3.createcybernetics.common.enchantment.CyberwareEnchantments;
 import com.perigrine3.createcybernetics.common.quickhack.QuickhackRuntimeManager;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareProfileManager;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.event.custom.CyberwarePowerStateChangeEvent;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
+import com.perigrine3.createcybernetics.item.cyberware.bone.TelescopicSpineItem;
 import com.perigrine3.createcybernetics.item.cyberware.skin.EMPThreadingItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
@@ -138,25 +140,20 @@ public final class EnergyController {
 
         int chargerCharge = 0;
 
-        for (var entry : data.getAll().entrySet()) {
-            CyberwareSlot slot = entry.getKey();
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
+        for (var ref : CyberwareProfileManager.getProfile(player, data).energyNodes()) {
+            CyberwareSlot slot = ref.slot();
+            InstalledCyberware cw = ref.cyberware();
 
-            for (InstalledCyberware cw : arr) {
-                if (cw == null) continue;
+            ItemStack stack = cw.getItem();
+            if (stack == null || stack.isEmpty()) continue;
 
-                ItemStack stack = cw.getItem();
-                if (stack == null || stack.isEmpty()) continue;
+            if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
+            if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
+            if (!item.acceptsChargerEnergy(player, stack, slot)) continue;
 
-                if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
-                if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
-                if (!item.acceptsChargerEnergy(player, stack, slot)) continue;
-
-                int req = item.getChargerEnergyReceivePerTick(player, stack, slot);
-                if (req > 0) {
-                    chargerCharge += req;
-                }
+            int req = item.getChargerEnergyReceivePerTick(player, stack, slot);
+            if (req > 0) {
+                chargerCharge += req;
             }
         }
 
@@ -178,30 +175,25 @@ public final class EnergyController {
         int tickGenerated = 0;
         long recoveryWeight = 0;
 
-        for (var entry : data.getAll().entrySet()) {
-            CyberwareSlot slot = entry.getKey();
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
+        for (var ref : CyberwareProfileManager.getProfile(player, data).energyNodes()) {
+            CyberwareSlot slot = ref.slot();
+            InstalledCyberware cw = ref.cyberware();
 
-            for (InstalledCyberware cw : arr) {
-                if (cw == null) continue;
+            ItemStack stack = cw.getItem();
+            if (stack == null || stack.isEmpty()) continue;
 
-                ItemStack stack = cw.getItem();
-                if (stack == null || stack.isEmpty()) continue;
+            if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
+            if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
 
-                if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
-                if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
+            int gen = item.getEnergyGeneratedPerTick(player, stack, slot);
+            if (gen <= 0) continue;
 
-                int gen = item.getEnergyGeneratedPerTick(player, stack, slot);
-                if (gen <= 0) continue;
-
-                if (shouldGenerate(item, player, stack, slot)) {
-                    int generation = CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.GENERATION);
-                    int produced = generation > 0 ? cw.applyGenerationBonus(gen, Math.min(3, generation)) : gen;
-                    tickGenerated += produced;
-                    int recovery = Math.min(3, CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.SURGE_RECOVERY));
-                    recoveryWeight += (long) produced * recovery * 10;
-                }
+            if (shouldGenerate(item, player, stack, slot)) {
+                int generation = CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.GENERATION);
+                int produced = generation > 0 ? cw.applyGenerationBonus(gen, Math.min(3, generation)) : gen;
+                tickGenerated += produced;
+                int recovery = Math.min(3, CyberwareEnchantments.customLevel(stack, CyberwareEnchantments.SURGE_RECOVERY));
+                recoveryWeight += (long) produced * recovery * 10;
             }
         }
 
@@ -245,6 +237,10 @@ public final class EnergyController {
                 int drainMultiplier = QuickhackRuntimeManager.getEnergyConsumptionMultiplier(player, slot, idx);
 
                 int use = item.getEnergyUsedPerTick(player, stack, slot);
+                if (use > 0 && item instanceof TelescopicSpineItem && !cw.isDrawingEnergy()) {
+                    // Shrinking starts with the first tick of drain and has no separate startup fee.
+                    use = CyberwareEnchantments.activationCost(stack, use);
+                }
                 if (use > 0 && item instanceof CustomCyberwareItem) {
                     if (!data.isEnabled(slot, idx) || !CyberwareDurabilityManager.isFunctional(player, cw)) {
                         updatePowered(player, data, slot, idx, cw, false);
@@ -259,6 +255,7 @@ public final class EnergyController {
                     use = cw.applyEfficiency(use, CyberwareEnchantments.efficiency(stack));
                     powered = tryPayEnergy(data, mainsPool, genPool, use);
                 }
+                cw.setDrawingEnergy(use > 0 && powered);
 
                 if (powered && item.shouldConsumeActivationEnergyThisTick(player, stack, slot)) {
                     int actCost = CyberwareEnchantments.activationCost(stack, item.getEnergyActivationCost(player, stack, slot));
@@ -322,29 +319,24 @@ public final class EnergyController {
 
         int remaining = availableSurplus;
 
-        for (var entry : data.getAll().entrySet()) {
-            CyberwareSlot slot = entry.getKey();
-            InstalledCyberware[] arr = entry.getValue();
-            if (arr == null) continue;
+        for (var ref : CyberwareProfileManager.getProfile(player, data).energyNodes()) {
+            CyberwareSlot slot = ref.slot();
+            InstalledCyberware cw = ref.cyberware();
+            if (remaining <= 0) return availableSurplus;
 
-            for (InstalledCyberware cw : arr) {
-                if (remaining <= 0) return availableSurplus;
+            if (!cw.isPowered()) continue;
 
-                if (cw == null) continue;
-                if (!cw.isPowered()) continue;
+            ItemStack stack = cw.getItem();
+            if (stack == null || stack.isEmpty()) continue;
 
-                ItemStack stack = cw.getItem();
-                if (stack == null || stack.isEmpty()) continue;
+            if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
+            if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
 
-                if (!(stack.getItem() instanceof ICyberwareItem item)) continue;
-                if (QuickhackRuntimeManager.isRebooted(player, cw)) continue;
+            int consumed = item.consumeGeneratedEnergySurplus(player, stack, slot, remaining);
+            if (consumed <= 0) continue;
 
-                int consumed = item.consumeGeneratedEnergySurplus(player, stack, slot, remaining);
-                if (consumed <= 0) continue;
-
-                consumed = Math.min(consumed, remaining);
-                remaining -= consumed;
-            }
+            consumed = Math.min(consumed, remaining);
+            remaining -= consumed;
         }
 
         return availableSurplus - remaining;

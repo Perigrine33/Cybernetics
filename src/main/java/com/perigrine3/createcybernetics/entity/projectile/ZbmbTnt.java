@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public final class ZbmbTnt extends PrimedTnt {
+
     public ZbmbTnt(EntityType<? extends ZbmbTnt> type, Level level) {
         super(type, level);
     }

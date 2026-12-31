@@ -30,6 +30,21 @@
     "minecraft:windswept_savanna",
     "minecraft:wooded_badlands",
 
+    "#createcybernetics:compat/still_life/plains_and_savannas",
+    "#createcybernetics:compat/still_life/forests_and_taigas",
+    "#createcybernetics:compat/still_life/meadows_and_tundras",
+    "#createcybernetics:compat/still_life/badlands",
+    "#createcybernetics:compat/still_life/jungles",
+    "#createcybernetics:compat/still_life/deserts",
+    { "id": "still_life:barren_mediterranean_highlands", "required": false },
+    { "id": "still_life:barren_peaks", "required": false },
+    { "id": "still_life:cold_barren_highlands", "required": false },
+    { "id": "still_life:dry_tropical_highlands", "required": false },
+    { "id": "still_life:mediterranean_highlands", "required": false },
+    { "id": "still_life:taiga_highlands", "required": false },
+    { "id": "still_life:tropical_highlands", "required": false },
+    { "id": "still_life:wooded_highlands", "required": false },
+
     {
       "id": "biomesoplenty:alps",
       "required": false

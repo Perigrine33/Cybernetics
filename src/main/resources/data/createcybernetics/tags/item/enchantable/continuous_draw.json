@@ -44,6 +44,7 @@
     "createcybernetics:armupgrades_mantisblade_netherite",
     "createcybernetics:legupgrades_metaldetector",
     "createcybernetics:legupgrades_propellers",
+    "createcybernetics:boneupgrades_telescopicspine",
     {
       "id": "createcybernetics:boneupgrades_elytra",
       "required": false

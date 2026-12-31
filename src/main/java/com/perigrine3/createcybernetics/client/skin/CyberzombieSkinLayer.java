@@ -9,9 +9,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -59,29 +57,10 @@ public final class CyberzombieSkinLayer extends RenderLayer<CyberzombieEntity, C
         try {
             waist.translateAndRotate(poseStack);
             body.translateAndRotate(poseStack);
-            renderSkin(skin, poseStack, buffer, light, LivingEntityRenderer.getOverlayCoords(zombie, 0.0F));
+            SkinOverlayModelRenderer.renderLayers(overlayModel, PlayerSkin.Model.WIDE, skin, poseStack,
+                    buffer, light, LivingEntityRenderer.getOverlayCoords(zombie, 0.0F));
         } finally {
             poseStack.popPose();
-        }
-    }
-
-    private void renderSkin(SkinModifierState skin, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
-        for (SkinModifier modifier : skin.getModifiers()) {
-            var texture = modifier.getTexture(PlayerSkin.Model.WIDE);
-            SkinOverlayModelRenderer.renderModifier(overlayModel, modifier, poseStack,
-                    buffer.getBuffer(RenderType.entityTranslucent(texture)), light, overlay, modifier.getColor());
-            if (modifier.hasGlint()) {
-                SkinOverlayModelRenderer.renderModifier(overlayModel, modifier, poseStack,
-                        buffer.getBuffer(SkinRenderTypes.translucentGlintOverlay(texture)), light, overlay, modifier.getColor());
-            }
-        }
-        for (SkinHighlight highlight : skin.getHighlights()) {
-            var texture = highlight.getTexture(PlayerSkin.Model.WIDE);
-            boolean tinted = highlight.isEmissive() && highlight.tintOnEmissive();
-            RenderType type = tinted ? SkinRenderTypes.emissiveTinted(texture) : RenderType.entityTranslucent(texture);
-            int color = highlight.isEmissive() && !tinted ? 0xFFFFFFFF : highlight.getColor();
-            overlayModel.renderToBuffer(poseStack, buffer.getBuffer(type),
-                    highlight.isEmissive() ? LightTexture.FULL_BRIGHT : light, overlay, color);
         }
     }
 }

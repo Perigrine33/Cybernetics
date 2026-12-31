@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class KrakenModel extends HierarchicalModel<KrakenEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "kraken"), "main");
     private final ModelPart root;
@@ -19,8 +20,10 @@ public final class KrakenModel extends HierarchicalModel<KrakenEntity> {
 
     public KrakenModel(ModelPart root) {
         this.root = root;
-        mantle = root.getChild("mantle");
-        for (int i = 0; i < arms.length; i++) arms[i] = root.getChild("arm" + i);
+        this.mantle = root.getChild("mantle");
+        for (int i = 0; i < arms.length; i++) {
+            arms[i] = root.getChild("arm" + i);
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -34,8 +37,8 @@ public final class KrakenModel extends HierarchicalModel<KrakenEntity> {
                 .texOffs(58, 26).addBox(-6, 2, -5, 12, 3, 11), PartPose.offset(0, 13, 0));
         for (int side : new int[]{-1, 1}) {
             mantle.addOrReplaceChild("fin" + side, CubeListBuilder.create().mirror(side < 0)
-                    .texOffs(0, 40).addBox(side > 0 ? 0 : -5, -2, -2, 5, 3, 10)
-                    .texOffs(30, 40).addBox(side > 0 ? 2 : -5, -2, 8, 3, 2, 4),
+                            .texOffs(0, 40).addBox(side > 0 ? 0 : -5, -2, -2, 5, 3, 10)
+                            .texOffs(30, 40).addBox(side > 0 ? 2 : -5, -2, 8, 3, 2, 4),
                     PartPose.offsetAndRotation(side * 5, -10, 1, 0.3F, side * 0.2F, -side * 0.55F));
         }
         for (int i = 0; i < 8; i++) {

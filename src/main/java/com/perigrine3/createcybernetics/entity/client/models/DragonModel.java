@@ -13,14 +13,17 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public final class DragonModel {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "dragon"), "main");
     private final ModelPart head;
     private final ModelPart[] body = new ModelPart[DragonEntity.SEGMENTS];
 
     public DragonModel(ModelPart root) {
-        head = root.getChild("head");
-        for (int i = 0; i < body.length; i++) body[i] = root.getChild("ring" + i);
+        this.head = root.getChild("head");
+        for (int i = 0; i < body.length; i++) {
+            body[i] = root.getChild("ring" + i);
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -33,8 +36,8 @@ public final class DragonModel {
                 .texOffs(54, 13).addBox(-4.5F, 0, -11, 9, 3, 11), PartPose.offset(0, 2, -4));
         for (int side : new int[]{-1, 1}) {
             head.addOrReplaceChild("horn" + side, CubeListBuilder.create()
-                    .texOffs(92, 0).addBox(-1.5F, -2, -1, 3, 3, 9)
-                    .texOffs(92, 12).addBox(-1, -2, 8, 2, 2, 5),
+                            .texOffs(92, 0).addBox(-1.5F, -2, -1, 3, 3, 9)
+                            .texOffs(92, 12).addBox(-1, -2, 8, 2, 2, 5),
                     PartPose.offsetAndRotation(side * 5, -5, 1, 0.48F, side * 0.34F, 0));
         }
         for (int i = 0; i < DragonEntity.SEGMENTS; i++) {
@@ -49,8 +52,8 @@ public final class DragonModel {
                                 .texOffs(0, 58).addBox(side > 0 ? 0 : -23, 0, 0, 23, 0, 26),
                         PartPose.offset(side * 4, -3, 0));
                 wing.addOrReplaceChild("tip", CubeListBuilder.create().mirror(side < 0)
-                        .texOffs(54, 50).addBox(side > 0 ? 0 : -22, -1, -3, 22, 2, 3)
-                        .texOffs(0, 86).addBox(side > 0 ? 0 : -22, 0, 0, 22, 0, 30),
+                                .texOffs(54, 50).addBox(side > 0 ? 0 : -22, -1, -3, 22, 2, 3)
+                                .texOffs(0, 86).addBox(side > 0 ? 0 : -22, 0, 0, 22, 0, 30),
                         PartPose.offsetAndRotation(side * 23, 0, -1, 0, -side * 0.35F, 0));
             }
         }
@@ -77,7 +80,9 @@ public final class DragonModel {
                 right.getChild("tip").zRot = -left.getChild("tip").zRot;
             }
             Vec3 tangent = centers[i].subtract(centers[i + 2]);
-            if (tangent.lengthSqr() < 1.0E-8) tangent = centers[i].subtract(centers[i + 1]);
+            if (tangent.lengthSqr() < 1.0E-8) {
+                tangent = centers[i].subtract(centers[i + 1]);
+            }
             WyrmModel.renderPart(ring, pose, vertices, light, overlay, centers[i + 1].subtract(origin), tangent, scale);
         }
     }

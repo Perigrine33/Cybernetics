@@ -16,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class WyrmRenderer extends EntityRenderer<WyrmEntity> {
+
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             CreateCybernetics.MODID, "textures/entity/wyrm.png");
     private final WyrmModel model;
@@ -33,7 +34,9 @@ public final class WyrmRenderer extends EntityRenderer<WyrmEntity> {
 
         Vec3[] centers = entity.sampleBody(1.0F);
         AABB bounds = new AABB(centers[0], centers[0]);
-        for (Vec3 center : centers) bounds = bounds.minmax(new AABB(center, center));
+        for (Vec3 center : centers) {
+            bounds = bounds.minmax(new AABB(center, center));
+        }
         return frustum.isVisible(bounds.inflate(entity.getScale()));
     }
 
