@@ -21,7 +21,7 @@ import java.util.Set;
  */
 public class BioreactorItem extends Item implements ICyberwareItem {
 
-    public static final int DEFAULT_HUMANITY_COST = 6;
+    public static final int DEFAULT_HUMANITY_COST = 12;
 
     public BioreactorItem(Properties props) {
         super(props);

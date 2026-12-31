@@ -19,6 +19,8 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -51,7 +53,7 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
     private static final int VIEW_DISTANCE = 48;
 
     // Interior chamber span in block-local Y relative to LOWER:
-    // glowing_core_plate top = 7/16 (0.4375), top_emitter_plate bottom = 26/16 (1.625).
+    // emitter_center top = 6.25/16 (~0.391), top_emitter_plate bottom = 26.75/16 (~1.672).
     private static final float CHAMBER_MID_Y = 1.03F;
     private static final float FULL_BODY_SCALE = 0.55F;
     private static final float MIN_GROWING_SCALE = 0.25F;
@@ -138,6 +140,13 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
                 level, pos, bodyId, modelType, be.getBodyCyberwareData()
         );
 
+        // Sample max light across both halves so a solid block next to only the lower plinth never darkens the clone.
+        int upperLight = LevelRenderer.getLightColor(level, pos.above());
+        int chamberLight = LightTexture.pack(
+                Math.max(LightTexture.block(packedLight), LightTexture.block(upperLight)),
+                Math.max(LightTexture.sky(packedLight), LightTexture.sky(upperLight))
+        );
+
         poseStack.pushPose();
         try {
             // In PlayerModel space (with scale(-s, -s, s)), origin is midway between head top (-8px) and feet (+24px)
@@ -152,17 +161,17 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
                 // 1. Base owner skin inside the fluid chamber.
                 ResourceLocation skinTex = skin.texture();
                 VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(skinTex));
-                model.renderToBuffer(poseStack, baseVc, packedLight, OverlayTexture.NO_OVERLAY, biovatColor);
+                model.renderToBuffer(poseStack, baseVc, chamberLight, OverlayTexture.NO_OVERLAY, biovatColor);
 
                 // 2. Cached Stage 2 skin modifiers & highlights (cyberarms, cyberlegs, cybereyes, plating, etc.).
                 SkinModifierState skinState = visuals.skinState;
                 if (skinState != null) {
-                    renderSkinOverlays(poseStack, bufferSource, packedLight, model, modelType, skinState, biovatColor, tintAlpha);
+                    renderSkinOverlays(poseStack, bufferSource, chamberLight, model, modelType, skinState, biovatColor, tintAlpha);
                 }
 
                 // 3. Cached Stage 2 3D cyberware attachments anchored to the model parts.
                 if (!visuals.attachments.isEmpty()) {
-                    renderAttachments(poseStack, bufferSource, packedLight, model, modelType, visuals, biovatColor);
+                    renderAttachments(poseStack, bufferSource, chamberLight, model, modelType, visuals, biovatColor);
                 }
             } finally {
                 resetModelState(model);

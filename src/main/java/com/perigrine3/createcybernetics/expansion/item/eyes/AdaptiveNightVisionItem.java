@@ -21,7 +21,7 @@ import java.util.Set;
 public class AdaptiveNightVisionItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 4;
-    private static final int DEFAULT_ENERGY_PER_TICK = 3;
+    private static final int DEFAULT_ENERGY_PER_TICK = 4;
     private static final int DEFAULT_LIGHT_THRESHOLD = 7;
 
     public AdaptiveNightVisionItem(Properties props) {

@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:deploying",
+  "ingredients": [
+    {
+      "item": "create:filter"
+    },
+    {
+      "item": "minecraft:sponge"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcybernetics:lungsupgrades_airscrubber",
+      "count": 1
+    }
+  ]
+}

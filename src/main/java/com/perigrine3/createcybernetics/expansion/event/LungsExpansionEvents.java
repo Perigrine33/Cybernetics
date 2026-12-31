@@ -49,9 +49,9 @@ public final class LungsExpansionEvents {
     private static final int DEFAULT_BOOST_DURATION_TICKS = 100;
     private static final int DEFAULT_SCRUBBER_FOOD_COST = 1;
     private static final int DEFAULT_SCRUBBER_COOLDOWN_TICKS = 20;
-    private static final int DEFAULT_CRYO_ENERGY_PER_TICK = 4;
-    private static final double DEFAULT_CRYO_COOLING_PER_TICK = 0.35D;
-    private static final double DEFAULT_CRYO_FIRE_REDUCTION = 0.5D;
+    private static final int DEFAULT_CRYO_ENERGY_PER_TICK = 6;
+    private static final double DEFAULT_CRYO_COOLING_PER_TICK = 0.30D;
+    private static final double DEFAULT_CRYO_FIRE_REDUCTION = 0.4D;
     private static final double DEFAULT_CRYO_COLD_TEMP_THRESHOLD = 0.15D;
 
     private static final ConcurrentHashMap<UUID, Long> LAST_FOOD_SPEND_TICK = new ConcurrentHashMap<>();

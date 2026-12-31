@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "item": "createcybernetics:component_plating"
+    },
+    "R": {
+      "item": "minecraft:blaze_rod"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "W": {
+      "item": "createcybernetics:component_wiring"
+    }
+  },
+  "pattern": [
+    "CPC",
+    "RFR",
+    "CWC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:organsupgrades_steamboiler"
+  }
+}

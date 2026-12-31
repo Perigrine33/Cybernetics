@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "T": {
+      "item": "minecraft:tinted_glass"
+    },
+    "F": {
+      "item": "createcybernetics:component_fiberoptics"
+    },
+    "M": {
+      "item": "minecraft:magma_cream"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "pattern": [
+    "GTG",
+    "FMF",
+    "GBG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:eyeupgrades_thermalscanner"
+  }
+}

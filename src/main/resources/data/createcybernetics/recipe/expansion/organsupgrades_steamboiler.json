@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "S": {
+      "item": "create:steam_engine"
+    },
+    "C": {
+      "item": "create:copper_casing"
+    },
+    "F": {
+      "item": "create:empty_blaze_burner"
+    }
+  },
+  "pattern": [
+    "  V  ",
+    "BPSPB",
+    "CP PC",
+    " CBC ",
+    "  F  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:organsupgrades_steamboiler"
+  },
+  "show_notification": false
+}

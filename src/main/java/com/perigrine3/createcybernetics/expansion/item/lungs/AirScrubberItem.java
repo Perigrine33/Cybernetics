@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public class AirScrubberItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 6;
+    private static final int DEFAULT_HUMANITY_COST = 7;
 
     public AirScrubberItem(Properties props) {
         super(props);

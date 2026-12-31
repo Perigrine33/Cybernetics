@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "W": {
+      "item": "createcybernetics:component_wiring"
+    },
+    "D": {
+      "item": "createcybernetics:heartupgrades_defibrillator"
+    },
+    "B": {
+      "item": "createcybernetics:organsupgrade_densebattery"
+    }
+  },
+  "pattern": [
+    "GLG",
+    "WDW",
+    "GBG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:heartupgrades_emergency_defibrillator"
+  }
+}

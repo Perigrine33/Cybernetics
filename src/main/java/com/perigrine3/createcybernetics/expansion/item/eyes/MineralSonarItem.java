@@ -20,8 +20,8 @@ import java.util.Set;
  */
 public class MineralSonarItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 9;
-    private static final int DEFAULT_ENERGY_COST = 60;
+    private static final int DEFAULT_HUMANITY_COST = 10;
+    private static final int DEFAULT_ENERGY_COST = 400;
 
     public MineralSonarItem(Properties props) {
         super(props);

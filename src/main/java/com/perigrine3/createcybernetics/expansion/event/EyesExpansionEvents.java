@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class EyesExpansionEvents {
 
-    private static final int DEFAULT_ADAPTIVE_NV_ENERGY_PER_TICK = 3;
+    private static final int DEFAULT_ADAPTIVE_NV_ENERGY_PER_TICK = 4;
     private static final int DEFAULT_ADAPTIVE_NV_LIGHT_THRESHOLD = 7;
     private static final int NIGHT_VISION_DURATION_TICKS = 220;
     private static final int NIGHT_VISION_REFRESH_THRESHOLD_TICKS = 60;

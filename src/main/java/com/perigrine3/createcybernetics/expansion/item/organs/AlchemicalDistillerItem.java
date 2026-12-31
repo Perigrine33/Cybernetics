@@ -19,8 +19,8 @@ import java.util.Set;
  */
 public class AlchemicalDistillerItem extends Item implements ICyberwareItem {
 
-    public static final int DEFAULT_HUMANITY_COST = 8;
-    public static final int DEFAULT_ENERGY_COST = 50;
+    public static final int DEFAULT_HUMANITY_COST = 9;
+    public static final int DEFAULT_ENERGY_COST = 250;
 
     public AlchemicalDistillerItem(Properties props) {
         super(props);

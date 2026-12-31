@@ -132,16 +132,16 @@ public final class ExpansionConfig {
             builder.comment("Emergency Defibrillator implant settings.").push("emergency_defibrillator");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 10, 0, 100);
+                    .defineInRange("humanityCost", 12, 0, 100);
             energyCost = builder
                     .comment("Minimum energy required when triggering resuscitation.")
-                    .defineInRange("energyCost", 200, 0, 100000);
+                    .defineInRange("energyCost", 5000, 0, 100000);
             cooldownTicks = builder
                     .comment("Cooldown in ticks after resuscitation triggers (18000 = 15 minutes).")
                     .defineInRange("cooldownTicks", 18000, 0, 72000);
             heatGain = builder
                     .comment("Heat generated when resuscitation triggers.")
-                    .defineInRange("heatGain", 65.0D, 0.0D, 1000.0D);
+                    .defineInRange("heatGain", 75.0D, 0.0D, 1000.0D);
             reviveHealth = builder
                     .comment("Fallback flat health restored if max health scaling is disabled.")
                     .defineInRange("reviveHealth", 8.0D, 1.0D, 100.0D);
@@ -149,8 +149,8 @@ public final class ExpansionConfig {
                     .comment("Fraction of total battery capacity required and consumed on trigger (0.85 = 85%).")
                     .defineInRange("batteryBurnFraction", 0.85D, 0.1D, 1.0D);
             reviveHealthFraction = builder
-                    .comment("Fraction of max health restored on resuscitation (0.4 = 40%).")
-                    .defineInRange("reviveHealthFraction", 0.4D, 0.05D, 1.0D);
+                    .comment("Fraction of max health restored on resuscitation (0.35 = 35%).")
+                    .defineInRange("reviveHealthFraction", 0.35D, 0.05D, 1.0D);
             knockbackRadius = builder
                     .comment("Radius in blocks to push away nearby hostile/living mobs on trigger.")
                     .defineInRange("knockbackRadius", 6.0D, 1.0D, 24.0D);
@@ -216,13 +216,13 @@ public final class ExpansionConfig {
                     .defineInRange("humanityCost", 8, 0, 100);
             energyCost = builder
                     .comment("Energy consumed per boost activation.")
-                    .defineInRange("energyCost", 40, 0, 100000);
+                    .defineInRange("energyCost", 180, 0, 100000);
             cooldownTicks = builder
                     .comment("Cooldown in ticks between boosts.")
                     .defineInRange("cooldownTicks", 300, 0, 6000);
             heatGain = builder
                     .comment("Heat generated per boost activation.")
-                    .defineInRange("heatGain", 18.0D, 0.0D, 1000.0D);
+                    .defineInRange("heatGain", 20.0D, 0.0D, 1000.0D);
             boostStrength = builder
                     .comment("Velocity impulse strength for the boost.")
                     .defineInRange("boostStrength", 1.15D, 0.1D, 10.0D);
@@ -243,13 +243,13 @@ public final class ExpansionConfig {
             builder.comment("Thermal Optics implant settings.").push("thermal_optics");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 7, 0, 100);
+                    .defineInRange("humanityCost", 8, 0, 100);
             energyPerTick = builder
                     .comment("Energy consumed per tick while thermal optics are active.")
-                    .defineInRange("energyPerTick", 6, 0, 10000);
+                    .defineInRange("energyPerTick", 10, 0, 10000);
             heatGainPerSecond = builder
                     .comment("Heat generated per second while thermal optics are active.")
-                    .defineInRange("heatGainPerSecond", 3.5D, 0.0D, 100.0D);
+                    .defineInRange("heatGainPerSecond", 5.0D, 0.0D, 100.0D);
             range = builder
                     .comment("Maximum thermal detection range in blocks.")
                     .defineInRange("range", 24.0D, 4.0D, 128.0D);
@@ -270,16 +270,16 @@ public final class ExpansionConfig {
             builder.comment("Mineral Sonar implant settings.").push("mineral_sonar");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 9, 0, 100);
+                    .defineInRange("humanityCost", 10, 0, 100);
             energyCost = builder
                     .comment("Energy consumed per sonar pulse.")
-                    .defineInRange("energyCost", 60, 0, 100000);
+                    .defineInRange("energyCost", 400, 0, 100000);
             cooldownTicks = builder
-                    .comment("Cooldown in ticks between sonar pulses (400 = 20 seconds).")
-                    .defineInRange("cooldownTicks", 400, 0, 6000);
+                    .comment("Cooldown in ticks between sonar pulses (500 = 25 seconds).")
+                    .defineInRange("cooldownTicks", 500, 0, 6000);
             heatGain = builder
                     .comment("Heat generated per sonar pulse.")
-                    .defineInRange("heatGain", 22.0D, 0.0D, 1000.0D);
+                    .defineInRange("heatGain", 28.0D, 0.0D, 1000.0D);
             radius = builder
                     .comment("Block scan radius for each sonar pulse.")
                     .defineInRange("radius", 12, 4, 48);
@@ -306,25 +306,25 @@ public final class ExpansionConfig {
             builder.comment("Alchemical Distiller implant settings.").push("alchemical_distiller");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 8, 0, 100);
+                    .defineInRange("humanityCost", 9, 0, 100);
             energyCost = builder
                     .comment("Energy consumed when administering the stored potion.")
-                    .defineInRange("energyCost", 50, 0, 100000);
+                    .defineInRange("energyCost", 250, 0, 100000);
             cooldownTicks = builder
-                    .comment("Cooldown in ticks between distiller activations.")
-                    .defineInRange("cooldownTicks", 200, 0, 12000);
+                    .comment("Cooldown in ticks between distiller activations (400 = 20 seconds).")
+                    .defineInRange("cooldownTicks", 400, 0, 12000);
             heatGain = builder
                     .comment("Heat generated per distiller activation.")
-                    .defineInRange("heatGain", 12.0D, 0.0D, 1000.0D);
+                    .defineInRange("heatGain", 16.0D, 0.0D, 1000.0D);
             durationMultiplier = builder
                     .comment("Base duration multiplier applied to distilled potion effects.")
                     .defineInRange("durationMultiplier", 1.0D, 0.1D, 10.0D);
             positiveDurationMultiplier = builder
                     .comment("Duration multiplier applied to beneficial potion effects.")
-                    .defineInRange("positiveDurationMultiplier", 1.5D, 0.5D, 10.0D);
+                    .defineInRange("positiveDurationMultiplier", 1.35D, 0.5D, 10.0D);
             negativeDurationMultiplier = builder
                     .comment("Duration multiplier applied to harmful potion effects.")
-                    .defineInRange("negativeDurationMultiplier", 1.15D, 0.5D, 10.0D);
+                    .defineInRange("negativeDurationMultiplier", 1.25D, 0.5D, 10.0D);
             builder.pop();
         }
     }
@@ -621,7 +621,7 @@ public final class ExpansionConfig {
             builder.comment("Bio-Reactor gut implant settings.").push("organsupgrades_bioreactor");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 6, 0, 100);
+                    .defineInRange("humanityCost", 12, 0, 100);
             energyPerOrganic = builder
                     .comment("Energy granted when digesting raw organic matter.")
                     .defineInRange("energyPerOrganic", 80, 0, 100000);
@@ -667,28 +667,28 @@ public final class ExpansionConfig {
             builder.comment("Steam Boiler gut implant settings.").push("organsupgrades_steamboiler");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 8, 0, 100);
+                    .defineInRange("humanityCost", 10, 0, 100);
             consumeDurationTicks = builder
                     .comment("Eat duration in ticks to consume boiler fuel (32 = 1.6s, matches vanilla food).")
                     .defineInRange("consumeDurationTicks", 32, 5, 100);
             coalEnergy = builder
                     .comment("Instant energy granted when burning coal or charcoal.")
-                    .defineInRange("coalEnergy", 250, 0, 100000);
+                    .defineInRange("coalEnergy", 400, 0, 100000);
             lavaEnergy = builder
                     .comment("Instant energy granted when burning a lava bucket.")
-                    .defineInRange("lavaEnergy", 1000, 0, 500000);
+                    .defineInRange("lavaEnergy", 1600, 0, 500000);
             coalHeatGain = builder
                     .comment("Overheat gained when burning coal or charcoal.")
-                    .defineInRange("coalHeatGain", 22.0D, 0.0D, 100.0D);
+                    .defineInRange("coalHeatGain", 25.0D, 0.0D, 100.0D);
             lavaHeatGain = builder
                     .comment("Overheat gained when burning a lava bucket.")
-                    .defineInRange("lavaHeatGain", 55.0D, 0.0D, 100.0D);
+                    .defineInRange("lavaHeatGain", 60.0D, 0.0D, 100.0D);
             overheatFireDamageThreshold = builder
                     .comment("Overheat level above which uncooled boiler triggers brief fire ignition.")
                     .defineInRange("overheatFireDamageThreshold", 80.0D, 0.0D, 100.0D);
             fireSeconds = builder
                     .comment("Seconds the player is ignited when boiler overheats without cryo cooling.")
-                    .defineInRange("fireSeconds", 2, 1, 20);
+                    .defineInRange("fireSeconds", 3, 1, 20);
             builder.pop();
         }
     }
@@ -702,13 +702,13 @@ public final class ExpansionConfig {
             builder.comment("Carbon Filter gut implant settings.").push("organsupgrades_carbonfilter");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 5, 0, 100);
+                    .defineInRange("humanityCost", 6, 0, 100);
             energyPerTick = builder
                     .comment("Passive energy consumed per tick while filtering food toxins.")
-                    .defineInRange("energyPerTick", 2, 0, 10000);
+                    .defineInRange("energyPerTick", 3, 0, 10000);
             saturationBonusMultiplier = builder
-                    .comment("Saturation multiplier applied to food eaten (1.4 = +40%).")
-                    .defineInRange("saturationBonusMultiplier", 1.4D, 0.5D, 5.0D);
+                    .comment("Saturation multiplier applied to food eaten (1.25 = +25%).")
+                    .defineInRange("saturationBonusMultiplier", 1.25D, 0.5D, 5.0D);
             builder.pop();
         }
     }
@@ -738,7 +738,7 @@ public final class ExpansionConfig {
             builder.comment("Air Scrubber lung implant settings.").push("lungsupgrades_airscrubber");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 6, 0, 100);
+                    .defineInRange("humanityCost", 7, 0, 100);
             foodCostPerBlock = builder
                     .comment("Hunger points consumed when blocking toxin, suffocation, or breath damage.")
                     .defineInRange("foodCostPerBlock", 1, 0, 20);
@@ -760,16 +760,16 @@ public final class ExpansionConfig {
             builder.comment("Cryo Condenser lung implant settings.").push("lungsupgrades_cryocondenser");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 7, 0, 100);
+                    .defineInRange("humanityCost", 8, 0, 100);
             energyPerTick = builder
                     .comment("Energy consumed per tick while actively cooling.")
-                    .defineInRange("energyPerTick", 4, 0, 10000);
+                    .defineInRange("energyPerTick", 6, 0, 10000);
             coolingPerTick = builder
                     .comment("Additional overheat removed per tick while powered.")
-                    .defineInRange("coolingPerTick", 0.35D, 0.0D, 50.0D);
+                    .defineInRange("coolingPerTick", 0.30D, 0.0D, 50.0D);
             fireDamageReduction = builder
-                    .comment("Fraction of incoming fire/lava damage reduced while powered (0.5 = 50%).")
-                    .defineInRange("fireDamageReduction", 0.5D, 0.0D, 1.0D);
+                    .comment("Fraction of incoming fire/lava damage reduced while powered (0.4 = 40%).")
+                    .defineInRange("fireDamageReduction", 0.4D, 0.0D, 1.0D);
             coldBiomeSlowThreshold = builder
                     .comment("Biome base temperature below which low energy applies mild slowness.")
                     .defineInRange("coldBiomeSlowThreshold", 0.15D, -1.0D, 2.0D);
@@ -814,13 +814,13 @@ public final class ExpansionConfig {
             builder.comment("Blood Coagulator heart implant settings.").push("heartupgrades_bloodcoagulator");
             humanityCost = builder
                     .comment("Humanity cost while installed.")
-                    .defineInRange("humanityCost", 6, 0, 100);
+                    .defineInRange("humanityCost", 8, 0, 100);
             energyPerHalfHeart = builder
                     .comment("Energy consumed per 1 HP (half heart) regenerated.")
-                    .defineInRange("energyPerHalfHeart", 25, 0, 10000);
+                    .defineInRange("energyPerHalfHeart", 100, 0, 10000);
             healIntervalTicks = builder
-                    .comment("Ticks between regeneration pulses while injured.")
-                    .defineInRange("healIntervalTicks", 40, 10, 1200);
+                    .comment("Ticks between regeneration pulses while injured (50 = 2.5 seconds, matches Regeneration I).")
+                    .defineInRange("healIntervalTicks", 50, 10, 1200);
             builder.pop();
         }
     }
@@ -836,7 +836,7 @@ public final class ExpansionConfig {
                     .defineInRange("humanityCost", 3, 0, 100);
             energyPerTick = builder
                     .comment("Energy consumed per tick while powered.")
-                    .defineInRange("energyPerTick", 1, 0, 1000);
+                    .defineInRange("energyPerTick", 2, 0, 1000);
             builder.pop();
         }
     }
@@ -881,7 +881,7 @@ public final class ExpansionConfig {
                     .defineInRange("humanityCost", 4, 0, 100);
             energyPerTick = builder
                     .comment("Energy consumed per tick while darkness triggers night vision.")
-                    .defineInRange("energyPerTick", 3, 0, 1000);
+                    .defineInRange("energyPerTick", 4, 0, 1000);
             lightThreshold = builder
                     .comment("Light level below which adaptive night vision activates.")
                     .defineInRange("lightThreshold", 7, 1, 15);
@@ -910,37 +910,37 @@ public final class ExpansionConfig {
                     .define("emergencyCloneTransfer", true);
             energyCapacity = builder
                     .comment("Maximum FE energy buffer inside each Cloning Capsule.")
-                    .defineInRange("energyCapacity", 100000, 1000, 10000000);
+                    .defineInRange("energyCapacity", 500000, 1000, 10000000);
             energyMaxReceive = builder
                     .comment("Maximum FE/tick a Cloning Capsule can accept.")
-                    .defineInRange("energyMaxReceive", 1000, 1, 1000000);
+                    .defineInRange("energyMaxReceive", 2000, 1, 1000000);
             energyPerGrowthTick = builder
                     .comment("Base FE consumed per server tick while growing a clone body.")
-                    .defineInRange("energyPerGrowthTick", 20, 0, 10000);
+                    .defineInRange("energyPerGrowthTick", 50, 0, 10000);
             growthTicksBase = builder
-                    .comment("Total base growth ticks required to reach 100% progress (2400 = 2 minutes).")
-                    .defineInRange("growthTicksBase", 2400, 20, 72000);
+                    .comment("Total base growth ticks required to reach 100% progress (6000 = 5 minutes).")
+                    .defineInRange("growthTicksBase", 6000, 20, 72000);
             kineticGrowthSpeedMultiplier = builder
                     .comment("Growth speed multiplier when an adjacent Create kinetic shaft is rotating.")
                     .defineInRange("kineticGrowthSpeedMultiplier", 2.0D, 1.0D, 10.0D);
             kineticStressImpact = builder
                     .comment("Stress Units (SU) impact reference when integrating with Create kinetics.")
-                    .defineInRange("kineticStressImpact", 16.0D, 0.0D, 1024.0D);
+                    .defineInRange("kineticStressImpact", 64.0D, 0.0D, 1024.0D);
             kineticEnergyEfficiency = builder
-                    .comment("FE cost multiplier while adjacent Create kinetic rotation is active (0.5 = half FE cost).")
-                    .defineInRange("kineticEnergyEfficiency", 0.5D, 0.0D, 1.0D);
+                    .comment("FE cost multiplier while adjacent Create kinetic rotation is active (0.65 = -35% FE/tick, ~67% total FE saved with 2x speed).")
+                    .defineInRange("kineticEnergyEfficiency", 0.65D, 0.0D, 1.0D);
             biomassCostPerGrowth = builder
                     .comment("Number of organic/biomass items consumed from the player when starting clone growth.")
-                    .defineInRange("biomassCostPerGrowth", 4, 0, 64);
+                    .defineInRange("biomassCostPerGrowth", 16, 0, 64);
             redstoneDustEnergy = builder
                     .comment("FE energy added when consuming 1 redstone dust in the capsule power slot.")
-                    .defineInRange("redstoneDustEnergy", 2000, 1, 1000000);
+                    .defineInRange("redstoneDustEnergy", 2500, 1, 1000000);
             redstoneBlockEnergy = builder
                     .comment("FE energy added when consuming 1 redstone block in the capsule power slot.")
-                    .defineInRange("redstoneBlockEnergy", 18000, 1, 10000000);
+                    .defineInRange("redstoneBlockEnergy", 22500, 1, 10000000);
             redstoneSignalEnergyPerTick = builder
                     .comment("FE/tick trickle charge while the capsule base receives a redstone signal.")
-                    .defineInRange("redstoneSignalEnergyPerTick", 20, 0, 10000);
+                    .defineInRange("redstoneSignalEnergyPerTick", 5, 0, 10000);
             builder.pop();
         }
     }

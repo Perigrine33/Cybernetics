@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Compact Create-steampunk GUI screen for the Cloning Capsule ({@code 368x212}).
+ * Compact Create-steampunk GUI screen for the Cloning Capsule ({@code 368x224}).
  * Clamped safely inside the viewport so it never overlaps the hotbar on GUI Scale 1–4.
  */
 public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsuleMenu> {
@@ -67,7 +67,7 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
     private static final int COL_STATUS_ACTIVE = 0xFF52C7E8;
     private static final int COL_STATUS_DESTROYED = 0xFFC45555;
 
-    // Compact panel layout inside 368x212 (bottom inventory occupies y=135..209)
+    // Compact panel layout inside 368x224 (top panels y=17..133, bottom row y=135..220)
     private static final int LEFT_X = 6;
     private static final int LEFT_W = 116;
     private static final int CENTER_X = 126;
@@ -75,7 +75,10 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
     private static final int RIGHT_X = 246;
     private static final int RIGHT_W = 116;
     private static final int PANEL_Y = 17;
-    private static final int PANEL_H = 112;
+    private static final int PANEL_H = 116;
+
+    private static final int BOTTOM_PANEL_Y = 135;
+    private static final int BOTTOM_PANEL_H = 85;
 
     private static final int BODY_LIST_Y = PANEL_Y + 11;
     private static final int BODY_ROW_H = 21;
@@ -143,8 +146,12 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
     protected void init() {
         super.init();
         // Keep GUI safely centered and clamped inside viewport across GUI Scale 1–4.
-        this.leftPos = Math.max(2, Math.min(this.leftPos, this.width - this.imageWidth - 2));
-        this.topPos = Math.max(2, Math.min(this.topPos, this.height - this.imageHeight - 2));
+        this.leftPos = (this.width >= this.imageWidth + 4)
+                ? Math.max(2, Math.min(this.leftPos, this.width - this.imageWidth - 2))
+                : Math.max(0, (this.width - this.imageWidth) / 2);
+        this.topPos = (this.height >= this.imageHeight + 4)
+                ? Math.max(2, Math.min(this.topPos, this.height - this.imageHeight - 2))
+                : Math.max(0, (this.height - this.imageHeight) / 2);
 
         int lx = this.leftPos + LEFT_X;
         int cx = this.leftPos + CENTER_X;
@@ -159,8 +166,8 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
         this.renameBox = new EditBox(
                 this.font,
                 lx + 4,
-                py + 56,
-                LEFT_W - 28,
+                py + 58,
+                LEFT_W - 50,
                 13,
                 Component.translatable("gui.createcybernetics.clone_capsule.label.name_placeholder")
         );
@@ -171,27 +178,28 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
 
         this.renameButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.createcybernetics.clone_capsule.btn.rename"), btn -> onRenameClicked())
-                        .bounds(lx + LEFT_W - 22, py + 55, 18, 15)
+                        .bounds(lx + LEFT_W - 44, py + 57, 40, 15)
+                        .tooltip(Tooltip.create(Component.translatable("gui.createcybernetics.clone_capsule.btn.rename")))
                         .build()
         );
 
         this.respawnButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.createcybernetics.clone_capsule.btn.respawn"), btn -> onRespawnClicked())
-                        .bounds(lx + 4, py + 72, LEFT_W - 8, 16)
+                        .bounds(lx + 4, py + 75, LEFT_W - 8, 16)
                         .tooltip(Tooltip.create(Component.translatable("gui.createcybernetics.clone_capsule.tooltip.respawn")))
                         .build()
         );
 
         this.transferButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.createcybernetics.clone_capsule.btn.transfer"), btn -> onTransferClicked())
-                        .bounds(lx + 4, py + 91, LEFT_W - 8, 17)
+                        .bounds(lx + 4, py + 94, LEFT_W - 8, 17)
                         .tooltip(Tooltip.create(Component.translatable("gui.createcybernetics.clone_capsule.tooltip.transfer")))
                         .build()
         );
 
         this.growButton = this.addRenderableWidget(
                 Button.builder(Component.translatable("gui.createcybernetics.clone_capsule.btn.grow"), btn -> onGrowClicked())
-                        .bounds(cx + 6, py + 91, CENTER_W - 12, 17)
+                        .bounds(cx + 6, py + 94, CENTER_W - 12, 17)
                         .tooltip(Tooltip.create(Component.translatable("gui.createcybernetics.clone_capsule.tooltip.grow")))
                         .build()
         );
@@ -328,9 +336,9 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
         drawPanelBox(g, ox + CENTER_X, oy + PANEL_Y, CENTER_W, PANEL_H, COL_FRAME_OUTER, COL_PANEL_BG, COL_BRASS);
         drawPanelBox(g, ox + RIGHT_X, oy + PANEL_Y, RIGHT_W, PANEL_H, COL_FRAME_OUTER, COL_PANEL_BG, COL_COPPER);
 
-        // Player inventory backdrop & slot wells
-        drawPanelBox(g, ox + CloningCapsuleMenu.PLAYER_INV_X - 4, oy + CloningCapsuleMenu.PLAYER_INV_Y - 11,
-                CloningCapsuleMenu.PLAYER_INV_WIDTH + 8, 86, COL_FRAME_OUTER, COL_PANEL_INNER, COL_BRASS_DARK);
+        // Player inventory backdrop & slot wells (aligned with flanking bottom panels at y=135..220)
+        drawPanelBox(g, ox + CloningCapsuleMenu.PLAYER_INV_X - 4, oy + BOTTOM_PANEL_Y,
+                CloningCapsuleMenu.PLAYER_INV_WIDTH + 8, BOTTOM_PANEL_H, COL_FRAME_OUTER, COL_PANEL_INNER, COL_BRASS_DARK);
 
         // Power slot panel (left of player inventory)
         renderPowerSlotPanel(g, ox, oy);
@@ -358,29 +366,29 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
 
     private void renderPowerSlotPanel(GuiGraphics g, int ox, int oy) {
         int px = ox + LEFT_X;
-        int py = oy + 132;
-        drawPanelBox(g, px, py, 91, 75, COL_FRAME_OUTER, COL_PANEL_INNER, COL_COPPER);
+        int py = oy + BOTTOM_PANEL_Y;
+        drawPanelBox(g, px, py, 91, BOTTOM_PANEL_H, COL_FRAME_OUTER, COL_PANEL_INNER, COL_COPPER);
         drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.power_slot"),
-                px + 4, py + 4, COL_REDSTONE, 0.70F);
+                px + 4, py + 5, COL_REDSTONE, 0.70F);
         drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.power_hint"),
-                px + 4, py + 15, COL_TEXT_MUTED, 0.58F);
+                px + 4, py + 16, COL_TEXT_MUTED, 0.58F);
 
         CloningCapsuleBlockEntity be = this.menu.getBlockEntity();
         boolean sig = be != null && be.isRedstoneSignalPowered();
         drawScaledText(g, Component.translatable(
                         sig ? "gui.createcybernetics.clone_capsule.label.signal_on"
                                 : "gui.createcybernetics.clone_capsule.label.signal_off"),
-                px + 4, py + 55, sig ? COL_STATUS_READY : COL_TEXT_MUTED, 0.60F);
+                px + 4, py + 60, sig ? COL_STATUS_READY : COL_TEXT_MUTED, 0.60F);
 
         BlockPos pos = this.menu.getCapsulePos();
         drawScaledText(g, Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()),
-                px + 4, py + 65, COL_TEXT_MUTED, 0.58F);
+                px + 4, py + 71, COL_TEXT_MUTED, 0.58F);
     }
 
     private void renderRightHintBox(GuiGraphics g, int ox, int oy) {
         int rx = ox + 271;
-        int ry = oy + 132;
-        drawPanelBox(g, rx, ry, 91, 75, COL_FRAME_OUTER, COL_PANEL_INNER, COL_BRASS_DARK);
+        int ry = oy + BOTTOM_PANEL_Y;
+        drawPanelBox(g, rx, ry, 91, BOTTOM_PANEL_H, COL_FRAME_OUTER, COL_PANEL_INNER, COL_BRASS_DARK);
         drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.install_hint_title"),
                 rx + 4, ry + 5, COL_BRASS, 0.68F);
         String raw = Component.translatable("gui.createcybernetics.clone_capsule.label.install_hint").getString();
@@ -391,7 +399,7 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
             lineY += 8;
         }
         drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.drag_rotate"),
-                rx + 4, ry + 63, COL_VAT_BORDER, 0.58F);
+                rx + 4, ry + 71, COL_VAT_BORDER, 0.58F);
     }
 
     private void renderLeftPanel(GuiGraphics g, int ox, int oy, int mouseX, int mouseY) {
@@ -432,14 +440,17 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
             g.fill(listX + 1, ry, listX + listW - 1, ry + BODY_ROW_H - 1, border);
             g.fill(listX + 2, ry + 1, listX + listW - 2, ry + BODY_ROW_H - 2, rowBg);
 
+            String statusText = this.font.plainSubstrByWidth(getStatusComponent(entry.status()).getString(), 68);
+            int statusW = Math.round(this.font.width(statusText) * 0.54F);
+            int statusX = listX + listW - 4 - statusW;
+            drawScaledText(g, Component.literal(statusText),
+                    statusX, ry + 2, statusColor(entry.status()), 0.54F);
+
             String prefix = isRespawn ? "★ " : "";
-            String name = this.font.plainSubstrByWidth(prefix + entry.customName(), 76);
+            int maxNameRawW = Math.max(24, (int) ((statusX - (listX + 4) - 2) / 0.68F));
+            String name = this.font.plainSubstrByWidth(prefix + entry.customName(), maxNameRawW);
             int nameColor = isRespawn ? COL_BRASS : (entry.status() == CloneBodyStatus.DESTROYED ? COL_TEXT_MUTED : COL_TEXT_LIGHT);
             drawScaledText(g, Component.literal(name), listX + 4, ry + 2, nameColor, 0.68F);
-
-            String statusText = getStatusComponent(entry.status()).getString();
-            drawScaledText(g, Component.literal(this.font.plainSubstrByWidth(statusText, 40)),
-                    listX + listW - 34, ry + 2, statusColor(entry.status()), 0.54F);
 
             String dimShort = shortenDimension(entry.dimensionId());
             String loc = entry.hasCapsulePos()
@@ -483,7 +494,12 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
 
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
-            renderRotatingPlayerPreview(g, vx + PREVIEW_W / 2, vy + PREVIEW_H - 5, 22, player);
+            g.enableScissor(vx + 1, vy + 1, vx + PREVIEW_W - 1, vy + PREVIEW_H - 1);
+            try {
+                renderRotatingPlayerPreview(g, vx + PREVIEW_W / 2, vy + PREVIEW_H - 5, 22, player);
+            } finally {
+                g.disableScissor();
+            }
         }
 
         ExpansionPayloads.CloneBodyEntry selected = getSelectedBody();
@@ -575,8 +591,10 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
             int border = selected ? COL_BRASS : COL_BRASS_DARK;
             g.fill(tx, ty, tx + tabW - 1, ty + TAB_H, border);
             g.fill(tx + 1, ty + 1, tx + tabW - 2, ty + TAB_H - (selected ? 0 : 1), bg);
-            String shortLabel = this.font.plainSubstrByWidth(Component.translatable(tab.langKey).getString(), tabW + 6);
-            drawScaledText(g, Component.literal(shortLabel), tx + 2, ty + 3, selected ? COL_TEXT_LIGHT : COL_TEXT_MUTED, 0.50F);
+            String shortLabel = this.font.plainSubstrByWidth(Component.translatable(tab.langKey).getString(), (tabW - 3) * 2);
+            int labelScaledW = Math.round(this.font.width(shortLabel) * 0.50F);
+            int labelX = tx + Math.max(2, (tabW - 1 - labelScaledW) / 2);
+            drawScaledText(g, Component.literal(shortLabel), labelX, ty + 3, selected ? COL_TEXT_LIGHT : COL_TEXT_MUTED, 0.50F);
             tx += tabW;
         }
 
@@ -586,7 +604,8 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
 
         int gridX = px + 5;
         int curY = ty + TAB_H + 3;
-        g.fill(px + 3, ty + TAB_H + 1, px + RIGHT_W - 3, py + PANEL_H - 16, COL_PANEL_INNER);
+        int innerBottom = py + PANEL_H - 14;
+        g.fill(px + 3, ty + TAB_H + 1, px + RIGHT_W - 3, innerBottom, COL_PANEL_INNER);
 
         if (cwData == null) {
             drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.empty"),
@@ -638,7 +657,7 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
             curY += rowsUsed * (IMPLANT_SLOT_SIZE + 1) + 2;
         }
 
-        int sumY = py + PANEL_H - 13;
+        int sumY = py + PANEL_H - 11;
         boolean usingDataIntegrity = DataIntegrityHandler.hasCerebralProcessingUnit(cwData);
         int maxVitality = Math.max(1, HumanityAttributeModifiers.getConfiguredBaseHumanity());
         int vitality = usingDataIntegrity ? cwData.getDataIntegrity() : cwData.getHumanity();
@@ -650,10 +669,15 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
                 ? "gui.createcybernetics.clone_capsule.label.data_integrity"
                 : "gui.createcybernetics.clone_capsule.label.humanity";
         int implantCount = be != null ? be.getInstalledImplantStacks().size() : 0;
-        drawScaledText(g, Component.translatable(vitalityKey, vitality),
-                px + 5, sumY, vitalityColor, 0.56F);
-        drawScaledText(g, Component.translatable("gui.createcybernetics.clone_capsule.label.implants_count", implantCount),
-                px + 72, sumY, COL_TEXT_MUTED, 0.54F);
+        String countText = Component.translatable("gui.createcybernetics.clone_capsule.label.implants_count", implantCount).getString();
+        int countScaledW = Math.round(this.font.width(countText) * 0.54F);
+        int countX = px + RIGHT_W - 4 - countScaledW;
+        String vitalityText = this.font.plainSubstrByWidth(
+                Component.translatable(vitalityKey, vitality).getString(),
+                Math.max(24, (int) ((countX - (px + 5) - 3) / 0.56F))
+        );
+        drawScaledText(g, Component.literal(vitalityText), px + 5, sumY, vitalityColor, 0.56F);
+        drawScaledText(g, Component.literal(countText), countX, sumY, COL_TEXT_MUTED, 0.54F);
     }
 
     @Override
@@ -664,9 +688,14 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
                 ? be.getOwnerName()
                 : null;
         if (ownerName != null) {
-            Component ownerLabel = Component.translatable("gui.createcybernetics.clone_capsule.label.owner", ownerName);
-            int ownerX = this.imageWidth - 22 - Math.round(this.font.width(ownerLabel) * 0.68F);
-            drawScaledText(g, ownerLabel, ownerX, 5, COL_TEXT_MUTED, 0.68F);
+            int titleEnd = 7 + Math.round(this.font.width(this.title) * 0.88F) + 8;
+            int maxOwnerScaledW = Math.max(40, (this.imageWidth - 22) - titleEnd);
+            String ownerText = this.font.plainSubstrByWidth(
+                    Component.translatable("gui.createcybernetics.clone_capsule.label.owner", ownerName).getString(),
+                    (int) (maxOwnerScaledW / 0.68F)
+            );
+            int ownerX = this.imageWidth - 22 - Math.round(this.font.width(ownerText) * 0.68F);
+            drawScaledText(g, Component.literal(ownerText), ownerX, 5, COL_TEXT_MUTED, 0.68F);
         }
         drawScaledText(g, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, COL_TEXT_MUTED, 0.78F);
     }
@@ -679,6 +708,9 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
     }
 
     private void renderCustomTooltips(GuiGraphics g, int mouseX, int mouseY) {
+        if (!this.menu.getCarried().isEmpty()) {
+            return;
+        }
         // FE bar tooltip describing redstone / cable / Create SU power sources
         if (mouseX >= this.feBarX && mouseX < this.feBarX + this.feBarW
                 && mouseY >= this.feBarY && mouseY < this.feBarY + this.feBarH) {
@@ -784,7 +816,7 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
             if (!carried.isEmpty()
                     && carried.getItem() instanceof ICyberwareItem
                     && mouseX >= rx && mouseX < rx + RIGHT_W - 6
-                    && mouseY >= ry && mouseY < oy + PANEL_Y + PANEL_H - 16) {
+                    && mouseY >= ry && mouseY < oy + PANEL_Y + PANEL_H - 14) {
                 this.menu.installCarriedImplant(null, -1);
                 return true;
             }

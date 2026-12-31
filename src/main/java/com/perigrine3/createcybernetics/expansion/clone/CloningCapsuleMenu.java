@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Compact container menu for the Cloning Capsule ({@code 368x212}, safely clears the hotbar on GUI Scale 1–4).
+ * Compact container menu for the Cloning Capsule ({@code 368x224}, safely clears the viewport on GUI Scale 1–4).
  *
  * <p>Dedicated-server safe: must never reference {@code net.minecraft.client.*}.
  * Slot {@code 0} is the redstone/FE power input slot; slots {@code 1..36} are the player inventory and hotbar.
@@ -33,14 +33,14 @@ import java.util.UUID;
 public class CloningCapsuleMenu extends AbstractContainerMenu {
 
     public static final int BASE_GUI_WIDTH = 368;
-    public static final int BASE_GUI_HEIGHT = 212;
+    public static final int BASE_GUI_HEIGHT = 224;
     public static final int PLAYER_INV_WIDTH = 162;
     public static final int PLAYER_INV_X = (BASE_GUI_WIDTH - PLAYER_INV_WIDTH) / 2;
-    public static final int PLAYER_INV_Y = 135;
+    public static final int PLAYER_INV_Y = 145;
     public static final int HOTBAR_OFFSET_Y = 56;
 
     public static final int POWER_SLOT_X = 72;
-    public static final int POWER_SLOT_Y = 161;
+    public static final int POWER_SLOT_Y = 166;
 
     public static final int POWER_SLOT_INDEX = 0;
     private static final int PLAYER_MAIN_SLOT_START = 1;
@@ -129,7 +129,7 @@ public class CloningCapsuleMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         Slot slot = this.slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
 
@@ -144,9 +144,15 @@ public class CloningCapsuleMenu extends AbstractContainerMenu {
             // 1. Shift+click redstone/FE items straight into the power slot.
             if (CloningCapsuleBlockEntity.isPowerItem(stack)) {
                 if (this.moveItemStackTo(stack, POWER_SLOT_INDEX, POWER_SLOT_INDEX + 1, false)) {
-                    slot.setChanged();
+                    if (stack.isEmpty()) {
+                        slot.setByPlayer(ItemStack.EMPTY);
+                    } else {
+                        slot.setChanged();
+                    }
                     slot.onTake(player, stack);
-                    return copy;
+                    // Return EMPTY so AbstractContainerMenu.doClick stops after topping up the single power slot
+                    // instead of teleporting leftover items between main inventory and hotbar.
+                    return ItemStack.EMPTY;
                 }
             }
 

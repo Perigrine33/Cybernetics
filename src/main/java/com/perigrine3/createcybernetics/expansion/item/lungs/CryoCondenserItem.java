@@ -19,8 +19,8 @@ import java.util.Set;
  */
 public class CryoCondenserItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 7;
-    private static final int DEFAULT_ENERGY_PER_TICK = 4;
+    private static final int DEFAULT_HUMANITY_COST = 8;
+    private static final int DEFAULT_ENERGY_PER_TICK = 6;
 
     public CryoCondenserItem(Properties props) {
         super(props);

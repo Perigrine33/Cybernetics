@@ -20,7 +20,7 @@ import java.util.Set;
 public class EngineerLensItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 3;
-    private static final int DEFAULT_ENERGY_PER_TICK = 1;
+    private static final int DEFAULT_ENERGY_PER_TICK = 2;
 
     public EngineerLensItem(Properties props) {
         super(props);

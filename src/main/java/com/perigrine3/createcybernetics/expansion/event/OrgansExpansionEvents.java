@@ -71,20 +71,20 @@ public final class OrgansExpansionEvents {
     private static final double DEFAULT_BIO_TAINTED_TARGET_SATURATION = 7.0D;
 
     private static final int DEFAULT_STEAM_CONSUME_TICKS = 32;
-    private static final int DEFAULT_STEAM_COAL_ENERGY = 250;
-    private static final int DEFAULT_STEAM_LAVA_ENERGY = 1000;
-    private static final double DEFAULT_STEAM_COAL_HEAT = 22.0D;
-    private static final double DEFAULT_STEAM_LAVA_HEAT = 55.0D;
+    private static final int DEFAULT_STEAM_COAL_ENERGY = 400;
+    private static final int DEFAULT_STEAM_LAVA_ENERGY = 1600;
+    private static final double DEFAULT_STEAM_COAL_HEAT = 25.0D;
+    private static final double DEFAULT_STEAM_LAVA_HEAT = 60.0D;
     private static final double DEFAULT_STEAM_FIRE_THRESHOLD = 80.0D;
-    private static final int DEFAULT_STEAM_FIRE_SECONDS = 2;
+    private static final int DEFAULT_STEAM_FIRE_SECONDS = 3;
 
-    private static final double DEFAULT_CARBON_SAT_MULT = 1.4D;
+    private static final double DEFAULT_CARBON_SAT_MULT = 1.25D;
     private static final long FOOD_POISON_SHIELD_TICKS = 40L;
     private static final int CONSUME_FEEDBACK_INTERVAL_TICKS = 4;
 
     private static final double DEFAULT_ALCH_BASE_MULT = 1.0D;
-    private static final double DEFAULT_ALCH_POS_MULT = 1.5D;
-    private static final double DEFAULT_ALCH_NEG_MULT = 1.15D;
+    private static final double DEFAULT_ALCH_POS_MULT = 1.35D;
+    private static final double DEFAULT_ALCH_NEG_MULT = 1.25D;
 
     private static final Map<UUID, Integer> PRE_EAT_FOOD = new ConcurrentHashMap<>();
     private static final Map<UUID, Float> PRE_EAT_SATURATION = new ConcurrentHashMap<>();

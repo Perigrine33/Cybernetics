@@ -45,12 +45,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HeartExpansionEvents {
 
     // Emergency Defibrillator defaults
-    private static final int DEFAULT_DEFIB_MIN_ENERGY = 200;
+    private static final int DEFAULT_DEFIB_MIN_ENERGY = 5000;
     private static final int DEFAULT_DEFIB_COOLDOWN_TICKS = 18000;
-    private static final double DEFAULT_DEFIB_HEAT_GAIN = 65.0D;
+    private static final double DEFAULT_DEFIB_HEAT_GAIN = 75.0D;
     private static final double DEFAULT_DEFIB_REVIVE_HEALTH = 8.0D;
     private static final double DEFAULT_DEFIB_BURN_FRACTION = 0.85D;
-    private static final double DEFAULT_DEFIB_REVIVE_FRACTION = 0.4D;
+    private static final double DEFAULT_DEFIB_REVIVE_FRACTION = 0.35D;
     private static final double DEFAULT_DEFIB_KNOCKBACK_RADIUS = 6.0D;
     private static final double DEFAULT_DEFIB_KNOCKBACK_STRENGTH = 1.6D;
 
@@ -72,8 +72,8 @@ public final class HeartExpansionEvents {
     private static final double KINETIC_TELEPORT_DIST_SQR = 100.0D * 100.0D;
 
     // Blood Coagulator defaults
-    private static final int DEFAULT_COAG_ENERGY_PER_HALF_HEART = 25;
-    private static final int DEFAULT_COAG_HEAL_INTERVAL_TICKS = 40;
+    private static final int DEFAULT_COAG_ENERGY_PER_HALF_HEART = 100;
+    private static final int DEFAULT_COAG_HEAL_INTERVAL_TICKS = 50;
 
     private static final Map<UUID, Boolean> ADRENALINE_WAS_ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> LAST_KINETIC_POS = new ConcurrentHashMap<>();

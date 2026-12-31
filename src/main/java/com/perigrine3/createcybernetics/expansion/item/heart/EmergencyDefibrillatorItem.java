@@ -20,8 +20,8 @@ import java.util.Set;
  */
 public class EmergencyDefibrillatorItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 10;
-    private static final int DEFAULT_ENERGY_COST = 200;
+    private static final int DEFAULT_HUMANITY_COST = 12;
+    private static final int DEFAULT_ENERGY_COST = 5000;
 
     public EmergencyDefibrillatorItem(Properties props) {
         super(props);

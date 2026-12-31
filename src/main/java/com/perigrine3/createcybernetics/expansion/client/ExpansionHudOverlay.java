@@ -87,12 +87,12 @@ public final class ExpansionHudOverlay {
         int adrenActive = state.getAdrenalineActiveTicks();
         int adrenCooldown = state.getAdrenalineCooldownTicks();
         if (adrenActive > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "ADR",
+            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "AD",
                     Component.translatable("hud.createcybernetics.adrenaline").getString(),
                     formatSeconds(adrenActive), 0xFF3CE872, 0xFF14331E, false);
             y += ROW_HEIGHT + ROW_GAP;
         } else if (adrenCooldown > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "ADR",
+            drawStatusRow(graphics, mc, x, y, TEX_ADRENALINE, "AD",
                     Component.translatable("hud.createcybernetics.adrenaline").getString(),
                     formatSeconds(adrenCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
@@ -101,12 +101,12 @@ public final class ExpansionHudOverlay {
         int pneuActive = state.getPneumaticActiveTicks();
         int pneuCooldown = state.getCooldown(ExpansionAbility.PNEUMATIC_BOOST);
         if (pneuActive > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "BST",
+            drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "PB",
                     Component.translatable("hud.createcybernetics.pneumatic").getString(),
                     formatSeconds(pneuActive), 0xFF38E8FF, 0xFF103038, false);
             y += ROW_HEIGHT + ROW_GAP;
         } else if (pneuCooldown > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "BST",
+            drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "PB",
                     Component.translatable("hud.createcybernetics.pneumatic").getString(),
                     formatSeconds(pneuCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
@@ -120,19 +120,19 @@ public final class ExpansionHudOverlay {
         );
         int sonarCooldown = state.getCooldown(ExpansionAbility.MINERAL_SONAR);
         if (sonarRemaining > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SNR",
+            drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SN",
                     Component.translatable("hud.createcybernetics.sonar").getString(),
                     formatSeconds(sonarRemaining), 0xFF33FFD6, 0xFF10332C, false);
             y += ROW_HEIGHT + ROW_GAP;
         } else if (sonarCooldown > 0) {
-            drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SNR",
+            drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SN",
                     Component.translatable("hud.createcybernetics.sonar").getString(),
                     formatSeconds(sonarCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
         if (state.isThermalVisionActive()) {
-            drawStatusRow(graphics, mc, x, y, TEX_THERMAL, "THM",
+            drawStatusRow(graphics, mc, x, y, TEX_THERMAL, "TH",
                     Component.translatable("hud.createcybernetics.thermal").getString(),
                     "ON", 0xFFFF8C24, 0xFF382010, false);
         }
@@ -215,9 +215,12 @@ public final class ExpansionHudOverlay {
 
         int textY = y + (ROW_HEIGHT - mc.font.lineHeight) / 2 + 1;
         int labelX = iconX + ICON_SIZE + 4;
-        graphics.drawString(mc.font, label, labelX, textY, dimmed ? TEXT_DIM : accentColor, true);
+        int valueW = mc.font.width(value);
+        int valueX = x + PANEL_WIDTH - valueW - 4;
+        int maxLabelW = Math.max(8, valueX - labelX - 3);
+        String clippedLabel = mc.font.plainSubstrByWidth(label, maxLabelW);
+        graphics.drawString(mc.font, clippedLabel, labelX, textY, dimmed ? TEXT_DIM : accentColor, true);
 
-        int valueX = x + PANEL_WIDTH - mc.font.width(value) - 4;
         graphics.drawString(mc.font, value, valueX, textY, dimmed ? TEXT_DIM : 0xFFFFFFFF, true);
     }
 
@@ -249,7 +252,9 @@ public final class ExpansionHudOverlay {
 
         int bg = dimmed ? 0xCC1A1F26 : withAlpha(fallbackBgColor, 0xE6);
         int border = dimmed ? 0xFF4A5560 : withAlpha(accentColor, 0xFF);
+        int topStrip = dimmed ? 0xFF39434D : withAlpha(accentColor, 0x88);
         graphics.fill(x, y, x + size, y + size, bg);
+        graphics.fill(x + 1, y + 1, x + size - 1, y + 2, topStrip);
         drawBorder(graphics, x, y, size, size, border);
 
         String compact = shortTag.length() > 2 ? shortTag.substring(0, 2) : shortTag;
@@ -257,7 +262,7 @@ public final class ExpansionHudOverlay {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         try {
-            pose.translate(x + size * 0.5F, y + size * 0.5F, 0.0F);
+            pose.translate(x + size * 0.5F, y + size * 0.5F + 0.5F, 0.0F);
             pose.scale(scale, scale, 1.0F);
             int tw = mc.font.width(compact);
             int th = mc.font.lineHeight;

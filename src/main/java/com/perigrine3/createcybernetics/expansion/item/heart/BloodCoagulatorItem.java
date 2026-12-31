@@ -20,8 +20,8 @@ import java.util.Set;
  */
 public class BloodCoagulatorItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 6;
-    private static final int DEFAULT_ENERGY_PER_HALF_HEART = 25;
+    private static final int DEFAULT_HUMANITY_COST = 8;
+    private static final int DEFAULT_ENERGY_PER_HALF_HEART = 100;
 
     public BloodCoagulatorItem(Properties props) {
         super(props);

@@ -3,9 +3,11 @@ package com.perigrine3.createcybernetics.expansion.client;
 import com.perigrine3.createcybernetics.expansion.client.clone.CloningCapsuleBlockEntityRenderer;
 import com.perigrine3.createcybernetics.expansion.client.clone.CloningCapsuleScreen;
 import com.perigrine3.createcybernetics.expansion.clone.CloneBlocks;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -21,12 +23,17 @@ public final class ExpansionClientSetup {
         modEventBus.addListener(ExpansionHudOverlay::registerGuiLayers);
         modEventBus.addListener(ExpansionClientSetup::registerScreens);
         modEventBus.addListener(ExpansionClientSetup::registerBlockEntityRenderers);
+        modEventBus.addListener(ExpansionClientSetup::registerReloadListeners);
         NeoForge.EVENT_BUS.register(ExpansionKeyMappings.ClientInputHandler.class);
         NeoForge.EVENT_BUS.register(ExpansionWorldRenderer.class);
         NeoForge.EVENT_BUS.register(ExpansionTelescopeClient.class);
         NeoForge.EVENT_BUS.register(ExpansionSteamParticlesClient.class);
         NeoForge.EVENT_BUS.register(OrganEatHandRenderer.class);
         NeoForge.EVENT_BUS.addListener(ExpansionClientSetup::onClientLogout);
+    }
+
+    private static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) rm -> ExpansionHudOverlay.clearCache());
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

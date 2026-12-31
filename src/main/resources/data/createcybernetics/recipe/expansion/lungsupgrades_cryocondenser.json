@@ -1,0 +1,40 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "create:copper_sheet"
+    },
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "I": {
+      "item": "minecraft:blue_ice"
+    },
+    "F": {
+      "item": "create:propeller"
+    }
+  },
+  "pattern": [
+    " CBC ",
+    "CPIPC",
+    "BIFIB",
+    "CPIPC",
+    " CBC "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:lungsupgrades_cryocondenser"
+  },
+  "show_notification": false
+}

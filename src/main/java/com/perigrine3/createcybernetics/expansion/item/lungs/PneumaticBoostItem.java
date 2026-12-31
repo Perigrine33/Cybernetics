@@ -20,7 +20,7 @@ import java.util.Set;
 public class PneumaticBoostItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 8;
-    private static final int DEFAULT_ENERGY_COST = 40;
+    private static final int DEFAULT_ENERGY_COST = 180;
 
     public PneumaticBoostItem(Properties props) {
         super(props);

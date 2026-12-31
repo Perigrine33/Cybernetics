@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "F": {
+      "item": "createcybernetics:component_fiberoptics"
+    },
+    "L": {
+      "item": "createcybernetics:eyeupgrades_hudlens"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "GGG",
+    "FLF",
+    " R "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:eyeupgrades_engineerlens"
+  }
+}

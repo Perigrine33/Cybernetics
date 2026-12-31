@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass_bottle"
+    },
+    "B": {
+      "item": "minecraft:brewing_stand"
+    },
+    "W": {
+      "item": "createcybernetics:component_wiring"
+    }
+  },
+  "pattern": [
+    "CGC",
+    "GBG",
+    "GWG"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:organsupgrades_alchemicaldistiller"
+  }
+}

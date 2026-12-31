@@ -1,0 +1,39 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "B": {
+      "item": "minecraft:iron_bars"
+    },
+    "C": {
+      "item": "minecraft:coal"
+    },
+    "M": {
+      "item": "createcybernetics:component_mesh"
+    },
+    "H": {
+      "item": "minecraft:charcoal"
+    }
+  },
+  "pattern": [
+    "IBI",
+    "CMC",
+    "IHI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:organsupgrades_carbonfilter"
+  }
+}

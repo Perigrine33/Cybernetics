@@ -1,0 +1,46 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "C": {
+      "item": "create:copper_casing"
+    },
+    "G": {
+      "item": "create:framed_glass"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "D": {
+      "item": "createcybernetics:organsupgrade_densebattery"
+    }
+  },
+  "pattern": [
+    "BEBMB",
+    "CGGGC",
+    "PGDGP",
+    "CGGGC",
+    "BBMBB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:clone_capsule"
+  },
+  "show_notification": false
+}

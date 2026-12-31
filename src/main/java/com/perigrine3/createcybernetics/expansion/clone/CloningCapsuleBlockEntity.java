@@ -53,16 +53,16 @@ import java.util.UUID;
  */
 public class CloningCapsuleBlockEntity extends BlockEntity {
 
-    private static final int DEFAULT_ENERGY_CAPACITY = 100000;
-    private static final int DEFAULT_ENERGY_MAX_RECEIVE = 1000;
-    private static final int DEFAULT_ENERGY_PER_GROWTH_TICK = 20;
-    private static final int DEFAULT_GROWTH_TICKS_BASE = 2400;
+    private static final int DEFAULT_ENERGY_CAPACITY = 500000;
+    private static final int DEFAULT_ENERGY_MAX_RECEIVE = 2000;
+    private static final int DEFAULT_ENERGY_PER_GROWTH_TICK = 50;
+    private static final int DEFAULT_GROWTH_TICKS_BASE = 6000;
     private static final double DEFAULT_KINETIC_SPEED_MULTIPLIER = 2.0D;
-    private static final double DEFAULT_KINETIC_ENERGY_EFFICIENCY = 0.5D;
-    private static final int DEFAULT_BIOMASS_COST = 4;
-    private static final int DEFAULT_REDSTONE_DUST_ENERGY = 2000;
-    private static final int DEFAULT_REDSTONE_BLOCK_ENERGY = 18000;
-    private static final int DEFAULT_REDSTONE_SIGNAL_ENERGY_PER_TICK = 20;
+    private static final double DEFAULT_KINETIC_ENERGY_EFFICIENCY = 0.65D;
+    private static final int DEFAULT_BIOMASS_COST = 16;
+    private static final int DEFAULT_REDSTONE_DUST_ENERGY = 2500;
+    private static final int DEFAULT_REDSTONE_BLOCK_ENERGY = 22500;
+    private static final int DEFAULT_REDSTONE_SIGNAL_ENERGY_PER_TICK = 5;
 
     private static final String TAG_OWNER_UUID = "OwnerUuid";
     private static final String TAG_OWNER_NAME = "OwnerName";

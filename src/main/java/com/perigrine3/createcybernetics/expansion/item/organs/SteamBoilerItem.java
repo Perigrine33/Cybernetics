@@ -21,7 +21,7 @@ import java.util.Set;
  */
 public class SteamBoilerItem extends Item implements ICyberwareItem {
 
-    public static final int DEFAULT_HUMANITY_COST = 8;
+    public static final int DEFAULT_HUMANITY_COST = 10;
 
     public SteamBoilerItem(Properties props) {
         super(props);

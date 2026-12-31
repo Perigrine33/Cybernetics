@@ -20,8 +20,8 @@ import java.util.Set;
  */
 public class CarbonFilterItem extends Item implements ICyberwareItem {
 
-    public static final int DEFAULT_HUMANITY_COST = 5;
-    public static final int DEFAULT_ENERGY_PER_TICK = 2;
+    public static final int DEFAULT_HUMANITY_COST = 6;
+    public static final int DEFAULT_ENERGY_PER_TICK = 3;
 
     public CarbonFilterItem(Properties props) {
         super(props);

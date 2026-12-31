@@ -20,8 +20,8 @@ import java.util.Set;
  */
 public class ThermalScannerItem extends Item implements ICyberwareItem {
 
-    private static final int DEFAULT_HUMANITY_COST = 7;
-    private static final int DEFAULT_ENERGY_PER_TICK = 6;
+    private static final int DEFAULT_HUMANITY_COST = 8;
+    private static final int DEFAULT_ENERGY_PER_TICK = 10;
 
     public ThermalScannerItem(Properties props) {
         super(props);
