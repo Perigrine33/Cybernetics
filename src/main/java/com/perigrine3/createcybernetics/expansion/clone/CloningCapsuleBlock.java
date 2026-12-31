@@ -94,7 +94,10 @@ public class CloningCapsuleBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
             if (placer != null && level.getBlockEntity(pos) instanceof CloningCapsuleBlockEntity be) {
-                be.setOwnerUuid(placer.getUUID());
+                String placerName = (placer instanceof ServerPlayer sp)
+                        ? sp.getGameProfile().getName()
+                        : placer.getName().getString();
+                be.setOwner(placer.getUUID(), placerName);
             }
         }
     }
@@ -204,10 +207,18 @@ public class CloningCapsuleBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof CloningCapsuleBlockEntity be) {
             UUID ownerUuid = be.getOwnerUuid();
             if (ownerUuid == null) {
-                be.setOwnerUuid(sp.getUUID());
-            } else if (!ownerUuid.equals(sp.getUUID()) && !sp.hasPermissions(2)) {
-                sp.displayClientMessage(Component.literal("Capsule: Owned by another player"), true);
+                be.setOwner(sp.getUUID(), sp.getGameProfile().getName());
+            } else if (!ownerUuid.equals(sp.getUUID())) {
+                String displayOwner = (be.getOwnerName() != null && !be.getOwnerName().isBlank())
+                        ? be.getOwnerName()
+                        : "another player";
+                sp.displayClientMessage(
+                        Component.translatable("message.createcybernetics.clone_capsule.not_owner", displayOwner),
+                        true
+                );
                 return InteractionResult.CONSUME;
+            } else if (be.getOwnerName() == null || !be.getOwnerName().equals(sp.getGameProfile().getName())) {
+                be.setOwner(sp.getUUID(), sp.getGameProfile().getName());
             }
             be.syncWithRegistry(sl);
             ExpansionPayloads.sendCloneList(sp);

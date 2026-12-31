@@ -65,6 +65,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     private static final int DEFAULT_REDSTONE_SIGNAL_ENERGY_PER_TICK = 20;
 
     private static final String TAG_OWNER_UUID = "OwnerUuid";
+    private static final String TAG_OWNER_NAME = "OwnerName";
     private static final String TAG_STORED_BODY_ID = "StoredBodyId";
     private static final String TAG_GROWTH_PROGRESS = "GrowthProgress";
     private static final String TAG_GROWTH_TICK_ACCUMULATOR = "GrowthTickAccumulator";
@@ -76,6 +77,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
     @Nullable
     private UUID ownerUuid;
+    @Nullable
+    private String ownerName;
     @Nullable
     private UUID storedBodyId;
     private int growthProgress = 0;
@@ -128,8 +131,22 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         return this.ownerUuid;
     }
 
+    @Nullable
+    public String getOwnerName() {
+        return this.ownerName;
+    }
+
     public void setOwnerUuid(@Nullable UUID ownerUuid) {
+        setOwner(ownerUuid, this.ownerName);
+    }
+
+    public void setOwner(@Nullable UUID ownerUuid, @Nullable String ownerName) {
         this.ownerUuid = ownerUuid;
+        if (ownerName != null && !ownerName.isBlank()) {
+            this.ownerName = ownerName;
+        } else if (ownerUuid == null) {
+            this.ownerName = null;
+        }
         setChanged();
         syncToClients();
     }
@@ -290,8 +307,17 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
         if (this.ownerUuid == null) {
             this.ownerUuid = player.getUUID();
+            this.ownerName = player.getGameProfile().getName();
         } else if (!this.ownerUuid.equals(player.getUUID())) {
+            String displayOwner = (this.ownerName != null && !this.ownerName.isBlank()) ? this.ownerName : "another player";
+            player.displayClientMessage(
+                    Component.translatable("message.createcybernetics.clone_capsule.not_owner", displayOwner)
+                            .withStyle(ChatFormatting.RED),
+                    true
+            );
             return false;
+        } else if (this.ownerName == null || !this.ownerName.equals(player.getGameProfile().getName())) {
+            this.ownerName = player.getGameProfile().getName();
         }
 
         syncWithRegistry(sl);
@@ -302,6 +328,10 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             if (existingOpt.isPresent() && existingOpt.get().status() != CloneBodyStatus.DESTROYED) {
                 return false;
             }
+        }
+        // Strict "1 clone = 1 capsule": block starting growth if any live clone record is already bound to this position.
+        if (registry.isCapsuleOccupiedByOther(sl.dimension(), this.worldPosition, null)) {
+            return false;
         }
 
         if (!player.getAbilities().instabuild) {
@@ -400,6 +430,15 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         if (record == null) {
             clearStoredBody(sl);
             return;
+        }
+        // Enforce strict "1 clone = 1 capsule": refuse to overwrite a different live clone bound here.
+        if (this.storedBodyId != null && !this.storedBodyId.equals(record.bodyId())) {
+            Optional<CloneBodyRecord> existing = (this.ownerUuid != null)
+                    ? CloneRegistrySavedData.get(sl).getBody(this.ownerUuid, this.storedBodyId)
+                    : Optional.empty();
+            if (existing.isPresent() && existing.get().status() != CloneBodyStatus.DESTROYED) {
+                return;
+            }
         }
         this.storedBodyId = record.bodyId();
         this.growthProgress = Mth.clamp(record.growthProgress(), 0, 100);
@@ -971,7 +1010,13 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                         }
                     }
 
-                    registry.updateStatus(this.ownerUuid, this.storedBodyId, CloneBodyStatus.DESTROYED);
+                    registry.removeBody(this.ownerUuid, this.storedBodyId);
+                    if (sl.getServer() != null) {
+                        ServerPlayer ownerPlayer = sl.getServer().getPlayerList().getPlayer(this.ownerUuid);
+                        if (ownerPlayer != null) {
+                            com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads.sendCloneList(ownerPlayer);
+                        }
+                    }
                 }
             }
         }
@@ -1004,6 +1049,9 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         if (this.ownerUuid != null) {
             tag.putUUID(TAG_OWNER_UUID, this.ownerUuid);
         }
+        if (this.ownerName != null && !this.ownerName.isBlank()) {
+            tag.putString(TAG_OWNER_NAME, this.ownerName);
+        }
         if (this.storedBodyId != null) {
             tag.putUUID(TAG_STORED_BODY_ID, this.storedBodyId);
         }
@@ -1022,6 +1070,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         this.ownerUuid = tag.hasUUID(TAG_OWNER_UUID) ? tag.getUUID(TAG_OWNER_UUID) : null;
+        this.ownerName = tag.contains(TAG_OWNER_NAME, Tag.TAG_STRING) ? tag.getString(TAG_OWNER_NAME) : null;
         this.storedBodyId = tag.hasUUID(TAG_STORED_BODY_ID) ? tag.getUUID(TAG_STORED_BODY_ID) : null;
         this.growthProgress = tag.contains(TAG_GROWTH_PROGRESS, Tag.TAG_INT)
                 ? Mth.clamp(tag.getInt(TAG_GROWTH_PROGRESS), 0, 100)

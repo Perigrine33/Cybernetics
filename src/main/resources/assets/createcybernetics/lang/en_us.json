@@ -1853,6 +1853,8 @@
   "gui.createcybernetics.clone_capsule.label.growth": "Growth: %s%%",
   "gui.createcybernetics.clone_capsule.label.humanity": "Humanity: %s",
   "gui.createcybernetics.clone_capsule.label.data_integrity": "Data Integrity: %s",
+  "gui.createcybernetics.clone_capsule.label.owner": "Owner: %s",
+  "message.createcybernetics.clone_capsule.not_owner": "This capsule belongs to %s.",
   "message.createcybernetics.clone_capsule.install_fail.empty": "Capsule is empty.",
   "message.createcybernetics.clone_capsule.install_fail.not_owner": "You do not own this capsule.",
   "message.createcybernetics.clone_capsule.install_fail.wrong_status": "Cannot install implants while body is %s.",

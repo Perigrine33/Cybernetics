@@ -38,6 +38,7 @@ public final class CloneRegistrySavedData extends SavedData {
     private static final String TAG_PLAYERS = "Players";
     private static final String TAG_PLAYER_ID = "PlayerId";
     private static final String TAG_ACTIVE_BODY_ID = "ActiveBodyId";
+    private static final String TAG_ACTIVE_BODY_NAME = "ActiveBodyName";
     private static final String TAG_PREFERRED_RESPAWN_BODY_ID = "PreferredRespawnBodyId";
     private static final String TAG_BODIES = "Bodies";
 
@@ -81,19 +82,24 @@ public final class CloneRegistrySavedData extends SavedData {
                     UUID activeBodyId = entryTag.hasUUID(TAG_ACTIVE_BODY_ID)
                             ? entryTag.getUUID(TAG_ACTIVE_BODY_ID)
                             : null;
+                    String activeBodyName = entryTag.contains(TAG_ACTIVE_BODY_NAME, Tag.TAG_STRING)
+                            ? entryTag.getString(TAG_ACTIVE_BODY_NAME)
+                            : null;
                     UUID preferredRespawnBodyId = entryTag.hasUUID(TAG_PREFERRED_RESPAWN_BODY_ID)
                             ? entryTag.getUUID(TAG_PREFERRED_RESPAWN_BODY_ID)
                             : null;
 
                     PlayerCloneEntry entry = new PlayerCloneEntry();
                     entry.activeBodyId = activeBodyId;
+                    entry.activeBodyName = (activeBodyName != null && !activeBodyName.isBlank()) ? activeBodyName : null;
                     entry.preferredRespawnBodyId = preferredRespawnBodyId;
 
                     if (entryTag.contains(TAG_BODIES, Tag.TAG_LIST)) {
                         ListTag bodyList = entryTag.getList(TAG_BODIES, Tag.TAG_COMPOUND);
                         for (int j = 0; j < bodyList.size(); j++) {
                             CloneBodyRecord record = CloneBodyRecord.load(bodyList.getCompound(j));
-                            if (record != null) {
+                            // Prune legacy DESTROYED stubs on load so destroyed clones never reappear.
+                            if (record != null && record.status() != CloneBodyStatus.DESTROYED) {
                                 entry.upsert(record);
                             }
                         }
@@ -121,13 +127,16 @@ public final class CloneRegistrySavedData extends SavedData {
 
             for (Map.Entry<UUID, PlayerCloneEntry> mapEntry : this.players.entrySet()) {
                 PlayerCloneEntry entry = mapEntry.getValue();
-                if (entry.activeBodyId == null && entry.preferredRespawnBodyId == null && entry.bodies.isEmpty()) {
+                if (entry.activeBodyId == null && entry.activeBodyName == null && entry.preferredRespawnBodyId == null && entry.bodies.isEmpty()) {
                     continue;
                 }
                 CompoundTag entryTag = new CompoundTag();
                 entryTag.putUUID(TAG_PLAYER_ID, mapEntry.getKey());
                 if (entry.activeBodyId != null) {
                     entryTag.putUUID(TAG_ACTIVE_BODY_ID, entry.activeBodyId);
+                }
+                if (entry.activeBodyName != null && !entry.activeBodyName.isBlank()) {
+                    entryTag.putString(TAG_ACTIVE_BODY_NAME, entry.activeBodyName);
                 }
                 if (entry.preferredRespawnBodyId != null) {
                     entryTag.putUUID(TAG_PREFERRED_RESPAWN_BODY_ID, entry.preferredRespawnBodyId);
@@ -173,6 +182,55 @@ public final class CloneRegistrySavedData extends SavedData {
         synchronized (this.lock) {
             PlayerCloneEntry entry = this.players.get(playerId);
             return entry == null ? Optional.empty() : Optional.ofNullable(entry.activeBodyId);
+        }
+    }
+
+    public Optional<String> getActiveBodyName(UUID playerId) {
+        if (playerId == null) {
+            return Optional.empty();
+        }
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = this.players.get(playerId);
+            if (entry == null || entry.activeBodyName == null || entry.activeBodyName.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(entry.activeBodyName);
+        }
+    }
+
+    public void setActiveBodyName(UUID playerId, @Nullable String activeBodyName) {
+        Objects.requireNonNull(playerId, "playerId");
+        synchronized (this.lock) {
+            PlayerCloneEntry entry = getOrCreateEntry(playerId);
+            String sanitized = (activeBodyName != null && !activeBodyName.isBlank()) ? activeBodyName.trim() : null;
+            if (!Objects.equals(entry.activeBodyName, sanitized)) {
+                entry.activeBodyName = sanitized;
+                setDirty();
+            }
+        }
+    }
+
+    /**
+     * Checks whether any live clone record (other than {@code allowedBodyId}) is already bound to {@code (dimension, capsulePos)}.
+     */
+    public boolean isCapsuleOccupiedByOther(ResourceKey<Level> dimension, BlockPos capsulePos, @Nullable UUID allowedBodyId) {
+        if (dimension == null || capsulePos == null) {
+            return false;
+        }
+        synchronized (this.lock) {
+            for (PlayerCloneEntry entry : this.players.values()) {
+                for (CloneBodyRecord record : entry.bodies) {
+                    if (record.status() == CloneBodyStatus.DESTROYED) {
+                        continue;
+                    }
+                    if (record.dimension().equals(dimension) && capsulePos.equals(record.capsulePos())) {
+                        if (allowedBodyId == null || !allowedBodyId.equals(record.bodyId())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
     }
 
@@ -257,7 +315,13 @@ public final class CloneRegistrySavedData extends SavedData {
             if (entry == null || entry.bodies.isEmpty()) {
                 return List.of();
             }
-            return List.copyOf(entry.bodies);
+            List<CloneBodyRecord> out = new ArrayList<>(entry.bodies.size());
+            for (CloneBodyRecord record : entry.bodies) {
+                if (record.status() != CloneBodyStatus.DESTROYED) {
+                    out.add(record);
+                }
+            }
+            return List.copyOf(out);
         }
     }
 
@@ -367,6 +431,15 @@ public final class CloneRegistrySavedData extends SavedData {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(record, "record");
         synchronized (this.lock) {
+            if (record.status() == CloneBodyStatus.DESTROYED) {
+                removeBody(playerId, record.bodyId());
+                return;
+            }
+            // Enforce strict "1 clone = 1 capsule": never allow two distinct live clones at the same (dimension, capsulePos).
+            BlockPos pos = record.capsulePos();
+            if (pos != null && isCapsuleOccupiedByOther(record.dimension(), pos, record.bodyId())) {
+                return;
+            }
             PlayerCloneEntry entry = getOrCreateEntry(playerId);
             entry.upsert(record);
             setDirty();
@@ -510,7 +583,10 @@ public final class CloneRegistrySavedData extends SavedData {
             if (idx < 0) {
                 return false;
             }
-            entry.bodies.remove(idx);
+            CloneBodyRecord consumed = entry.bodies.remove(idx);
+            entry.activeBodyName = (consumed.customName() != null && !consumed.customName().isBlank())
+                    ? consumed.customName()
+                    : entry.activeBodyName;
             if (entry.activeBodyId != null) {
                 int oldIdx = entry.indexOf(entry.activeBodyId);
                 if (oldIdx >= 0) {
@@ -535,6 +611,19 @@ public final class CloneRegistrySavedData extends SavedData {
             UUID consumedTargetBodyId,
             @Nullable CloneBodyRecord storedPreviousBody
     ) {
+        return commitCapsuleSwap(playerId, consumedTargetBodyId, storedPreviousBody, null);
+    }
+
+    /**
+     * Atomically removes the consumed target clone (preserving its name as {@code activeBodyName})
+     * and stores the player's previous body record as {@link CloneBodyStatus#READY} inside the chosen capsule.
+     */
+    public boolean commitCapsuleSwap(
+            UUID playerId,
+            UUID consumedTargetBodyId,
+            @Nullable CloneBodyRecord storedPreviousBody,
+            @Nullable String newActiveBodyName
+    ) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(consumedTargetBodyId, "consumedTargetBodyId");
         synchronized (this.lock) {
@@ -546,7 +635,12 @@ public final class CloneRegistrySavedData extends SavedData {
             if (targetIdx < 0) {
                 return false;
             }
-            entry.bodies.remove(targetIdx);
+            CloneBodyRecord consumed = entry.bodies.remove(targetIdx);
+            String resolvedNewName = (newActiveBodyName != null && !newActiveBodyName.isBlank())
+                    ? newActiveBodyName.trim()
+                    : consumed.customName();
+            entry.activeBodyName = (resolvedNewName != null && !resolvedNewName.isBlank()) ? resolvedNewName : null;
+
             if (consumedTargetBodyId.equals(entry.preferredRespawnBodyId)) {
                 entry.preferredRespawnBodyId = null;
             }
@@ -554,9 +648,13 @@ public final class CloneRegistrySavedData extends SavedData {
                 entry.activeBodyId = null;
             }
             if (storedPreviousBody != null) {
-                // Remove any stale destroyed record occupying the destination capsule position.
+                // Enforce strict "1 clone = 1 capsule": remove any stale record at the destination pos for this player,
+                // and refuse to overwrite a live clone belonging to a different player.
                 BlockPos storePos = storedPreviousBody.capsulePos();
                 if (storePos != null) {
+                    if (isCapsuleOccupiedByOther(storedPreviousBody.dimension(), storePos, storedPreviousBody.bodyId())) {
+                        return false;
+                    }
                     entry.bodies.removeIf(r -> r.status() == CloneBodyStatus.DESTROYED
                             && r.dimension().equals(storedPreviousBody.dimension())
                             && storePos.equals(r.capsulePos()));
@@ -579,6 +677,8 @@ public final class CloneRegistrySavedData extends SavedData {
     private static final class PlayerCloneEntry {
         @Nullable
         UUID activeBodyId;
+        @Nullable
+        String activeBodyName;
         @Nullable
         UUID preferredRespawnBodyId;
         final List<CloneBodyRecord> bodies = new ArrayList<>();

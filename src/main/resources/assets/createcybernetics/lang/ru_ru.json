@@ -1000,6 +1000,8 @@
   "gui.createcybernetics.clone_capsule.label.growth": "Рост: %s%%",
   "gui.createcybernetics.clone_capsule.label.humanity": "Человечность: %s",
   "gui.createcybernetics.clone_capsule.label.data_integrity": "Целостность: %s",
+  "gui.createcybernetics.clone_capsule.label.owner": "Владелец: %s",
+  "message.createcybernetics.clone_capsule.not_owner": "Эта капсула принадлежит %s.",
   "message.createcybernetics.clone_capsule.install_fail.empty": "Капсула пуста.",
   "message.createcybernetics.clone_capsule.install_fail.not_owner": "Вы не владелец этой капсулы.",
   "message.createcybernetics.clone_capsule.install_fail.wrong_status": "Нельзя ставить импланты при статусе тела: %s.",

@@ -90,7 +90,14 @@ public final class ClonePayloadHandler {
         }
 
         UUID ownerUuid = capsule.getOwnerUuid();
-        if (ownerUuid != null && !ownerUuid.equals(player.getUUID()) && !player.hasPermissions(2)) {
+        if (ownerUuid != null && !ownerUuid.equals(player.getUUID())) {
+            String displayOwner = (capsule.getOwnerName() != null && !capsule.getOwnerName().isBlank())
+                    ? capsule.getOwnerName()
+                    : "another player";
+            player.displayClientMessage(
+                    Component.translatable("message.createcybernetics.clone_capsule.not_owner", displayOwner),
+                    true
+            );
             return;
         }
 

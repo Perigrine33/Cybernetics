@@ -201,6 +201,25 @@ public final class CloneTransferService {
             );
         }
 
+        // Strict ownership & "1 clone = 1 capsule" verification on destination capsule BE.
+        CloningCapsuleBlockEntity targetBe = getCapsuleBlockEntity(targetLevel, targetCapsulePos);
+        if (targetBe != null) {
+            if (targetBe.getOwnerUuid() != null && !targetBe.getOwnerUuid().equals(playerId)) {
+                return CloneTransferResult.failure(
+                        CloneTransferResult.Status.TARGET_NOT_READY,
+                        targetBodyId,
+                        "Target clone capsule belongs to another player"
+                );
+            }
+            if (targetBe.getStoredBodyId() != null && !targetBe.getStoredBodyId().equals(targetBodyId)) {
+                return CloneTransferResult.failure(
+                        CloneTransferResult.Status.TARGET_NOT_READY,
+                        targetBodyId,
+                        "Target clone capsule is occupied by a different clone"
+                );
+            }
+        }
+
         return executeValidatedTransfer(player, server, registry, target, targetLevel, targetCapsulePos, sourceDimension, sourceCapsulePos, emergency);
     }
 
@@ -358,7 +377,10 @@ public final class CloneTransferService {
                 ServerLevel sourceLevel = server.getLevel(explicitSourceDimension);
                 if (sourceLevel != null && isCapsuleWorking(sourceLevel, explicitSourceCapsulePos)) {
                     CloningCapsuleBlockEntity sourceBe = getCapsuleBlockEntity(sourceLevel, explicitSourceCapsulePos);
-                    if (sourceBe != null && sourceBe.getStoredBodyId() == null) {
+                    if (sourceBe != null
+                            && (sourceBe.getOwnerUuid() == null || sourceBe.getOwnerUuid().equals(playerId))
+                            && sourceBe.getStoredBodyId() == null
+                            && !registry.isCapsuleOccupiedByOther(explicitSourceDimension, explicitSourceCapsulePos, null)) {
                         storeDim = explicitSourceDimension;
                         storePos = explicitSourceCapsulePos;
                         storeLevel = sourceLevel;
@@ -376,14 +398,19 @@ public final class CloneTransferService {
         ExpansionPlayerState currentExpansion = ExpansionAttachments.get(player);
         CompoundTag expansionNbt = currentExpansion.serializeNBT(provider);
 
-        String storedName = "Body #" + (registry.getBodyCount(playerId) + 1);
-        if (storePos.equals(targetCapsulePos) && storeDim.equals(target.dimension())) {
-            storedName = target.customName().equals("Original") ? "Original" : ("Prev (" + storedName + ")");
-        }
+        // Preserve body A's own customName when saving it into the capsule (never overwrite with B's name).
+        String previousBodyName = registry.getActiveBody(playerId)
+                .map(CloneBodyRecord::customName)
+                .or(() -> registry.getActiveBodyName(playerId))
+                .filter(s -> s != null && !s.isBlank())
+                .orElseGet(() -> {
+                    String profileName = player.getGameProfile().getName();
+                    return (profileName != null && !profileName.isBlank()) ? profileName : "Original";
+                });
 
         CloneBodyRecord previousBodyRecord = new CloneBodyRecord(
                 UUID.randomUUID(),
-                storedName,
+                previousBodyName,
                 storeDim,
                 storePos,
                 cyberwareNbt,
@@ -495,10 +522,10 @@ public final class CloneTransferService {
                 player.getFoodData().setSaturation(target.saturation());
             }
 
-            // Commit atomically in SavedData.
+            // Commit atomically in SavedData (preserving B's name as activeBodyName and A's name in previousSnapshot).
             boolean committed = emergency
                     ? registry.commitEmergencyRespawn(playerId, target.bodyId())
-                    : registry.commitCapsuleSwap(playerId, target.bodyId(), previousSnapshot);
+                    : registry.commitCapsuleSwap(playerId, target.bodyId(), previousSnapshot, target.customName());
             if (!committed) {
                 return CloneTransferResult.failure(
                         CloneTransferResult.Status.TRANSFER_FAILED,
@@ -537,9 +564,10 @@ public final class CloneTransferService {
             // Clear transient per-player heart caches so old adrenaline/kinetic state cannot leak into the new body.
             HeartExpansionEvents.clearTransientState(playerId);
 
-            // Sync cyberware & expansion state payloads after teleport so cross-dimension respawns receive fresh data.
+            // Sync cyberware, expansion state, and clone list payloads after teleport so multiplayer clients stay exact.
             ModAttachments.syncCyberware(player);
             ExpansionAttachments.syncNow(player);
+            com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads.sendCloneList(player);
 
             return CloneTransferResult.success(previousSnapshot.bodyId(), target.bodyId());
         } catch (RuntimeException ex) {

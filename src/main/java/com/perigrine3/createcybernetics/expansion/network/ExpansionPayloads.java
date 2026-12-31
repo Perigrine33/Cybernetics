@@ -333,7 +333,7 @@ public final class ExpansionPayloads {
         List<CloneBodyEntry> entries = new ArrayList<>(limit);
         for (int i = 0; i < limit; i++) {
             CloneBodyRecord record = records.get(i);
-            if (record == null) {
+            if (record == null || record.status() == CloneBodyStatus.DESTROYED) {
                 continue;
             }
             entries.add(buildCloneBodyEntry(player, server, record));

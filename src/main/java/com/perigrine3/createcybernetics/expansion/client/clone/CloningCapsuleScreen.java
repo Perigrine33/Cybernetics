@@ -659,6 +659,15 @@ public class CloningCapsuleScreen extends AbstractContainerScreen<CloningCapsule
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         drawScaledText(g, this.title, 7, 4, COL_BRASS, 0.88F);
+        CloningCapsuleBlockEntity be = this.menu.getBlockEntity();
+        String ownerName = (be != null && be.getOwnerName() != null && !be.getOwnerName().isBlank())
+                ? be.getOwnerName()
+                : null;
+        if (ownerName != null) {
+            Component ownerLabel = Component.translatable("gui.createcybernetics.clone_capsule.label.owner", ownerName);
+            int ownerX = this.imageWidth - 22 - Math.round(this.font.width(ownerLabel) * 0.68F);
+            drawScaledText(g, ownerLabel, ownerX, 5, COL_TEXT_MUTED, 0.68F);
+        }
         drawScaledText(g, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, COL_TEXT_MUTED, 0.78F);
     }
 
