@@ -154,7 +154,11 @@ public class CloningCapsuleMenu extends AbstractContainerMenu {
             if (stack.getItem() instanceof ICyberwareItem) {
                 if (!player.level().isClientSide && player instanceof ServerPlayer sp) {
                     CloningCapsuleBlockEntity be = getBlockEntity();
-                    if (be != null && be.tryAutoInstallImplant(sp, stack)) {
+                    ItemStack attempt = copy.copy();
+                    if (be != null && be.tryAutoInstallImplant(sp, attempt)) {
+                        if (!sp.getAbilities().instabuild && attempt.getCount() < copy.getCount()) {
+                            stack.shrink(copy.getCount() - attempt.getCount());
+                        }
                         if (stack.isEmpty()) {
                             slot.setByPlayer(ItemStack.EMPTY);
                         } else {
@@ -162,9 +166,10 @@ public class CloningCapsuleMenu extends AbstractContainerMenu {
                         }
                         ExpansionPayloads.sendCloneList(sp);
                         broadcastChanges();
-                        return copy;
                     }
                 }
+                // Always return EMPTY after custom-installing 1 implant so AbstractContainerMenu.doClick
+                // cannot loop infinitely (especially in Creative mode where instabuild skips shrinking).
                 return ItemStack.EMPTY;
             }
 
