@@ -14,10 +14,16 @@ import java.util.UUID;
 public final class HeavyKnucklesClientAnimation {
 
     private static final float SMASH_DURATION_TICKS = 10.0F;
-    private static final float RAISE_DISTANCE = 1.0F;
+    private static final float RAISE_DISTANCE = 2.0F;
+    private static final float RAISE_ARM_ANGLE_DEG = -55.0F;
+    private static final float RAISE_BLEND_IN_SPEED = 0.25F;
+    private static final float RAISE_BLEND_OUT_SPEED = 0.35F;
 
     private static final Map<UUID, Float> LAST_ATTACK_PROGRESS = new HashMap<>();
     private static final Map<UUID, Integer> SMASH_START_TICK = new HashMap<>();
+    private static final Map<UUID, Float> PREV_RAISE_BLEND = new HashMap<>();
+    private static final Map<UUID, Float> CURR_RAISE_BLEND = new HashMap<>();
+    private static final Map<UUID, Integer> LAST_BLEND_TICK = new HashMap<>();
 
     private HeavyKnucklesClientAnimation() {}
 
@@ -39,8 +45,9 @@ public final class HeavyKnucklesClientAnimation {
             return;
         }
 
-        if (HeavyKnucklesItem.canSmash(player)) {
-            applyRaiseArms(model, player);
+        float raiseBlend = updateAndSampleRaiseBlend(player, partialTick);
+        if (raiseBlend > 0.001F) {
+            applyRaisePose(model, raiseBlend);
         }
     }
 
@@ -55,6 +62,9 @@ public final class HeavyKnucklesClientAnimation {
         if (!HeavyKnucklesItem.canUseHeavyKnuckles(player)) {
             LAST_ATTACK_PROGRESS.remove(id);
             SMASH_START_TICK.remove(id);
+            PREV_RAISE_BLEND.remove(id);
+            CURR_RAISE_BLEND.remove(id);
+            LAST_BLEND_TICK.remove(id);
             return;
         }
 
@@ -88,13 +98,32 @@ public final class HeavyKnucklesClientAnimation {
         return elapsed / 20.0F;
     }
 
-    private static void applyRaiseArms(PlayerModel<?> model, AbstractClientPlayer player) {
-        applyRaisePose(model, getRaiseProgress(player));
+    private static float updateAndSampleRaiseBlend(AbstractClientPlayer player, float partialTick) {
+        UUID id = player.getUUID();
+        int tick = player.tickCount;
+        Integer lastTick = LAST_BLEND_TICK.get(id);
+        float prev = PREV_RAISE_BLEND.getOrDefault(id, 0.0F);
+        float curr = CURR_RAISE_BLEND.getOrDefault(id, 0.0F);
+
+        if (lastTick == null || lastTick != tick) {
+            float target = HeavyKnucklesItem.canSmash(player) ? getRaiseProgress(player) : 0.0F;
+            float speed = target > curr ? RAISE_BLEND_IN_SPEED : RAISE_BLEND_OUT_SPEED;
+            prev = curr;
+            curr = Mth.lerp(speed, curr, target);
+            if (target <= 0.0F && curr < 0.005F) {
+                curr = 0.0F;
+            }
+            PREV_RAISE_BLEND.put(id, prev);
+            CURR_RAISE_BLEND.put(id, curr);
+            LAST_BLEND_TICK.put(id, tick);
+        }
+
+        return Mth.lerp(Mth.clamp(partialTick, 0.0F, 1.0F), prev, curr);
     }
 
     static void applyRaisePose(PlayerModel<?> model, float progress) {
         PlayerAnimationPoseState.beginEffect(model, PlayerAnimationPoseState.Effect.HEAVY_KNUCKLES);
-        float raised = degrees(-135.0F);
+        float raised = degrees(RAISE_ARM_ANGLE_DEG);
 
         model.rightArm.xRot = Mth.lerp(progress, model.rightArm.xRot, raised);
         model.leftArm.xRot = Mth.lerp(progress, model.leftArm.xRot, raised);
@@ -110,7 +139,7 @@ public final class HeavyKnucklesClientAnimation {
         PlayerAnimationPoseState.beginEffect(model, PlayerAnimationPoseState.Effect.HEAVY_KNUCKLES);
         float headRotation = sampleFour(time, 0.0F, 0.0F, 0.05F, 22.5F, 0.10F, 22.5F, 0.25F, 0.0F);
         float bodyRotation = sampleFour(time, 0.0F, 0.0F, 0.05F, 37.5F, 0.10F, 37.5F, 0.25F, 0.0F);
-        float armRotation = sampleFour(time, 0.0F, -135.0F, 0.05F, -62.5F, 0.10F, -52.5F, 0.25F, 0.0F);
+        float armRotation = sampleFour(time, 0.0F, RAISE_ARM_ANGLE_DEG, 0.05F, -62.5F, 0.10F, -52.5F, 0.25F, 0.0F);
 
         float headY = sampleFour(time, 0.0F, 0.0F, 0.05F, -3.0F, 0.10F, -3.0F, 0.25F, 0.0F);
         float headZ = sampleFour(time, 0.0F, 0.0F, 0.05F, -7.0F, 0.10F, -7.0F, 0.25F, 0.0F);
@@ -142,6 +171,9 @@ public final class HeavyKnucklesClientAnimation {
     public static void clear() {
         LAST_ATTACK_PROGRESS.clear();
         SMASH_START_TICK.clear();
+        PREV_RAISE_BLEND.clear();
+        CURR_RAISE_BLEND.clear();
+        LAST_BLEND_TICK.clear();
     }
 
     private static void syncOuterLayers(PlayerModel<?> model) {

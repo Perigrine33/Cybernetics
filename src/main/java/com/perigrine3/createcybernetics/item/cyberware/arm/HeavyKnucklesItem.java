@@ -150,19 +150,15 @@ public class HeavyKnucklesItem extends Item implements ICyberwareItem {
             return false;
         }
 
-        if (player.onGround()) {
+        if (player.onGround() || player.isInWater() || player.isFallFlying()) {
             return false;
         }
 
-        if (player.isFallFlying()) {
+        if (player.fallDistance < MIN_SMASH_FALL_DISTANCE) {
             return false;
         }
 
-        if (player.fallDistance <= MIN_SMASH_FALL_DISTANCE) {
-            return false;
-        }
-
-        return player.getDeltaMovement().y < 0.0D;
+        return player.getDeltaMovement().y < -0.15D;
     }
 
     public static boolean hasFunctionalHeavyKnuckles(Player player) {
