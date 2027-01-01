@@ -2,7 +2,7 @@
   "type": "minecraft:smelting",
   "category": "misc",
   "cookingtime": 200,
-  "experience": 0.35,
+  "experience": 0.25,
   "group": "titanium",
   "ingredient": {
     "item": "createcybernetics:rawtitanium"

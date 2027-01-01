@@ -1097,6 +1097,27 @@ public class ModItems {
             }
     );
 
+    public static final DeferredItem<Item> DATA_SHARD_INFOLOG_MULTIOPTIC_WARNING = ITEMS.register("data_shard_infolog_multioptic_warning",
+            () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
+                    new DyedItemColor(0x303030, false)),
+
+                    "item.createcybernetics.data_shard_infolog_multioptic_warning.title",
+                    "item.createcybernetics.data_shard_infolog_multioptic_warning.text",
+
+                    true
+            ) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc"));
+
+                    Component key = com.perigrine3.createcybernetics.client.ModKeyMappings.INFOLOG.get().getTranslatedKeyMessage();
+                    tooltipComponents.add(Component.translatable("item.createcybernetics.data_shard_infolog.desc2", key));
+
+                    super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+                }
+            }
+    );
+
     public static final DeferredItem<Item> DATA_SHARD_INFOLOG_THE_NETHER_HISTORY = ITEMS.register("data_shard_infolog_the_nether_history",
             () -> new InfologDataShardItem(new Item.Properties().stacksTo(1).component(DataComponents.DYED_COLOR,
                     new DyedItemColor(0x303030, false)),
