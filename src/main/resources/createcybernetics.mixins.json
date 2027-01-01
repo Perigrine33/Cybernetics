@@ -27,6 +27,7 @@
     "ProjectileInaccuracyMixin",
     "QuickhackExecutorFaradayMixin",
     "RaidMixin",
+    "SurgeryControllerHydraulicMixin",
     "TechnomancerMansionMixin",
     "SculkSensorVibrationUserMixin",
     "SculkShriekerVibrationUserMixin",

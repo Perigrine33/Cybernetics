@@ -48,24 +48,23 @@ public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
 
     @Override
     public Set<Item> requiresCyberware(ItemStack installedStack, CyberwareSlot slot) {
-        return Set.of(ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get());
+        // Cross-slot requirements (LUNGS Hydraulic Module + SKIN Isothermal/Metal Plating)
+        // are validated by SurgeryControllerHydraulicMixin using staged-aware OR logic,
+        // because base SurgeryController only searches the target MUSCLE slot.
+        return Set.of();
     }
 
     @Override
     public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
-        return Set.of(HeavyChromeHelper.HYDRAULIC_SKIN_PLATING_TAG);
+        return Set.of();
     }
 
     @Override
     public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
         return Set.of(
-                ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(),
-                ModItems.SCAVENGED_SYNTHMUSCLE.get(),
                 ModItems.WETWARE_RAVAGERTENDONS.get(),
                 ModItems.WETWARE_GOOEYMUSCLE.get(),
                 ModItems.WETWARE_ELECTROCYTEMUSCLE.get(),
-                ModItems.BODYPART_MUSCLE.get(),
-                ModItems.BODYPART_SCULKMUSCLE.get(),
                 ModItems.SKINUPGRADES_SYNTHSKIN.get(),
                 ModItems.SCAVENGED_SYNTHSKIN.get()
         );

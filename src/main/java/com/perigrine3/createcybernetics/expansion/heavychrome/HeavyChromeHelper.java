@@ -8,18 +8,22 @@ import com.perigrine3.createcybernetics.common.capabilities.CyberwareAccess;
 import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.ExpansionItems;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import com.perigrine3.createcybernetics.item.ModItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -193,6 +197,89 @@ public final class HeavyChromeHelper {
             return false;
         }
         return hasPoweredInSlot(entity, CyberwareSlot.MUSCLE, ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get());
+    }
+
+    /**
+     * Validates Hydraulic Musculature installation against the effective post-surgery configuration
+     * (combining currently installed cyberware with staged installs and marked removals in the same surgery).
+     * Returns {@code null} if valid, or a localized error message explaining why installation was rejected.
+     */
+    @Nullable
+    public static Component validateHydraulicMusculatureSurgery(
+            @Nullable PlayerCyberwareData data,
+            @Nullable IItemHandler surgeonInventory,
+            @Nullable boolean[] staged,
+            @Nullable boolean[] markedForRemoval,
+            @Nullable ItemStack installingStack
+    ) {
+        if (installingStack == null || !installingStack.is(ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get())) {
+            return null;
+        }
+        boolean hasModule = hasEffectiveInSlot(
+                data, surgeonInventory, staged, markedForRemoval, CyberwareSlot.LUNGS,
+                stack -> stack.is(ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get())
+        );
+        if (!hasModule) {
+            return Component.translatable("message.createcybernetics.hydraulic_muscle.reject.missing_module")
+                    .withStyle(ChatFormatting.RED);
+        }
+        boolean hasSynthSkin = hasEffectiveInSlot(
+                data, surgeonInventory, staged, markedForRemoval, CyberwareSlot.SKIN,
+                stack -> stack.is(ModItems.SKINUPGRADES_SYNTHSKIN.get())
+                        || stack.is(ModItems.SCAVENGED_SYNTHSKIN.get())
+        );
+        if (hasSynthSkin) {
+            return Component.translatable("message.createcybernetics.hydraulic_muscle.reject.synthskin")
+                    .withStyle(ChatFormatting.RED);
+        }
+        boolean hasPlating = hasEffectiveInSlot(
+                data, surgeonInventory, staged, markedForRemoval, CyberwareSlot.SKIN,
+                stack -> stack.is(HYDRAULIC_SKIN_PLATING_TAG)
+                        || stack.is(ModItems.SKINUPGRADES_NETHERITEPLATING.get())
+                        || stack.is(ModItems.SKINUPGRADES_METALPLATING.get())
+        );
+        if (!hasPlating) {
+            return Component.translatable("message.createcybernetics.hydraulic_muscle.reject.missing_plating")
+                    .withStyle(ChatFormatting.RED);
+        }
+        return null;
+    }
+
+    private static boolean hasEffectiveInSlot(
+            @Nullable PlayerCyberwareData data,
+            @Nullable IItemHandler surgeonInventory,
+            @Nullable boolean[] staged,
+            @Nullable boolean[] markedForRemoval,
+            CyberwareSlot slot,
+            java.util.function.Predicate<ItemStack> matcher
+    ) {
+        int size = RobosurgeonSlotMap.mappedSize(slot);
+        for (int i = 0; i < size; i++) {
+            int invIndex = RobosurgeonSlotMap.toInventoryIndex(slot, i);
+            ItemStack effective = ItemStack.EMPTY;
+            if (surgeonInventory != null
+                    && staged != null
+                    && invIndex >= 0
+                    && invIndex < surgeonInventory.getSlots()
+                    && invIndex < staged.length
+                    && staged[invIndex]) {
+                effective = surgeonInventory.getStackInSlot(invIndex);
+            } else if (markedForRemoval != null
+                    && invIndex >= 0
+                    && invIndex < markedForRemoval.length
+                    && markedForRemoval[invIndex]) {
+                effective = ItemStack.EMPTY;
+            } else if (data != null) {
+                InstalledCyberware inst = data.get(slot, i);
+                if (inst != null && !inst.isBroken() && inst.getItem() != null) {
+                    effective = inst.getItem();
+                }
+            }
+            if (!effective.isEmpty() && matcher.test(effective)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean hasHeavyLegs(@Nullable LivingEntity entity) {
