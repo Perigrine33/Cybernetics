@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.expansion;
 
+import com.perigrine3.createcybernetics.expansion.clone.CloneDataChipItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.AdaptiveNightVisionItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.EngineerLensItem;
 import com.perigrine3.createcybernetics.expansion.item.eyes.MineralSonarItem;
@@ -112,6 +113,12 @@ public final class ExpansionItems {
     public static final DeferredItem<Item> BRAINUPGRADES_BRAIN_FILTER = ITEMS.register(
             "brainupgrades_brain_filter",
             () -> new BrainFilterItem(new Item.Properties().stacksTo(1))
+    );
+
+    // Cloning Data Chip (technical guide for the Cloning Capsule)
+    public static final DeferredItem<Item> CLONE_DATA_CHIP = ITEMS.register(
+            ExpansionIds.of("clone_data_chip").getPath(),
+            () -> new CloneDataChipItem(new Item.Properties().stacksTo(1))
     );
 
     private ExpansionItems() {

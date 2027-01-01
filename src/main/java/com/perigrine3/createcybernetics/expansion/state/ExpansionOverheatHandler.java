@@ -50,35 +50,37 @@ public final class ExpansionOverheatHandler {
             }
         }
 
-        float maxOverheat = (float) Math.min(ExpansionPlayerState.MAX_OVERHEAT, ExpansionConfig.OVERHEAT.maxOverheat.get());
-        float passiveCool = ExpansionConfig.OVERHEAT.passiveCoolPerTick.get().floatValue();
-        if (passiveCool > 0.0F && state.getOverheat() > ExpansionPlayerState.MIN_OVERHEAT) {
-            state.coolOverheat(passiveCool);
-        }
-        if (state.getOverheat() > maxOverheat) {
-            state.setOverheat(maxOverheat);
-        }
-
-        float heat = state.getOverheat();
-        float lockoutThreshold = ExpansionConfig.OVERHEAT.overheatLockoutThreshold.get().floatValue();
-        float resumeThreshold = ExpansionConfig.OVERHEAT.overheatResumeThreshold.get().floatValue();
-
-        if (!state.isOverheatLockedOut() && heat >= lockoutThreshold) {
-            state.setOverheatLockedOut(true);
-            if (state.isThermalVisionActive()) {
-                state.setThermalVisionActive(false);
+        if (state.getOverheat() > ExpansionPlayerState.MIN_OVERHEAT || state.isOverheatLockedOut()) {
+            float maxOverheat = (float) Math.min(ExpansionPlayerState.MAX_OVERHEAT, ExpansionConfig.OVERHEAT.maxOverheat.get());
+            float passiveCool = ExpansionConfig.OVERHEAT.passiveCoolPerTick.get().floatValue();
+            if (passiveCool > 0.0F && state.getOverheat() > ExpansionPlayerState.MIN_OVERHEAT) {
+                state.coolOverheat(passiveCool);
             }
-            immediateSync = true;
-        } else if (state.isOverheatLockedOut() && heat <= resumeThreshold) {
-            state.setOverheatLockedOut(false);
-            immediateSync = true;
-        }
+            if (state.getOverheat() > maxOverheat) {
+                state.setOverheat(maxOverheat);
+            }
 
-        if (isSecondTick) {
-            double damageThreshold = ExpansionConfig.OVERHEAT.overheatDamageThreshold.get();
-            double damagePerSecond = ExpansionConfig.OVERHEAT.overheatDamagePerSecond.get();
-            if (damagePerSecond > 0.0D && state.getOverheat() >= damageThreshold) {
-                player.hurt(player.damageSources().generic(), (float) damagePerSecond);
+            float heat = state.getOverheat();
+            float lockoutThreshold = ExpansionConfig.OVERHEAT.overheatLockoutThreshold.get().floatValue();
+            float resumeThreshold = ExpansionConfig.OVERHEAT.overheatResumeThreshold.get().floatValue();
+
+            if (!state.isOverheatLockedOut() && heat >= lockoutThreshold) {
+                state.setOverheatLockedOut(true);
+                if (state.isThermalVisionActive()) {
+                    state.setThermalVisionActive(false);
+                }
+                immediateSync = true;
+            } else if (state.isOverheatLockedOut() && heat <= resumeThreshold) {
+                state.setOverheatLockedOut(false);
+                immediateSync = true;
+            }
+
+            if (isSecondTick) {
+                double damageThreshold = ExpansionConfig.OVERHEAT.overheatDamageThreshold.get();
+                double damagePerSecond = ExpansionConfig.OVERHEAT.overheatDamagePerSecond.get();
+                if (damagePerSecond > 0.0D && state.getOverheat() >= damageThreshold) {
+                    player.hurt(player.damageSources().generic(), (float) damagePerSecond);
+                }
             }
         }
 

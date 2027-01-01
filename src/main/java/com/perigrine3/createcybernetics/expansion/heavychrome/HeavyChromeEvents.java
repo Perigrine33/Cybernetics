@@ -1,5 +1,7 @@
 package com.perigrine3.createcybernetics.expansion.heavychrome;
 
+import com.perigrine3.createcybernetics.api.CyberwareSlot;
+import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
@@ -9,8 +11,10 @@ import com.perigrine3.createcybernetics.common.quickhack.QuickhackExecutionResul
 import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
+import com.perigrine3.createcybernetics.expansion.ExpansionItems;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -23,6 +27,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -30,6 +35,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +74,21 @@ public final class HeavyChromeEvents {
 
     // Tracks entities currently receiving Hydraulic Musculature Strength/Haste effects so deactivation clears cleanly.
     private static final Set<UUID> HYDRAULIC_EFFECTS_ACTIVE = ConcurrentHashMap.newKeySet();
+
+    // Tracks players whose legacy pre-rebuild Hydraulic Musculature modifiers have already been scrubbed this session.
+    private static final Set<UUID> LEGACY_SCRUBBED_PLAYERS = ConcurrentHashMap.newKeySet();
+
+    // Per-player snapshot of the last evaluated tick state to avoid redundant slot scans and humanity recomputes.
+    private static final Map<UUID, CachedTickState> LAST_TICK_STATE = new ConcurrentHashMap<>();
+
+    private static final class CachedTickState {
+        int loadoutVersion = Integer.MIN_VALUE;
+        int brainFilterCostLoadoutVersion = Integer.MIN_VALUE;
+        boolean hasEnergy = false;
+        boolean empActive = false;
+        boolean overheatLockedOut = false;
+        boolean hasAnyHeavyChrome = false;
+    }
 
     private HeavyChromeEvents() {
     }
@@ -125,10 +146,13 @@ public final class HeavyChromeEvents {
         if (player == null) {
             return;
         }
+        UUID uuid = player.getUUID();
+        LEGACY_SCRUBBED_PLAYERS.remove(uuid);
+        LAST_TICK_STATE.remove(uuid);
         clearHydraulicMusculatureState(player);
         clearHeavyLegsModifiers(player);
         clearBrainFilterState(player);
-        updateHeavyChromeForPlayer(player);
+        updateHeavyChromeForPlayer(player, true);
     }
 
     public static void clearBrainFilterState(@Nullable Player player) {
@@ -189,11 +213,23 @@ public final class HeavyChromeEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            UUID uuid = player.getUUID();
+            LEGACY_SCRUBBED_PLAYERS.remove(uuid);
+            LAST_TICK_STATE.remove(uuid);
+            clearLegacyHydraulicMusculatureModifiers(player);
+            LEGACY_SCRUBBED_PLAYERS.add(uuid);
+            updateHeavyChromeForPlayer(player, true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        updateHeavyChromeForPlayer(player);
+        updateHeavyChromeForPlayer(player, false);
     }
 
     @SubscribeEvent(priority = EventPriority.NORMAL)
@@ -224,9 +260,19 @@ public final class HeavyChromeEvents {
         UUID uuid = event.getEntity().getUUID();
         LAST_BRAIN_FILTER_DISCOUNT.remove(uuid);
         HYDRAULIC_EFFECTS_ACTIVE.remove(uuid);
+        LEGACY_SCRUBBED_PLAYERS.remove(uuid);
+        LAST_TICK_STATE.remove(uuid);
     }
 
-    private static void updateHeavyChromeForPlayer(ServerPlayer player) {
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LAST_BRAIN_FILTER_DISCOUNT.clear();
+        HYDRAULIC_EFFECTS_ACTIVE.clear();
+        LEGACY_SCRUBBED_PLAYERS.clear();
+        LAST_TICK_STATE.clear();
+    }
+
+    private static void updateHeavyChromeForPlayer(ServerPlayer player, boolean force) {
         if (!player.hasData(ModAttachments.CYBERWARE)) {
             return;
         }
@@ -235,24 +281,88 @@ public final class HeavyChromeEvents {
             return;
         }
 
-        // Always scrub any legacy Attributes.SCALE / attribute modifiers from pre-rebuild versions.
-        clearLegacyHydraulicMusculatureModifiers(player);
+        UUID uuid = player.getUUID();
+
+        // Scrub legacy Attributes.SCALE / attribute modifiers once per session instead of 7 attribute lookups every tick.
+        if (LEGACY_SCRUBBED_PLAYERS.add(uuid)) {
+            clearLegacyHydraulicMusculatureModifiers(player);
+        }
+
+        boolean empActive = player.hasEffect(ModEffects.EMP);
+        boolean hasEnergy = data.getEnergyStored() > 0;
+        boolean overheatLockedOut = player.hasData(ExpansionAttachments.EXPANSION_STATE)
+                && ExpansionAttachments.get(player).isOverheatLockedOut();
+        int loadoutVersion = data.getLoadoutVersion();
+
+        CachedTickState cached = LAST_TICK_STATE.computeIfAbsent(uuid, ignored -> new CachedTickState());
+        boolean stateChanged = force
+                || cached.loadoutVersion != loadoutVersion
+                || cached.hasEnergy != hasEnergy
+                || cached.empActive != empActive
+                || cached.overheatLockedOut != overheatLockedOut;
+
+        // Always scrub EMP immediately if present; otherwise skip full slot evaluation unless state changed
+        // or the periodic refresh interval elapsed (10 ticks when active chrome is present, 20 ticks when idle).
+        if (!stateChanged && !empActive) {
+            int interval = cached.hasAnyHeavyChrome ? 10 : 20;
+            if ((player.tickCount % interval) != 0) {
+                return;
+            }
+        }
+
+        cached.loadoutVersion = loadoutVersion;
+        cached.hasEnergy = hasEnergy;
+        cached.empActive = empActive;
+        cached.overheatLockedOut = overheatLockedOut;
+
+        // Single-pass scan directly over PlayerCyberwareData (eliminates repeated CyberwareAccess lookups per tick).
+        Map<CyberwareSlot, InstalledCyberware[]> allSlots = data.getAll();
+        boolean hasSynthSkin = data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN)
+                || data.hasSpecificItem(ModItems.SCAVENGED_SYNTHSKIN.get(), CyberwareSlot.SKIN);
+        boolean hasPlating = hasHydraulicSkinPlating(data, allSlots);
+        boolean hasHydraulicModule = hasItemInSlot(data, allSlots, CyberwareSlot.LUNGS, ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get());
+        boolean hydraulicPressureActive = !empActive && hasEnergy && hasHydraulicModule;
+        boolean hasHydraulicMuscle = hasItemInSlot(data, allSlots, CyberwareSlot.MUSCLE, ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get());
+        boolean hydraulicMuscleActive = hydraulicPressureActive && hasPlating && !hasSynthSkin && hasHydraulicMuscle;
+
+        Item heavyLegsItem = ExpansionItems.LEGUPGRADES_HEAVY_LEGS.get();
+        boolean hasLeftLeg = hasItemInSlot(data, allSlots, CyberwareSlot.LLEG, heavyLegsItem);
+        boolean hasRightLeg = hasItemInSlot(data, allSlots, CyberwareSlot.RLEG, heavyLegsItem);
+        boolean hasHeavyLegs = hasLeftLeg || hasRightLeg;
+        int activeLegs = 0;
+        if (hydraulicPressureActive && !hasSynthSkin) {
+            if (hasLeftLeg) {
+                activeLegs++;
+            }
+            if (hasRightLeg) {
+                activeLegs++;
+            }
+        }
+
+        Item brainFilterItem = ExpansionItems.BRAINUPGRADES_BRAIN_FILTER.get();
+        boolean hasBrainFilter = hasItemInSlot(data, allSlots, CyberwareSlot.BRAIN, brainFilterItem);
+        boolean brainFilterActive = !empActive && hasEnergy && hasBrainFilter;
+
+        boolean faradayActive = empActive && !overheatLockedOut && hasEnergy
+                && hasItemInSlot(data, allSlots, CyberwareSlot.BRAIN, ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT.get());
+
+        cached.hasAnyHeavyChrome = hasHydraulicModule || hasHydraulicMuscle || hasHeavyLegs || hasBrainFilter;
 
         // 1. Faraday Circuit: scrub pre-existing / command-applied EMP effect while active.
-        if (player.hasEffect(ModEffects.EMP) && HeavyChromeHelper.isFaradayActive(player)) {
+        if (faradayActive) {
             player.removeEffect(ModEffects.EMP);
+            cached.empActive = false;
         }
 
         // 2. Hydraulic Musculature: hidden-particle Strength & Haste (no Attributes.SCALE).
-        if (HeavyChromeHelper.isHydraulicMusculatureActive(player)) {
+        if (hydraulicMuscleActive) {
             applyHydraulicMusculatureEffects(player);
-        } else if (HYDRAULIC_EFFECTS_ACTIVE.remove(player.getUUID())) {
+        } else if (HYDRAULIC_EFFECTS_ACTIVE.remove(uuid)) {
             player.removeEffect(MobEffects.DAMAGE_BOOST);
             player.removeEffect(MobEffects.DIG_SPEED);
         }
 
         // 3. Heavy Legs attribute modifiers (per active leg, legacy support).
-        int activeLegs = HeavyChromeHelper.countActiveHeavyLegs(player);
         if (activeLegs > 0) {
             applyHeavyLegsModifiers(player, activeLegs);
         } else {
@@ -261,9 +371,8 @@ public final class HeavyChromeEvents {
 
         // 4. Heavy Legs cargo safety ejection when legs are removed.
         ExpansionPlayerState state = ExpansionAttachments.get(player);
-        boolean hasLegs = HeavyChromeHelper.hasHeavyLegs(player);
         boolean ejected = false;
-        if (!hasLegs && state.hasAnyCargo()) {
+        if (!hasHeavyLegs && state.hasAnyCargo()) {
             List<ItemStack> items = state.drainCargo();
             for (ItemStack stack : items) {
                 if (!stack.isEmpty()) {
@@ -276,15 +385,84 @@ public final class HeavyChromeEvents {
             ejected = true;
         }
 
-        // 5. Brain Filter dynamic -40% humanity discount.
-        updateBrainFilterDiscount(player, data);
+        // 5. Brain Filter dynamic -40% humanity discount (only recomputed when loadout changes or toggled).
+        updateBrainFilterDiscount(player, data, cached, loadoutVersion, brainFilterActive);
 
         // 6. Sync HUD status warning bitmask.
-        int newFlags = HeavyChromeHelper.computeHeavyChromeFlags(player);
+        int newFlags = 0;
+        if (hasBrainFilter && !brainFilterActive) {
+            newFlags |= ExpansionPlayerState.FLAG_BRAIN_FILTER_OFFLINE;
+        }
+        if (hasHeavyLegs) {
+            newFlags |= ExpansionPlayerState.FLAG_HAS_HEAVY_LEGS;
+        }
+        if (hasHydraulicMuscle || hasHeavyLegs) {
+            if (hasSynthSkin) {
+                newFlags |= ExpansionPlayerState.FLAG_HYDRAULIC_BLOCKED_BY_SKIN;
+            } else if (!hydraulicPressureActive) {
+                newFlags |= ExpansionPlayerState.FLAG_HYDRAULIC_OFFLINE;
+            }
+        }
         if (state.getHeavyChromeFlags() != newFlags || ejected) {
             state.setHeavyChromeFlags(newFlags);
             ExpansionAttachments.syncNow(player);
         }
+    }
+
+    private static boolean hasItemInSlot(
+            PlayerCyberwareData data,
+            Map<CyberwareSlot, InstalledCyberware[]> allSlots,
+            CyberwareSlot slot,
+            Item item
+    ) {
+        InstalledCyberware[] arr = allSlots.get(slot);
+        if (arr == null) {
+            return false;
+        }
+        for (int i = 0; i < arr.length; i++) {
+            InstalledCyberware cw = arr[i];
+            if (cw == null || cw.isBroken()) {
+                continue;
+            }
+            ItemStack st = cw.getItem();
+            if (st == null || st.isEmpty() || st.getItem() != item) {
+                continue;
+            }
+            if (!data.isEnabled(slot, i)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean hasHydraulicSkinPlating(
+            PlayerCyberwareData data,
+            Map<CyberwareSlot, InstalledCyberware[]> allSlots
+    ) {
+        InstalledCyberware[] arr = allSlots.get(CyberwareSlot.SKIN);
+        if (arr == null) {
+            return false;
+        }
+        for (int i = 0; i < arr.length; i++) {
+            InstalledCyberware cw = arr[i];
+            if (cw == null || cw.isBroken()) {
+                continue;
+            }
+            ItemStack st = cw.getItem();
+            if (st == null || st.isEmpty()) {
+                continue;
+            }
+            if (!data.isEnabled(CyberwareSlot.SKIN, i)) {
+                continue;
+            }
+            if (st.is(HeavyChromeHelper.HYDRAULIC_SKIN_PLATING_TAG)
+                    || st.is(ModItems.SKINUPGRADES_NETHERITEPLATING.get())
+                    || st.is(ModItems.SKINUPGRADES_METALPLATING.get())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void applyHydraulicMusculatureEffects(LivingEntity entity) {
@@ -326,22 +504,29 @@ public final class HeavyChromeEvents {
         CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.KNOCKBACK_RESISTANCE, MOD_HL_KNOCKBACK_RESIST, kbPerLeg * activeLegs, AttributeModifier.Operation.ADD_VALUE);
     }
 
-    private static void updateBrainFilterDiscount(ServerPlayer player, PlayerCyberwareData data) {
+    private static void updateBrainFilterDiscount(
+            ServerPlayer player,
+            PlayerCyberwareData data,
+            CachedTickState cached,
+            int loadoutVersion,
+            boolean brainFilterActive
+    ) {
         UUID uuid = player.getUUID();
-        if (!HeavyChromeHelper.isBrainFilterActive(player)) {
+        if (!brainFilterActive) {
             Integer prev = LAST_BRAIN_FILTER_DISCOUNT.put(uuid, 0);
+            cached.brainFilterCostLoadoutVersion = Integer.MIN_VALUE;
             if (prev == null || prev != 0) {
                 HumanityAttributeModifiers.clearBonus(player, BRAIN_FILTER_BONUS_KEY);
             }
             return;
         }
 
-        // Recompute discount immediately when offline->online, and every 5 ticks thereafter to catch implant swaps cleanly.
         Integer prev = LAST_BRAIN_FILTER_DISCOUNT.get(uuid);
-        if (prev != null && prev > 0 && (player.tickCount % 5) != 0) {
+        if (prev != null && prev > 0 && cached.brainFilterCostLoadoutVersion == loadoutVersion) {
             return;
         }
 
+        cached.brainFilterCostLoadoutVersion = loadoutVersion;
         double fraction = ExpansionConfig.SPEC.isLoaded()
                 ? ExpansionConfig.BRAIN_FILTER.humanityDiscountFraction.get()
                 : 0.40D;

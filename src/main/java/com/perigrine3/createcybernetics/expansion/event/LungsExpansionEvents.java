@@ -32,6 +32,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.UUID;
@@ -194,20 +195,53 @@ public final class LungsExpansionEvents {
             return;
         }
 
-        // Cryo Condenser: active overheat cooling or cold-biome low-energy slowness.
-        if (hasInstalled(player, ExpansionItems.LUNGSUPGRADES_CRYOCONDENSER.get())) {
-            int cryoEnergyPerTick = ExpansionConfig.SPEC.isLoaded()
-                    ? ExpansionConfig.CRYO_CONDENSER.energyPerTick.get()
-                    : DEFAULT_CRYO_ENERGY_PER_TICK;
-            if (isCryoCoolingActive(player)) {
+        // Cryo Condenser: single-pass scan over LUNGS for active overheat cooling or throttled cold-biome slowness.
+        Item cryoItem = ExpansionItems.LUNGSUPGRADES_CRYOCONDENSER.get();
+        boolean cryoInstalled = false;
+        boolean cryoPowered = false;
+        int energyStored = data.getEnergyStored();
+        for (int i = 0; i < CyberwareSlot.LUNGS.size; i++) {
+            InstalledCyberware cw = data.get(CyberwareSlot.LUNGS, i);
+            if (cw == null || cw.isBroken()) {
+                continue;
+            }
+            ItemStack stack = cw.getItem();
+            if (stack == null || stack.isEmpty() || stack.getItem() != cryoItem) {
+                continue;
+            }
+            if (!data.isEnabled(CyberwareSlot.LUNGS, i)) {
+                continue;
+            }
+            cryoInstalled = true;
+            if (cw.isPowered() && energyStored > 0) {
+                boolean energyOk = !(cryoItem instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                        && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.LUNGS))
+                        || energyStored > 0;
+                if (energyOk) {
+                    cryoPowered = true;
+                    break;
+                }
+            }
+        }
+        if (!cryoInstalled) {
+            return;
+        }
+
+        if (cryoPowered) {
+            ExpansionPlayerState state = ExpansionAttachments.get(player);
+            if (state.getOverheat() > ExpansionPlayerState.MIN_OVERHEAT) {
                 float cooling = (float) (ExpansionConfig.SPEC.isLoaded()
                         ? ExpansionConfig.CRYO_CONDENSER.coolingPerTick.get()
                         : DEFAULT_CRYO_COOLING_PER_TICK);
-                ExpansionPlayerState state = ExpansionAttachments.get(player);
-                if (cooling > 0.0F && state.getOverheat() > ExpansionPlayerState.MIN_OVERHEAT) {
+                if (cooling > 0.0F) {
                     state.coolOverheat(cooling);
                 }
-            } else if (data.getEnergyStored() < cryoEnergyPerTick * 20) {
+            }
+        } else if ((player.tickCount % 20) == 0) {
+            int cryoEnergyPerTick = ExpansionConfig.SPEC.isLoaded()
+                    ? ExpansionConfig.CRYO_CONDENSER.energyPerTick.get()
+                    : DEFAULT_CRYO_ENERGY_PER_TICK;
+            if (energyStored < cryoEnergyPerTick * 20) {
                 double coldThreshold = ExpansionConfig.SPEC.isLoaded()
                         ? ExpansionConfig.CRYO_CONDENSER.coldBiomeSlowThreshold.get()
                         : DEFAULT_CRYO_COLD_TEMP_THRESHOLD;
@@ -271,6 +305,11 @@ public final class LungsExpansionEvents {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_FOOD_SPEND_TICK.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        LAST_FOOD_SPEND_TICK.clear();
     }
 
     private static boolean tryConsumeScrubberFood(Player player) {

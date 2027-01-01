@@ -44,6 +44,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Map;
@@ -774,6 +775,15 @@ public final class OrgansExpansionEvents {
         START_POTION_SNAPSHOT.remove(uuid);
         FOOD_POISON_SHIELD_UNTIL.remove(uuid);
         EATING_PROTECTED_FOOD.remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        PRE_EAT_FOOD.clear();
+        PRE_EAT_SATURATION.clear();
+        START_POTION_SNAPSHOT.clear();
+        FOOD_POISON_SHIELD_UNTIL.clear();
+        EATING_PROTECTED_FOOD.clear();
     }
 
     public static void executeAlchemicalTrigger(ServerPlayer player, ExpansionPlayerState state) {

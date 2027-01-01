@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
-import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
@@ -41,7 +40,17 @@ public final class ExpansionWorldRenderer {
     private static final double THERMAL_RANGE_SQR = 20.0D * 20.0D;
     private static final int DEFAULT_SONAR_DURATION_TICKS = 100;
 
+    // Reusable scratch buffers so sonar rendering performs a single getBlockState pass with zero per-frame allocations.
+    private static BlockPos[] sonarVisiblePositions = new BlockPos[0];
+    private static boolean[] sonarVisibleRare = new boolean[0];
+
     private ExpansionWorldRenderer() {
+    }
+
+    public static void clearCache() {
+        java.util.Arrays.fill(sonarVisiblePositions, null);
+        sonarVisiblePositions = new BlockPos[0];
+        sonarVisibleRare = new boolean[0];
     }
 
     @SubscribeEvent
@@ -55,10 +64,9 @@ public final class ExpansionWorldRenderer {
             return;
         }
 
-        ExpansionPlayerState state = ExpansionAttachments.get(mc.player);
         long gameTime = mc.level.getGameTime();
-
-        boolean drawThermal = state.isThermalVisionActive();
+        boolean drawThermal = mc.player.hasData(ExpansionAttachments.EXPANSION_STATE)
+                && ExpansionAttachments.get(mc.player).isThermalVisionActive();
         List<BlockPos> sonarOres = ExpansionClientNetworkState.getActiveSonarOres(gameTime);
         boolean drawSonar = !sonarOres.isEmpty();
 
@@ -117,17 +125,20 @@ public final class ExpansionWorldRenderer {
             double interpY = Mth.lerp(partialTick, entity.yo, entity.getY());
             double interpZ = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
-            AABB box = entity.getBoundingBox()
-                    .move(interpX - entity.getX(), interpY - entity.getY(), interpZ - entity.getZ())
-                    .move(-cameraPos.x, -cameraPos.y, -cameraPos.z)
-                    .inflate(0.02D);
+            double dx = interpX - entity.getX() - cameraPos.x;
+            double dy = interpY - entity.getY() - cameraPos.y;
+            double dz = interpZ - entity.getZ() - cameraPos.z;
+            AABB raw = entity.getBoundingBox();
 
             boolean hostile = isHostile(living);
             float r = hostile ? 1.0F : 0.2F;
             float g = hostile ? 0.2F : 1.0F;
             float b = hostile ? 0.2F : 0.35F;
 
-            addBoxLines(lines, matrix, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, r, g, b, 0.9F);
+            addBoxLines(lines, matrix,
+                    raw.minX + dx - 0.02D, raw.minY + dy - 0.02D, raw.minZ + dz - 0.02D,
+                    raw.maxX + dx + 0.02D, raw.maxY + dy + 0.02D, raw.maxZ + dz + 0.02D,
+                    r, g, b, 0.9F);
             hasAny = true;
         }
 
@@ -157,17 +168,28 @@ public final class ExpansionWorldRenderer {
             return;
         }
 
+        int oreListSize = sonarOres.size();
+        if (sonarVisiblePositions.length < oreListSize) {
+            sonarVisiblePositions = new BlockPos[oreListSize];
+            sonarVisibleRare = new boolean[oreListSize];
+        }
+
         Tesselator tesselator = Tesselator.getInstance();
 
-        // Subtle translucent filled inner faces.
+        // Single chunk lookup pass: collect visible non-air ores & rarity while emitting translucent faces.
         BufferBuilder quads = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        boolean hasAny = false;
-        for (BlockPos pos : sonarOres) {
+        int visibleCount = 0;
+        for (int i = 0; i < oreListSize; i++) {
+            BlockPos pos = sonarOres.get(i);
             BlockState blockState = mc.level.getBlockState(pos);
             if (blockState.isAir()) {
                 continue;
             }
             boolean rare = isRareOre(blockState);
+            sonarVisiblePositions[visibleCount] = pos;
+            sonarVisibleRare[visibleCount] = rare;
+            visibleCount++;
+
             float r = rare ? 1.0F : 0.18F;
             float g = rare ? 0.85F : 0.95F;
             float b = rare ? 0.22F : 1.0F;
@@ -176,24 +198,21 @@ public final class ExpansionWorldRenderer {
             double y0 = pos.getY() - cameraPos.y + 0.01D;
             double z0 = pos.getZ() - cameraPos.z + 0.01D;
             addBoxQuads(quads, matrix, x0, y0, z0, x0 + 0.98D, y0 + 0.98D, z0 + 0.98D, r, g, b, 0.16F * fade);
-            hasAny = true;
         }
 
-        if (!hasAny) {
+        if (visibleCount == 0) {
             discardQuietly(quads);
             return;
         }
         drawIfNonEmpty(quads);
 
-        // Crisp glowing wireframe edges.
+        // Crisp glowing wireframe edges reusing the cached positions & rarity flags.
         RenderSystem.lineWidth(2.0F);
         BufferBuilder lines = tesselator.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-        for (BlockPos pos : sonarOres) {
-            BlockState blockState = mc.level.getBlockState(pos);
-            if (blockState.isAir()) {
-                continue;
-            }
-            boolean rare = isRareOre(blockState);
+        for (int i = 0; i < visibleCount; i++) {
+            BlockPos pos = sonarVisiblePositions[i];
+            sonarVisiblePositions[i] = null;
+            boolean rare = sonarVisibleRare[i];
             float r = rare ? 1.0F : 0.22F;
             float g = rare ? 0.88F : 0.98F;
             float b = rare ? 0.28F : 1.0F;

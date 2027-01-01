@@ -1,0 +1,49 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "create:sturdy_sheet"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "K": {
+      "item": "create:mechanical_piston"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    },
+    "V": {
+      "item": "create:item_vault"
+    }
+  },
+  "pattern": [
+    " SMS ",
+    "BLPLB",
+    "KAVAK",
+    "BLPLB",
+    " S S "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:legupgrades_heavy_legs"
+  },
+  "show_notification": false
+}

@@ -25,12 +25,15 @@
     },
     "I": {
       "item": "minecraft:iron_block"
+    },
+    "H": {
+      "item": "createcybernetics:clone_data_chip"
     }
   },
   "pattern": [
-    "CWC",
+    "CHC",
     "GDG",
-    "ICI"
+    "IWI"
   ],
   "result": {
     "count": 1,

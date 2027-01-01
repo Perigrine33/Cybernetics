@@ -16,6 +16,13 @@ public final class CreateKineticCompat {
 
     private static final String CREATE_MOD_ID = "create";
     private static final String KINETIC_BE_CLASS = "com.simibubi.create.content.kinetics.base.KineticBlockEntity";
+    private static final Direction[] SAMPLE_DIRECTIONS = {
+            Direction.DOWN,
+            Direction.NORTH,
+            Direction.SOUTH,
+            Direction.EAST,
+            Direction.WEST
+    };
 
     private static volatile boolean initialized = false;
     private static volatile Class<?> kineticBeClass;
@@ -82,16 +89,10 @@ public final class CreateKineticCompat {
         }
 
         float bestRpm = 0.0F;
-        Direction[] directions = {
-                Direction.DOWN,
-                Direction.NORTH,
-                Direction.SOUTH,
-                Direction.EAST,
-                Direction.WEST
-        };
+        BlockPos.MutableBlockPos neighborPos = new BlockPos.MutableBlockPos();
 
-        for (Direction dir : directions) {
-            BlockPos neighborPos = basePos.relative(dir);
+        for (Direction dir : SAMPLE_DIRECTIONS) {
+            neighborPos.setWithOffset(basePos, dir);
             if (!level.isLoaded(neighborPos)) {
                 continue;
             }

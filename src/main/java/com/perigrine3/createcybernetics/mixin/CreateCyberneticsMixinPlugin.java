@@ -12,12 +12,12 @@ public final class CreateCyberneticsMixinPlugin implements IMixinConfigPlugin {
             "com.simibubi.create.content.fluids.spout.FillingBySpout";
 
     private static final String CREATE_FILLING_BY_SPOUT_MIXIN =
-            "com.perigrine3.createcybernetics.mixin.compat.create.FillingBySpoutMixin";
+            "com.perigrine3.createcybernetics.mixin.create.FillingBySpoutMixin";
 
     private static final String FANCY_MENU_PLAYER_ENTITY_MODEL_CLASS =
             "de.keksuccino.fancymenu.customization.element.elements.playerentity.v1.model.PlayerEntityModel";
     private static final String FANCY_MENU_PLAYER_ENTITY_MODEL_MIXIN =
-            "com.perigrine3.createcybernetics.mixin.compat.fancymenu.FancyMenuPlayerEntityModelMixin";
+            "com.perigrine3.createcybernetics.mixin.fancymenu.FancyMenuPlayerEntityModelMixin";
 
     private static final String NEOSYNC_SHELL_STATE_CLASS =
             "com.breakinblocks.neosync.api.shell.ShellState";
@@ -26,13 +26,13 @@ public final class CreateCyberneticsMixinPlugin implements IMixinConfigPlugin {
     private static final String NEOSYNC_SHELL_ENTITY_CLASS =
             "com.breakinblocks.neosync.common.block.entity.ShellEntity";
     private static final String NEOSYNC_SHELL_STATE_MIXIN =
-            "com.perigrine3.createcybernetics.mixin.compat.neosync.ShellStateMixin";
+            "com.perigrine3.createcybernetics.mixin.neosync.ShellStateMixin";
     private static final String NEOSYNC_SHELL_ENTITY_MIXIN =
-            "com.perigrine3.createcybernetics.mixin.compat.neosync.ShellEntityMixin";
+            "com.perigrine3.createcybernetics.mixin.neosync.ShellEntityMixin";
     private static final String NEOSYNC_SHELL_ENTITY_RENDERER_CLASS =
             "com.breakinblocks.neosync.client.render.entity.ShellEntityRenderer";
     private static final String NEOSYNC_SHELL_ENTITY_RENDERER_MIXIN =
-            "com.perigrine3.createcybernetics.mixin.compat.neosync.ShellEntityRendererMixin";
+            "com.perigrine3.createcybernetics.mixin.neosync.ShellEntityRendererMixin";
     private static final String NEOSYNC_SHELL_CONTAINER_COLLISION_MIXIN =
             "com.perigrine3.createcybernetics.mixin.neosync.NeoSyncShellContainerCollisionMixin";
 
@@ -149,11 +149,8 @@ public final class CreateCyberneticsMixinPlugin implements IMixinConfigPlugin {
     }
 
     private static boolean isClassPresent(String className) {
-        try {
-            Class.forName(className, false, CreateCyberneticsMixinPlugin.class.getClassLoader());
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        String resource = className.replace('.', '/') + ".class";
+        ClassLoader loader = CreateCyberneticsMixinPlugin.class.getClassLoader();
+        return loader != null && loader.getResource(resource) != null;
     }
 }

@@ -1,0 +1,42 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "create"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "createcybernetics:component_plating"
+    },
+    "T": {
+      "item": "createcybernetics:titaniumsheet"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "A": {
+      "item": "createcybernetics:component_actuator"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    }
+  },
+  "pattern": [
+    "LTL",
+    "PCP",
+    "AIA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcybernetics:legupgrades_heavy_legs"
+  }
+}

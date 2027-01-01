@@ -15,7 +15,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -47,6 +46,14 @@ public final class ExpansionHudOverlay {
 
     private static final Map<ResourceLocation, Boolean> TEXTURE_EXISTS_CACHE = new ConcurrentHashMap<>();
 
+    // Cached translated HUD strings (cleared on resource/language reload via clearCache()).
+    private static String labelPneumatic;
+    private static String labelSonar;
+    private static String labelThermal;
+    private static String warnBrainFilterOffline;
+    private static String warnHydraulicOffline;
+    private static String warnSkinBlocked;
+
     private ExpansionHudOverlay() {
     }
 
@@ -56,6 +63,12 @@ public final class ExpansionHudOverlay {
 
     public static void clearCache() {
         TEXTURE_EXISTS_CACHE.clear();
+        labelPneumatic = null;
+        labelSonar = null;
+        labelThermal = null;
+        warnBrainFilterOffline = null;
+        warnHydraulicOffline = null;
+        warnSkinBlocked = null;
     }
 
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -64,77 +77,147 @@ public final class ExpansionHudOverlay {
             return;
         }
 
-        int screenWidth = mc.getWindow().getGuiScaledWidth();
-
-        ExpansionPlayerState state = ExpansionAttachments.get(mc.player);
         long gameTime = mc.level.getGameTime();
+        boolean hasState = mc.player.hasData(ExpansionAttachments.EXPANSION_STATE);
+        boolean netSonarActive = ExpansionClientNetworkState.isSonarActive(gameTime);
+        if (!hasState && !netSonarActive) {
+            return;
+        }
 
+        ExpansionPlayerState state = hasState ? ExpansionAttachments.get(mc.player) : null;
+        float overheat = state != null ? state.getOverheat() : 0.0F;
+        boolean lockedOut = state != null && state.isOverheatLockedOut();
+        int pneuActive = state != null ? state.getPneumaticActiveTicks() : 0;
+        int pneuCooldown = state != null ? state.getCooldown(ExpansionAbility.PNEUMATIC_BOOST) : 0;
+        int netSonarTicks = netSonarActive
+                ? (int) Math.max(0L, ExpansionClientNetworkState.getSonarExpireGameTime() - gameTime)
+                : 0;
+        int sonarRemaining = Math.max(state != null ? state.getSonarActiveTicks() : 0, netSonarTicks);
+        int sonarCooldown = state != null ? state.getCooldown(ExpansionAbility.MINERAL_SONAR) : 0;
+        boolean thermalActive = state != null && state.isThermalVisionActive();
+        boolean warnBrain = state != null && state.isBrainFilterOffline();
+        boolean warnHydraulic = state != null && state.isHydraulicOffline();
+        boolean warnSkin = state != null && state.isHydraulicBlockedBySkin();
+
+        if (overheat <= 0.1F && !lockedOut
+                && pneuActive <= 0 && pneuCooldown <= 0
+                && sonarRemaining <= 0 && sonarCooldown <= 0
+                && !thermalActive
+                && !warnBrain && !warnHydraulic && !warnSkin) {
+            return;
+        }
+
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
         int x = screenWidth - PANEL_WIDTH - PANEL_RIGHT_MARGIN;
         int y = PANEL_TOP_MARGIN;
 
-        float overheat = state.getOverheat();
-        if (overheat > 0.1F || state.isOverheatLockedOut()) {
-            drawOverheatRow(graphics, mc, x, y, overheat, state.isOverheatLockedOut());
+        if (overheat > 0.1F || lockedOut) {
+            drawOverheatRow(graphics, mc, x, y, overheat, lockedOut);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
-        int pneuActive = state.getPneumaticActiveTicks();
-        int pneuCooldown = state.getCooldown(ExpansionAbility.PNEUMATIC_BOOST);
         if (pneuActive > 0) {
             drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "PB",
-                    Component.translatable("hud.createcybernetics.pneumatic").getString(),
+                    getLabelPneumatic(),
                     formatSeconds(pneuActive), 0xFF38E8FF, 0xFF103038, false);
             y += ROW_HEIGHT + ROW_GAP;
         } else if (pneuCooldown > 0) {
             drawStatusRow(graphics, mc, x, y, TEX_PNEUMATIC, "PB",
-                    Component.translatable("hud.createcybernetics.pneumatic").getString(),
+                    getLabelPneumatic(),
                     formatSeconds(pneuCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
-        int sonarRemaining = Math.max(
-                state.getSonarActiveTicks(),
-                ExpansionClientNetworkState.isSonarActive(gameTime)
-                        ? (int) Math.max(0L, ExpansionClientNetworkState.getSonarExpireGameTime() - gameTime)
-                        : 0
-        );
-        int sonarCooldown = state.getCooldown(ExpansionAbility.MINERAL_SONAR);
         if (sonarRemaining > 0) {
             drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SN",
-                    Component.translatable("hud.createcybernetics.sonar").getString(),
+                    getLabelSonar(),
                     formatSeconds(sonarRemaining), 0xFF33FFD6, 0xFF10332C, false);
             y += ROW_HEIGHT + ROW_GAP;
         } else if (sonarCooldown > 0) {
             drawStatusRow(graphics, mc, x, y, TEX_SONAR, "SN",
-                    Component.translatable("hud.createcybernetics.sonar").getString(),
+                    getLabelSonar(),
                     formatSeconds(sonarCooldown), 0xFF6A7885, 0xFF1A2028, true);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
-        if (state.isThermalVisionActive()) {
+        if (thermalActive) {
             drawStatusRow(graphics, mc, x, y, TEX_THERMAL, "TH",
-                    Component.translatable("hud.createcybernetics.thermal").getString(),
+                    getLabelThermal(),
                     "ON", 0xFFFF8C24, 0xFF382010, false);
             y += ROW_HEIGHT + ROW_GAP;
         }
 
         // Heavy Chrome warning banners (shown only when a corresponding status flag is active).
         int rightEdge = screenWidth - PANEL_RIGHT_MARGIN;
-        if (state.isBrainFilterOffline()) {
+        if (warnBrain) {
             y = drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
-                    Component.translatable("hud.createcybernetics.warning.brain_filter_offline").getString(),
+                    getWarnBrainFilterOffline(),
                     0xFFFF4030, 0xFFFFC0B0);
         }
-        if (state.isHydraulicOffline()) {
+        if (warnHydraulic) {
             y = drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
-                    Component.translatable("hud.createcybernetics.warning.hydraulic_offline").getString(),
+                    getWarnHydraulicOffline(),
                     0xFFFF4030, 0xFFFFC0B0);
         }
-        if (state.isHydraulicBlockedBySkin()) {
+        if (warnSkin) {
             drawWarningRow(graphics, mc, rightEdge, y, screenWidth,
-                    Component.translatable("hud.createcybernetics.warning.skin_blocked").getString(),
+                    getWarnSkinBlocked(),
                     0xFFFF9A24, 0xFFFFDFB0);
         }
+    }
+
+    private static String getLabelPneumatic() {
+        String s = labelPneumatic;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.pneumatic").getString();
+            labelPneumatic = s;
+        }
+        return s;
+    }
+
+    private static String getLabelSonar() {
+        String s = labelSonar;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.sonar").getString();
+            labelSonar = s;
+        }
+        return s;
+    }
+
+    private static String getLabelThermal() {
+        String s = labelThermal;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.thermal").getString();
+            labelThermal = s;
+        }
+        return s;
+    }
+
+    private static String getWarnBrainFilterOffline() {
+        String s = warnBrainFilterOffline;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.warning.brain_filter_offline").getString();
+            warnBrainFilterOffline = s;
+        }
+        return s;
+    }
+
+    private static String getWarnHydraulicOffline() {
+        String s = warnHydraulicOffline;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.warning.hydraulic_offline").getString();
+            warnHydraulicOffline = s;
+        }
+        return s;
+    }
+
+    private static String getWarnSkinBlocked() {
+        String s = warnSkinBlocked;
+        if (s == null) {
+            s = Component.translatable("hud.createcybernetics.warning.skin_blocked").getString();
+            warnSkinBlocked = s;
+        }
+        return s;
     }
 
     private static void drawOverheatRow(GuiGraphics graphics, Minecraft mc, int x, int y, float overheat, boolean lockedOut) {
@@ -312,7 +395,8 @@ public final class ExpansionHudOverlay {
     }
 
     private static String formatSeconds(int ticks) {
-        return String.format(Locale.ROOT, "%.1fs", Math.max(0, ticks) / 20.0F);
+        int tenths = Math.round(Math.max(0, ticks) * 0.5F);
+        return (tenths / 10) + "." + (tenths % 10) + "s";
     }
 
     private static int withAlpha(int rgbOrArgb, int alpha) {

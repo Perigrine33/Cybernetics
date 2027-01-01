@@ -142,8 +142,8 @@ public final class ExpansionPayloads {
             return;
         }
         ExpansionPlayerState state = ExpansionAttachments.get(player);
-        ItemStack potion = state.getStoredPotion();
-        ItemStack safePotion = (potion == null || potion.isEmpty()) ? ItemStack.EMPTY : potion.copy();
+        // state.getStoredPotion() already returns a defensive copy (or ItemStack.EMPTY).
+        ItemStack safePotion = state.getStoredPotion();
 
         PacketDistributor.sendToPlayer(player, new StateSyncPayload(
                 state.getOverheat(),

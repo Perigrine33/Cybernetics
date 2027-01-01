@@ -30,6 +30,7 @@ public class ExpansionPlayerState {
     public static final int FLAG_HAS_HEAVY_LEGS = 1 << 3;
 
     private static final float DIRTY_EPSILON = 1.0E-4F;
+    private static final ExpansionAbility[] ALL_ABILITIES = ExpansionAbility.values();
 
     private static final String NBT_OVERHEAT = "Overheat";
     private static final String NBT_LOCKED_OUT = "OverheatLockedOut";
@@ -135,18 +136,20 @@ public class ExpansionPlayerState {
      */
     public boolean tickCooldowns() {
         boolean reachedZero = false;
-        for (ExpansionAbility ability : ExpansionAbility.values()) {
-            int current = this.cooldowns.getOrDefault(ability, 0);
-            if (current <= 0) {
-                continue;
-            }
-            int next = current - 1;
-            if (next <= 0) {
-                this.cooldowns.remove(ability);
-                markDirty();
-                reachedZero = true;
-            } else {
-                this.cooldowns.put(ability, next);
+        if (!this.cooldowns.isEmpty()) {
+            for (ExpansionAbility ability : ALL_ABILITIES) {
+                int current = this.cooldowns.getOrDefault(ability, 0);
+                if (current <= 0) {
+                    continue;
+                }
+                int next = current - 1;
+                if (next <= 0) {
+                    this.cooldowns.remove(ability);
+                    markDirty();
+                    reachedZero = true;
+                } else {
+                    this.cooldowns.put(ability, next);
+                }
             }
         }
         if (this.defibCooldownTicks > 0 && --this.defibCooldownTicks == 0) {
@@ -425,10 +428,12 @@ public class ExpansionPlayerState {
         tag.putInt(NBT_HEAVY_CHROME_FLAGS, this.heavyChromeFlags);
 
         CompoundTag cooldownTag = new CompoundTag();
-        for (ExpansionAbility ability : ExpansionAbility.values()) {
-            int remaining = this.cooldowns.getOrDefault(ability, 0);
-            if (remaining > 0) {
-                cooldownTag.putInt(ability.id(), remaining);
+        if (!this.cooldowns.isEmpty()) {
+            for (ExpansionAbility ability : ALL_ABILITIES) {
+                int remaining = this.cooldowns.getOrDefault(ability, 0);
+                if (remaining > 0) {
+                    cooldownTag.putInt(ability.id(), remaining);
+                }
             }
         }
         tag.put(NBT_COOLDOWNS, cooldownTag);
@@ -470,7 +475,7 @@ public class ExpansionPlayerState {
         this.cooldowns.clear();
         if (tag.contains(NBT_COOLDOWNS, Tag.TAG_COMPOUND)) {
             CompoundTag cooldownTag = tag.getCompound(NBT_COOLDOWNS);
-            for (ExpansionAbility ability : ExpansionAbility.values()) {
+            for (ExpansionAbility ability : ALL_ABILITIES) {
                 int remaining = Math.max(0, cooldownTag.getInt(ability.id()));
                 if (remaining > 0) {
                     this.cooldowns.put(ability, remaining);

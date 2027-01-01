@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.perigrine3.createcybernetics.mixin",
+  "plugin": "com.perigrine3.createcybernetics.mixin.CreateCyberneticsMixinPlugin",
   "mixins": [
     "AbstractContainerMenuAccessor",
     "AbstractContainerMenuInvoker",

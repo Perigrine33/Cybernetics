@@ -29,11 +29,14 @@
     },
     "D": {
       "item": "createcybernetics:organsupgrade_densebattery"
+    },
+    "H": {
+      "item": "createcybernetics:clone_data_chip"
     }
   },
   "pattern": [
     "BEBMB",
-    "CGGGC",
+    "CGHGC",
     "PGDGP",
     "CGGGC",
     "BBMBB"

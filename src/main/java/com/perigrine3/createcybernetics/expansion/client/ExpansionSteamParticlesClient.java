@@ -39,6 +39,10 @@ public final class ExpansionSteamParticlesClient {
         if (mc.isPaused()) {
             return;
         }
+        if (!mc.player.hasData(ExpansionAttachments.EXPANSION_STATE)) {
+            reset();
+            return;
+        }
 
         ExpansionPlayerState state = ExpansionAttachments.get(mc.player);
         int activeTicks = state.getPneumaticActiveTicks();

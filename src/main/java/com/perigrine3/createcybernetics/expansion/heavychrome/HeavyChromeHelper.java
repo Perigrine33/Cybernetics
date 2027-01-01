@@ -35,6 +35,8 @@ public final class HeavyChromeHelper {
     public static final TagKey<Item> HYDRAULIC_SKIN_PLATING_TAG =
             ItemTags.create(ExpansionIds.of("hydraulic_compatible_skin_plating"));
 
+    private static final CyberwareSlot[] ALL_SLOTS = CyberwareSlot.values();
+
     private HeavyChromeHelper() {
     }
 
@@ -323,7 +325,7 @@ public final class HeavyChromeHelper {
             return 0;
         }
         int total = 0;
-        for (CyberwareSlot slot : CyberwareSlot.values()) {
+        for (CyberwareSlot slot : ALL_SLOTS) {
             InstalledCyberware[] arr = data.getAll().get(slot);
             if (arr == null) {
                 continue;

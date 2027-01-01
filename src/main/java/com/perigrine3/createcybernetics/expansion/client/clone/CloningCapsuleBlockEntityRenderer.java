@@ -66,6 +66,7 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
 
     private final PlayerModel<AbstractClientPlayer> wideModel;
     private final PlayerModel<AbstractClientPlayer> slimModel;
+    private final BlockPos.MutableBlockPos upperPos = new BlockPos.MutableBlockPos();
 
     public CloningCapsuleBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
         this.wideModel = new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false);
@@ -96,7 +97,8 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
             return;
         }
 
-        BlockState upperState = level.getBlockState(pos.above());
+        this.upperPos.set(pos.getX(), pos.getY() + 1, pos.getZ());
+        BlockState upperState = level.getBlockState(this.upperPos);
         if (!(upperState.getBlock() instanceof CloningCapsuleBlock)
                 || !upperState.hasProperty(CloningCapsuleBlock.HALF)
                 || upperState.getValue(CloningCapsuleBlock.HALF) != DoubleBlockHalf.UPPER) {
@@ -142,7 +144,7 @@ public class CloningCapsuleBlockEntityRenderer implements BlockEntityRenderer<Cl
         );
 
         // Sample max light across both halves so a solid block next to only the lower plinth never darkens the clone.
-        int upperLight = LevelRenderer.getLightColor(level, pos.above());
+        int upperLight = LevelRenderer.getLightColor(level, this.upperPos);
         int chamberLight = LightTexture.pack(
                 Math.max(LightTexture.block(packedLight), LightTexture.block(upperLight)),
                 Math.max(LightTexture.sky(packedLight), LightTexture.sky(upperLight))

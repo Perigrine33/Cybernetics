@@ -47,7 +47,7 @@ import java.util.UUID;
  *   <li>Per-capsule ambient particle throttling by game tick</li>
  * </ul>
  */
-final class CloneVisualCache {
+public final class CloneVisualCache {
 
     private static final int MAX_SKIN_ENTRIES = 64;
     private static final int MAX_VISUAL_ENTRIES = 128;
@@ -97,16 +97,39 @@ final class CloneVisualCache {
     @Nullable private static Item arcCannonItem;
     @Nullable private static Item vampyresItem;
 
+    @Nullable private static MantisBladeAttachmentModel cachedMantisModel;
+    private static net.minecraft.client.model.geom.ModelPart[] cachedMantisParts = new net.minecraft.client.model.geom.ModelPart[0];
+
     private CloneVisualCache() {
+    }
+
+    /**
+     * Clears all cached clone skins, visuals, particle timestamps, and level references.
+     * Safe to call on client disconnect, level unload, and resource reload (F3+T).
+     */
+    public static void clear() {
+        cachedLevel = null;
+        VISUAL_CACHE.clear();
+        LAST_PARTICLE_TICK.clear();
+        SKIN_CACHE.clear();
+        SKIN_FETCH_IN_FLIGHT.clear();
+        cachedMantisModel = null;
+        cachedMantisParts = new net.minecraft.client.model.geom.ModelPart[0];
+    }
+
+    /**
+     * Clears caches only if they belong to the unloading {@link ClientLevel}.
+     */
+    public static void clearIfLevel(@Nullable ClientLevel level) {
+        if (level != null && cachedLevel == level) {
+            clear();
+        }
     }
 
     static void ensureLevel(ClientLevel level) {
         if (cachedLevel != level) {
+            clear();
             cachedLevel = level;
-            VISUAL_CACHE.clear();
-            LAST_PARTICLE_TICK.clear();
-            SKIN_CACHE.clear();
-            SKIN_FETCH_IN_FLIGHT.clear();
         }
     }
 
@@ -168,17 +191,18 @@ final class CloneVisualCache {
         }
 
         int loadoutVersion = cyberwareData.getLoadoutVersion();
-        int fingerprint = computeCyberwareFingerprint(cyberwareData);
 
+        // O(1) fast path: when the BE holds the exact same data instance at the same version, skip fingerprinting.
         CachedCloneVisuals existing = VISUAL_CACHE.get(pos);
         if (existing != null
                 && existing.bodyId.equals(bodyId)
                 && existing.modelType == modelType
-                && existing.fingerprint == fingerprint
                 && existing.dataRef.get() == cyberwareData
                 && existing.loadoutVersion == loadoutVersion) {
             return existing;
         }
+
+        int fingerprint = computeCyberwareFingerprint(cyberwareData);
 
         // Fast path when BE holds a deserialized copy whose contents match the already-cached fingerprint.
         if (existing != null
@@ -417,6 +441,16 @@ final class CloneVisualCache {
         pose.translate(inwardOffset, 0.0F, 0.0F);
     }
 
+    private static void resetMantisBladePose(MantisBladeAttachmentModel model) {
+        if (cachedMantisModel != model) {
+            cachedMantisModel = model;
+            cachedMantisParts = model.root().getAllParts().toArray(net.minecraft.client.model.geom.ModelPart[]::new);
+        }
+        for (net.minecraft.client.model.geom.ModelPart part : cachedMantisParts) {
+            part.resetPose();
+        }
+    }
+
     private static <K, V> Map<K, V> createLruMap(int maxEntries) {
         return new LinkedHashMap<>(16, 0.75F, true) {
             @Override
@@ -498,8 +532,9 @@ final class CloneVisualCache {
                     applySlimArmOffset(poseStack, anchor, modelType, true);
                     PlayerAttachmentManager.applyMantisBladeTransform(poseStack, anchor);
                     MantisBladeAttachmentModel model = PlayerAttachmentManager.mantisBladeModel();
-                    // Keep tank clone blades closed and isolated from any live player's swing animation.
-                    model.root().getAllParts().forEach(part -> part.resetPose());
+                    // Keep tank clone blades closed and isolated from any live player's swing animation
+                    // without allocating a Stream from getAllParts() every frame.
+                    resetMantisBladePose(model);
                     yield model;
                 }
                 case VAMPYRES -> {

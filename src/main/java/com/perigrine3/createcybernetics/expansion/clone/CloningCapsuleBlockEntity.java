@@ -90,6 +90,8 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
     private float lastKineticRpm = 0.0F;
     private int ticker = 0;
     private boolean lastRedstonePowered = false;
+    @Nullable
+    private CloneBodyStatus cachedBodyStatus;
     private final CapsuleEnergyStorage energyStorage;
     private final ItemStackHandler powerSlot;
     @Nullable
@@ -223,24 +225,28 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
         be.ticker++;
 
-        // Redstone signal trickle power into the capsule base.
-        boolean signalPowered = sl.hasNeighborSignal(pos);
-        if (signalPowered != be.lastRedstonePowered) {
-            be.lastRedstonePowered = signalPowered;
-            be.setChanged();
-            be.syncToClients();
-        }
-        if (signalPowered) {
-            int signalFe = getConfiguredRedstoneSignalEnergyPerTick();
-            if (signalFe > 0 && be.energyStorage.getEnergyStored() < be.energyStorage.getMaxEnergyStored()) {
-                be.energyStorage.receiveInternal(signalFe);
+        // Redstone signal trickle power into the capsule base (sampled every 4 ticks to cut neighbor queries by 75%).
+        if ((be.ticker % 4) == 0) {
+            boolean signalPowered = sl.hasNeighborSignal(pos);
+            if (signalPowered != be.lastRedstonePowered) {
+                be.lastRedstonePowered = signalPowered;
+                be.setChanged();
+                be.syncToClients();
+            }
+            if (signalPowered && be.energyStorage.getEnergyStored() < be.energyStorage.getMaxEnergyStored()) {
+                int signalFe = getConfiguredRedstoneSignalEnergyPerTick();
+                if (signalFe > 0) {
+                    be.energyStorage.receiveInternal(signalFe * 4);
+                }
             }
         }
 
         // Convert items in the redstone/FE power slot into internal capsule charge.
         be.processPowerSlot();
 
-        if (be.ticker % 10 == 0) {
+        boolean growing = be.cachedBodyStatus == CloneBodyStatus.GROWING;
+        int kineticInterval = growing ? 10 : 40;
+        if (be.ticker % kineticInterval == 0) {
             float sampledRpm = CreateKineticCompat.sampleAdjacentKineticRpm(sl, pos);
             if (Float.compare(sampledRpm, be.lastKineticRpm) != 0) {
                 be.lastKineticRpm = sampledRpm;
@@ -249,25 +255,30 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
         }
 
-        if (be.ticker % 20 == 0) {
+        // Reconcile with CloneRegistrySavedData lazily when empty (100t) or occupied (40t), or immediately after load.
+        int registryInterval = (be.storedBodyId == null) ? 100 : 40;
+        if ((be.storedBodyId != null && be.cachedBodyStatus == null) || be.ticker % registryInterval == 0) {
             be.syncWithRegistry(sl);
-            if (be.energyStorage.consumePendingSync()) {
-                be.syncToClients();
-            }
         }
 
-        if (be.storedBodyId == null || be.ownerUuid == null) {
+        if (be.ticker % 40 == 0 && be.energyStorage.consumePendingSync()) {
+            be.syncToClients();
+        }
+
+        if (be.storedBodyId == null || be.ownerUuid == null || be.cachedBodyStatus != CloneBodyStatus.GROWING) {
             return;
         }
 
         CloneRegistrySavedData registry = CloneRegistrySavedData.get(sl);
         Optional<CloneBodyRecord> recordOpt = registry.getBody(be.ownerUuid, be.storedBodyId);
         if (recordOpt.isEmpty()) {
+            be.cachedBodyStatus = null;
             return;
         }
 
         CloneBodyRecord record = recordOpt.get();
         if (record.status() != CloneBodyStatus.GROWING) {
+            be.cachedBodyStatus = record.status();
             return;
         }
 
@@ -292,6 +303,9 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         if (newProgress != be.growthProgress) {
             be.growthProgress = newProgress;
             registry.updateGrowthProgress(be.ownerUuid, be.storedBodyId, newProgress, true);
+            if (newProgress >= 100) {
+                be.cachedBodyStatus = CloneBodyStatus.READY;
+            }
             be.setChanged();
             be.syncToClients();
 
@@ -370,6 +384,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
 
         registry.upsertBody(this.ownerUuid, record);
         this.storedBodyId = newBodyId;
+        this.cachedBodyStatus = CloneBodyStatus.GROWING;
         this.growthProgress = 0;
         this.growthTickAccumulator = 0.0D;
         setChanged();
@@ -420,6 +435,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
      */
     public void clearStoredBody(ServerLevel sl) {
         this.storedBodyId = null;
+        this.cachedBodyStatus = null;
         this.bodyCyberware = null;
         this.growthProgress = 0;
         this.growthTickAccumulator = 0.0D;
@@ -445,6 +461,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             }
         }
         this.storedBodyId = record.bodyId();
+        this.cachedBodyStatus = record.status();
         this.growthProgress = Mth.clamp(record.growthProgress(), 0, 100);
         this.growthTickAccumulator = (this.growthProgress / 100.0D) * Math.max(1, getConfiguredGrowthTicksBase());
         this.bodyCyberware = loadCyberwareFromRecord(record, sl.registryAccess());
@@ -1027,6 +1044,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
                 if (sl.dimension().equals(bound.dimension())
                         && this.worldPosition.equals(bound.capsulePos())
                         && bound.status() != CloneBodyStatus.DESTROYED) {
+                    this.cachedBodyStatus = bound.status();
                     boolean changed = false;
                     if (this.growthProgress != bound.growthProgress()) {
                         this.growthProgress = bound.growthProgress();
@@ -1052,6 +1070,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             CloneBodyRecord record = match.body();
             this.ownerUuid = match.ownerId();
             this.storedBodyId = record.bodyId();
+            this.cachedBodyStatus = record.status();
             this.growthProgress = record.growthProgress();
             this.growthTickAccumulator = (this.growthProgress / 100.0D) * Math.max(1, getConfiguredGrowthTicksBase());
             this.bodyCyberware = loadCyberwareFromRecord(record, provider);
@@ -1059,6 +1078,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
             syncToClients();
         } else if (this.storedBodyId != null || this.bodyCyberware != null) {
             this.storedBodyId = null;
+            this.cachedBodyStatus = null;
             this.bodyCyberware = null;
             this.growthProgress = 0;
             this.growthTickAccumulator = 0.0D;
@@ -1145,6 +1165,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         }
 
         this.storedBodyId = null;
+        this.cachedBodyStatus = null;
         this.bodyCyberware = null;
         this.growthProgress = 0;
         this.growthTickAccumulator = 0.0D;
@@ -1180,6 +1201,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
         this.ownerUuid = tag.hasUUID(TAG_OWNER_UUID) ? tag.getUUID(TAG_OWNER_UUID) : null;
         this.ownerName = tag.contains(TAG_OWNER_NAME, Tag.TAG_STRING) ? tag.getString(TAG_OWNER_NAME) : null;
         this.storedBodyId = tag.hasUUID(TAG_STORED_BODY_ID) ? tag.getUUID(TAG_STORED_BODY_ID) : null;
+        this.cachedBodyStatus = null;
         this.growthProgress = tag.contains(TAG_GROWTH_PROGRESS, Tag.TAG_INT)
                 ? Mth.clamp(tag.getInt(TAG_GROWTH_PROGRESS), 0, 100)
                 : 0;
@@ -1390,7 +1412,7 @@ public class CloningCapsuleBlockEntity extends BlockEntity {
      */
     public static final class CapsuleEnergyStorage extends EnergyStorage {
 
-        private static final int SYNC_DELTA_THRESHOLD = 500;
+        private static final int SYNC_DELTA_THRESHOLD = 2500;
 
         private final CloningCapsuleBlockEntity owner;
         private int lastSyncedEnergy = 0;

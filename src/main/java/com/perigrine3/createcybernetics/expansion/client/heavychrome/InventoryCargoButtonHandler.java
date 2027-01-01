@@ -106,7 +106,7 @@ public final class InventoryCargoButtonHandler {
         return Mth.clamp(rawY, 2, Math.max(2, inv.height - BUTTON_HEIGHT - 2));
     }
 
-    private static void clearRefs() {
+    public static void clearRefs() {
         activeScreenRef = null;
         activeButtonRef = null;
     }

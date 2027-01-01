@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Set;
@@ -127,15 +128,49 @@ public final class EyesExpansionEvents {
         }
 
         // Adaptive Night Vision: grant/refresh Night Vision only below the configured light threshold.
-        if (!hasInstalled(player, ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION.get())) {
+        // Throttled to every 5 ticks (0.25s) to avoid per-tick light engine & slot scans; effect duration is 220 ticks.
+        if ((player.tickCount % 5) != 0) {
+            return;
+        }
+
+        if (!player.hasData(ModAttachments.CYBERWARE)) {
+            revokeGrantedNightVision(player, uuid);
+            return;
+        }
+        PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+        if (data == null) {
             revokeGrantedNightVision(player, uuid);
             return;
         }
 
-        PlayerCyberwareData data = player.hasData(ModAttachments.CYBERWARE)
-                ? player.getData(ModAttachments.CYBERWARE)
-                : null;
-        if (data == null) {
+        Item adaptiveNvItem = ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION.get();
+        boolean nvInstalled = false;
+        boolean nvPowered = false;
+        for (int i = 0; i < CyberwareSlot.EYES.size; i++) {
+            InstalledCyberware cw = data.get(CyberwareSlot.EYES, i);
+            if (cw == null || cw.isBroken()) {
+                continue;
+            }
+            ItemStack stack = cw.getItem();
+            if (stack == null || stack.isEmpty() || stack.getItem() != adaptiveNvItem) {
+                continue;
+            }
+            if (!data.isEnabled(CyberwareSlot.EYES, i)) {
+                continue;
+            }
+            nvInstalled = true;
+            if (cw.isPowered()) {
+                boolean energyOk = !(adaptiveNvItem instanceof com.perigrine3.createcybernetics.api.ICyberwareItem cwItem
+                        && cwItem.requiresEnergyToFunction(player, stack, CyberwareSlot.EYES))
+                        || data.getEnergyStored() > 0;
+                if (energyOk) {
+                    nvPowered = true;
+                    break;
+                }
+            }
+        }
+
+        if (!nvInstalled) {
             revokeGrantedNightVision(player, uuid);
             return;
         }
@@ -150,8 +185,7 @@ public final class EyesExpansionEvents {
         int light = player.level().getMaxLocalRawBrightness(player.blockPosition());
         if (light < lightThreshold) {
             // Passive energy drain is now handled by the base mod energy tick via AdaptiveNightVisionItem#getEnergyUsedPerTick.
-            boolean hasPower = hasPowered(player, ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION.get())
-                    && (energyPerTick <= 0 || data.getEnergyStored() > 0);
+            boolean hasPower = nvPowered && (energyPerTick <= 0 || data.getEnergyStored() > 0);
             if (hasPower) {
                 MobEffectInstance existing = player.getEffect(MobEffects.NIGHT_VISION);
                 if (existing == null || existing.getDuration() < NIGHT_VISION_REFRESH_THRESHOLD_TICKS) {
@@ -176,6 +210,11 @@ public final class EyesExpansionEvents {
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         GRANTED_NIGHT_VISION.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        GRANTED_NIGHT_VISION.clear();
     }
 
     private static void revokeGrantedNightVision(ServerPlayer player, UUID uuid) {
