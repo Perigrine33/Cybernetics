@@ -27,6 +27,7 @@ import java.util.UUID;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class BreachProtocolManager {
+
     private static final int DURATION_TICKS = 15 * 20;
 
     private static final int FAILURE_DETECTION = 15;
@@ -37,7 +38,8 @@ public final class BreachProtocolManager {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<GateClusterKey, UUID> BUSY_CLUSTERS = new HashMap<>();
 
-    private BreachProtocolManager() {}
+    private BreachProtocolManager() {
+    }
 
     public static void open(ServerPlayer player, BlockPos gatePos) {
         if (!player.level().getBlockState(gatePos).is(ModBlocks.DIGITAL_GATE.get())) {
@@ -430,5 +432,6 @@ public final class BreachProtocolManager {
     private record GateClusterKey(
             ResourceKey<Level> dimension,
             BlockPos anchor
-    ) {}
+    ) {
+    }
 }

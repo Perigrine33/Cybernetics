@@ -1,5 +1,6 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -16,7 +17,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class S810Entity extends CyberspaceBossEntity {
-    public enum Phase { STALK, REACH, PULL, BITE, COIL, LUNGE, IMPACT }
+
+    public enum Phase {STALK, REACH, PULL, BITE, COIL, LUNGE, IMPACT}
+
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(
             S810Entity.class, EntityDataSerializers.INT);
     private static final Phase[] PHASES = Phase.values();
@@ -33,12 +36,14 @@ public final class S810Entity extends CyberspaceBossEntity {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return bossAttributes(1024, 18, 14, 0.32).add(Attributes.KNOCKBACK_RESISTANCE, 0.9);
+        return bossAttributes(1024, 18, 14, 0.32)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.9D);
     }
 
     @Override
     protected void registerGoals() {
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 0.8, () -> phase() == Phase.STALK));
     }
 
     @Override
@@ -50,7 +55,9 @@ public final class S810Entity extends CyberspaceBossEntity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (ACTION.equals(key)) phaseStart = tickCount;
+        if (ACTION.equals(key)) {
+            phaseStart = tickCount;
+        }
     }
 
     public Phase phase() {
@@ -78,18 +85,26 @@ public final class S810Entity extends CyberspaceBossEntity {
         super.customServerAiStep();
         int time = phaseTicks();
         if (phase() == Phase.LUNGE) {
-            if (time >= 2 && (onGround() || horizontalCollision || time >= 16)) slam();
+            if (time >= 2 && (onGround() || horizontalCollision || time >= 16)) {
+                slam();
+            }
             return;
         }
         if (phase() == Phase.IMPACT || phase() == Phase.BITE) {
-            if (time >= 7) recover(random.nextIntBetweenInclusive(10, 26));
+            if (time >= 7) {
+                recover(random.nextIntBetweenInclusive(10, 26));
+            }
             return;
         }
 
         Player player = victim;
-        if (phase() == Phase.STALK && getTarget() instanceof Player target) player = target;
+        if (phase() == Phase.STALK && getTarget() instanceof Player target) {
+            player = target;
+        }
         if (player == null || player.level() != level() || !player.isAlive() || !canAttack(player)) {
-            if (phase() != Phase.STALK) recover(12);
+            if (phase() != Phase.STALK) {
+                recover(12);
+            }
             return;
         }
         getLookControl().setLookAt(player, 40, 40);
@@ -116,7 +131,9 @@ public final class S810Entity extends CyberspaceBossEntity {
                 }
                 if (time >= 8) {
                     enter(Phase.BITE);
-                    if (distanceToSqr(player) <= 9) doHurtTarget(player);
+                    if (distanceToSqr(player) <= 9) {
+                        doHurtTarget(player);
+                    }
                 }
             }
             case COIL -> {
@@ -126,7 +143,8 @@ public final class S810Entity extends CyberspaceBossEntity {
                     hasImpulse = true;
                 }
             }
-            default -> {}
+            default -> {
+            }
         }
     }
 

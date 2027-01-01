@@ -1,29 +1,29 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
-import com.perigrine3.createcybernetics.item.ModItems;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.level.storage.loot.LootTable;
 import com.perigrine3.createcybernetics.common.macroprogram.TechnomancerCombat;
-import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import com.perigrine3.createcybernetics.cyberspace.TechnomancerIncursions;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
+import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -35,6 +35,7 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -42,6 +43,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class TechnomancerEntity extends Pillager {
+
     private static final ResourceKey<LootTable> CYBERSPACE_LOOT = ResourceKey.create(
             Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "entities/technomancer_cyberspace"));
     private static final EntityDataAccessor<Optional<BlockPos>> TOWER = SynchedEntityData.defineId(
@@ -84,7 +86,9 @@ public final class TechnomancerEntity extends Pillager {
     }
 
     public void jackOut() {
-        if (projection != null) projection.discard();
+        if (projection != null) {
+            projection.discard();
+        }
         projection = null;
         towerId = null;
         entityData.set(TOWER, Optional.empty());
@@ -127,7 +131,9 @@ public final class TechnomancerEntity extends Pillager {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.hasUUID("LinkedTower")) jackIn(BlockPos.of(tag.getLong("LinkedTowerPos")), tag.getUUID("LinkedTower"));
+        if (tag.hasUUID("LinkedTower")) {
+            jackIn(BlockPos.of(tag.getLong("LinkedTowerPos")), tag.getUUID("LinkedTower"));
+        }
     }
 
     @Override
@@ -161,8 +167,12 @@ public final class TechnomancerEntity extends Pillager {
 
     @Override
     public void onRemovedFromLevel() {
-        if (isProjection() && physicalBody.projection == this) physicalBody.projection = null;
-        if (hasProjection()) projection.discard();
+        if (isProjection() && physicalBody.projection == this) {
+            physicalBody.projection = null;
+        }
+        if (hasProjection()) {
+            projection.discard();
+        }
         super.onRemovedFromLevel();
     }
 
@@ -179,7 +189,9 @@ public final class TechnomancerEntity extends Pillager {
                 physicalBody.killedThroughProjection = false;
             }
         }
-        if (hasProjection()) projection.discard();
+        if (hasProjection()) {
+            projection.discard();
+        }
     }
 
     private static final byte CAST_EVENT = 80;
@@ -192,20 +204,25 @@ public final class TechnomancerEntity extends Pillager {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Pillager.createAttributes().add(Attributes.FOLLOW_RANGE, 32.0).add(Attributes.MAX_HEALTH, 24.0);
+        return Pillager.createAttributes()
+                .add(Attributes.FOLLOW_RANGE, 32.0D)
+                .add(Attributes.MAX_HEALTH, 24.0D);
     }
 
     @Override
-    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {}
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+    }
 
     @Override
-    public void applyRaidBuffs(ServerLevel level, int wave, boolean unused) {}
+    public void applyRaidBuffs(ServerLevel level, int wave, boolean unused) {
+    }
 
     @Override
     protected void registerGoals() {
         super.registerGoals();
         goalSelector.removeAllGoals(goal -> goal instanceof RangedCrossbowAttackGoal<?> || goal instanceof Raider.HoldGroundAttackGoal);
-        goalSelector.addGoal(1, new KeepDistanceGoal());
+        this.goalSelector.addGoal(1, new KeepDistanceGoal());
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 0.8, this::inCyberspace));
     }
 
     private final class KeepDistanceGoal extends Goal {
@@ -244,8 +261,12 @@ public final class TechnomancerEntity extends Pillager {
             if (--repath > 0) return;
             repath = adjustedTickDelay(8);
             Player nearest = isProjection() ? quarry : level().getNearestPlayer(getX(), getY(), getZ(), 25.0, true);
-            if (nearest != null && canAttack(nearest)) player = nearest;
-            if (getTarget() != player) setTarget(player);
+            if (nearest != null && canAttack(nearest)) {
+                player = nearest;
+            }
+            if (getTarget() != player) {
+                setTarget(player);
+            }
             double distance = distanceToSqr(player);
             if (distance < 10 * 10) {
                 var away = DefaultRandomPos.getPosAway(TechnomancerEntity.this, 10, 4, player.position());
@@ -286,22 +307,29 @@ public final class TechnomancerEntity extends Pillager {
     public void tick() {
         if (!level().isClientSide) {
             if (isProjection() && (!physicalBody.isAlive() || !TechnomancerIncursions.isConnected(quarry, physicalBody.towerId()))) {
-                if (physicalBody.isAlive() && physicalBody.projection == this) physicalBody.jackOut();
-                else discard();
+                if (physicalBody.isAlive() && physicalBody.projection == this) {
+                    physicalBody.jackOut();
+                } else discard();
                 return;
             }
-            if (towerId != null && tickCount % 20 == 0) TechnomancerIncursions.checkTower(this);
+            if (towerId != null && tickCount % 20 == 0) {
+                TechnomancerIncursions.checkTower(this);
+            }
         }
         super.tick();
         if (level() instanceof ServerLevel server && isAlive() && inCyberspace() && !isNoAi()) {
-            if (combat == null) combat = new TechnomancerCombat(this);
+            if (combat == null) {
+                combat = new TechnomancerCombat(this);
+            }
             combat.tick(server);
         }
         if (castTicks > 0 && --castTicks == 5) {
             casting.stop();
             finishing.start(tickCount);
         }
-        if (castTicks == 0) finishing.stop();
+        if (castTicks == 0) {
+            finishing.stop();
+        }
     }
 
     @Override
@@ -317,7 +345,9 @@ public final class TechnomancerEntity extends Pillager {
         int count = random.nextInt(5);
         if (modules != null && count > 0) {
             var contents = new ArrayList<ItemStack>(count);
-            for (int i = 0; i < count; i++) contents.add(new ItemStack(ModItems.BRAINUPGRADES_RAMDECK.get()));
+            for (int i = 0; i < count; i++) {
+                contents.add(new ItemStack(ModItems.BRAINUPGRADES_RAMDECK.get()));
+            }
             drop.set(modules, ItemContainerContents.fromItems(contents));
         }
         spawnAtLocation(drop);

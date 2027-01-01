@@ -134,6 +134,7 @@ public final class CyberwareDeathReset {
         }
 
         newData.resetToDefaultOrgans();
+        newData.setSelectedFbc(original.getData(ModAttachments.CYBERWARE).getSelectedFbc());
         newData.setDirty();
         if (newPlayer instanceof ServerPlayer sp) {
             ModAttachments.syncCyberware(sp);
@@ -310,7 +311,6 @@ public final class CyberwareDeathReset {
         }
 
         dropChipwareShards(player, data);
-        dropCyberdeckShards(player, data);
         dropSpinalInjectorInventory(player, data);
         dropArmCannonInventory(player, data);
         dropHeatEngineInventory(player, data);
@@ -487,20 +487,6 @@ public final class CyberwareDeathReset {
         }
     }
 
-    private static void dropCyberdeckShards(ServerPlayer player, PlayerCyberwareData data) {
-        for (int i = 0; i < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; i++) {
-            ItemStack st = data.getCyberdeckStack(i);
-            if (st == null || st.isEmpty()) continue;
-            if (!st.is(ModTags.Items.QUICKHACK_SHARDS)) continue;
-
-            ItemStack drop = st.copy();
-            drop.setCount(1);
-
-            player.spawnAtLocation(drop);
-            data.setCyberdeckStack(i, ItemStack.EMPTY);
-        }
-    }
-
     private static void dropSpinalInjectorInventory(ServerPlayer player, PlayerCyberwareData data) {
         for (int i = 0; i < SpinalInjectorItem.SLOT_COUNT; i++) {
             ItemStack st = data.getSpinalInjectorStack(i);
@@ -637,7 +623,6 @@ public final class CyberwareDeathReset {
         if (data == null) return;
 
         data.clearChipwareInventory();
-        data.clearCyberdeckInventory();
         data.clearSpinalInjectorInventory();
         data.clearArmCannonInventory();
         data.clearFaceplateMaskInventory();

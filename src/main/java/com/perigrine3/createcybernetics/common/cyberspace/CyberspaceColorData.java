@@ -7,7 +7,8 @@ public final class CyberspaceColorData {
     public static final String NBT_COLOR = "createcybernetics_cyberspace_color";
     public static final int DEFAULT_COLOR = 0xFF00D9FF;
 
-    private CyberspaceColorData() {}
+    private CyberspaceColorData() {
+    }
 
     public static int get(Player player) {
         if (player == null) return DEFAULT_COLOR;

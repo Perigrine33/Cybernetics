@@ -31,7 +31,7 @@ public final class CyberwareTickDispatcher {
         if (player.level().isClientSide() || !player.hasData(ModAttachments.CYBERWARE)) return;
 
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
-        if (data != null) CustomCyberwareAttributes.update(player, data.getAll().values());
+        if (data != null) CustomCyberwareAttributes.update(player, data);
     }
 
     @SubscribeEvent

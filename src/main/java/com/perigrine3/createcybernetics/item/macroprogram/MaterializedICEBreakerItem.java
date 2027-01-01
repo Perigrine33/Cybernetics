@@ -4,10 +4,8 @@ import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry;
 import com.perigrine3.createcybernetics.entity.custom.CyberspaceBossEntity;
-import com.perigrine3.createcybernetics.entity.custom.WyrmEntity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,6 +19,7 @@ import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public class MaterializedICEBreakerItem extends Item {
+
     private static final int VULNERABILITY_TICKS = 15 * 20;
     private static final String VULNERABLE_UNTIL = "CreateCyberneticsIcebreakerVulnerableUntil";
 
@@ -28,14 +27,10 @@ public class MaterializedICEBreakerItem extends Item {
         super(properties);
     }
 
-    private static boolean isAI(Entity target) {
-        return target instanceof CyberspaceBossEntity || target instanceof WyrmEntity;
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void restrictTargets(AttackEntityEvent event) {
         if (event.getEntity().getMainHandItem().getItem() instanceof MaterializedICEBreakerItem
-                && !isAI(event.getTarget())) {
+                && !(event.getTarget() instanceof CyberspaceBossEntity)) {
             event.setCanceled(true);
         }
     }
@@ -51,7 +46,7 @@ public class MaterializedICEBreakerItem extends Item {
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         String program = MacroprogramRegistry.ICEBREAKER.id();
-        if (!isAI(target)) return false;
+        if (!(target instanceof CyberspaceBossEntity)) return false;
         if (!(attacker instanceof ServerPlayer player)
                 || !MacroprogramExecutionManager.isActive(player, program)) return true;
 
@@ -65,7 +60,7 @@ public class MaterializedICEBreakerItem extends Item {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void amplifyAttacks(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
-        if (!isAI(target) || target.level().isClientSide()
+        if (!(target instanceof CyberspaceBossEntity) || target.level().isClientSide()
                 || !(event.getSource().getEntity() instanceof LivingEntity)) return;
         if (target.level().getGameTime() < target.getPersistentData().getLong(VULNERABLE_UNTIL)) {
             event.setNewDamage(event.getNewDamage() * 2.0F);

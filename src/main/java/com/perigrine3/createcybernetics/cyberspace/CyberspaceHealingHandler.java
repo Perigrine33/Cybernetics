@@ -21,6 +21,7 @@ import java.util.UUID;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class CyberspaceHealingHandler {
+
     private static final int PASSIVE_REGEN_DELAY = 200;
     private static final int PASSIVE_REGEN_INTERVAL = 50;
     private static final float PASSIVE_REGEN_AMOUNT = 1.0F;
@@ -31,7 +32,8 @@ public final class CyberspaceHealingHandler {
 
     private static boolean allowingCyberspaceHealing = false;
 
-    private CyberspaceHealingHandler() {}
+    private CyberspaceHealingHandler() {
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -84,7 +86,9 @@ public final class CyberspaceHealingHandler {
         }
 
         if (!player.isAlive()) return;
-        if (!player.isSpectator()) player.causeFoodExhaustion(IDLE_EXHAUSTION_PER_TICK);
+        if (!player.isSpectator()) {
+            player.causeFoodExhaustion(IDLE_EXHAUSTION_PER_TICK);
+        }
         if (player.getHealth() >= player.getMaxHealth()) return;
 
         long gameTime = player.level().getGameTime();

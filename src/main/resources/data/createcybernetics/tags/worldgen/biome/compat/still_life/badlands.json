@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:arid_highlands", "required": false },
+    { "id": "still_life:wooded_semiarid_desert", "required": false }
+  ]
+}

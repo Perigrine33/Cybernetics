@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 public record IceDetectionSyncPayload(
         int detection,
         boolean active,
-        boolean iceTriggered
+        boolean yellowIce
 ) implements CustomPacketPayload {
     public static final Type<IceDetectionSyncPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "ice_detection_sync"));
@@ -22,7 +22,7 @@ public record IceDetectionSyncPayload(
                     ByteBufCodecs.BOOL,
                     IceDetectionSyncPayload::active,
                     ByteBufCodecs.BOOL,
-                    IceDetectionSyncPayload::iceTriggered,
+                    IceDetectionSyncPayload::yellowIce,
                     IceDetectionSyncPayload::new
             );
 

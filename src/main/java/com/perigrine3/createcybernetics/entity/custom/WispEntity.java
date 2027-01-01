@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
+import com.perigrine3.createcybernetics.entity.ai.goal.AerialPatrolGoal;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public final class WispEntity extends Vex {
+
     private static final int DISRUPTION_TICKS = 8 * 20;
     private static final double ZAP_RANGE = 5.5;
     private int nextZap;
@@ -32,8 +34,10 @@ public final class WispEntity extends Vex {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 8)
-                .add(Attributes.FOLLOW_RANGE, 24).add(Attributes.ATTACK_DAMAGE, 1);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 8.0D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D)
+                .add(Attributes.ATTACK_DAMAGE, 1.0D);
     }
 
     @Override
@@ -50,8 +54,10 @@ public final class WispEntity extends Vex {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new ZapGoal());
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(1, new ZapGoal());
+        this.goalSelector.addGoal(2, new AerialPatrolGoal(this, 0.29));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     private void zap(ServerPlayer player) {

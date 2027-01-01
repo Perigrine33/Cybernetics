@@ -27,6 +27,10 @@ import java.util.UUID;
 public class JackedInPlayerBodyEntity extends PathfinderMob {
     private static final String NBT_OWNER = "Owner";
     private static final String NBT_CYBERWARE_SNAPSHOT = "CyberwareSnapshot";
+    private CompoundTag decodedSnapshot;
+    private PlayerCyberwareData.Appearance appearance;
+    private PlayerCyberwareData visualData;
+    private long nextTicketRefresh;
     private static final String NBT_MEATSPACE_INVENTORY = "MeatspaceInventory";
     private static final String NBT_TETHER_POS = "TetherPos";
     private static final String NBT_TETHER_FACING = "TetherFacing";
@@ -69,7 +73,31 @@ public class JackedInPlayerBodyEntity extends PathfinderMob {
         return this.entityData.get(OWNER_UUID).orElse(null);
     }
 
+    public PlayerCyberwareData getVisualData() {
+        CompoundTag snapshot = this.entityData.get(CYBERWARE_SNAPSHOT);
+        if (snapshot != decodedSnapshot) {
+            visualData = snapshot.isEmpty() ? null : PlayerCyberwareData.fromSnapshotTag(snapshot, registryAccess());
+            decodedSnapshot = snapshot;
+        }
+        return visualData;
+    }
+
+    public void refreshAppearance(ServerPlayer player) {
+        PlayerCyberwareData data = PlayerCyberwareData.getForVisual(player, player.registryAccess());
+        if (data != null && (appearance == null || !appearance.matches(data))) {
+            this.entityData.set(CYBERWARE_SNAPSHOT, data.serializeNBT(player.registryAccess()));
+            appearance = new PlayerCyberwareData.Appearance(data);
+        }
+    }
+
+    public boolean needsTicketRefresh(long gameTime) {
+        if (gameTime < nextTicketRefresh) return false;
+        nextTicketRefresh = gameTime + 10;
+        return true;
+    }
+
     public void setCyberwareSnapshot(CompoundTag snapshot) {
+        appearance = null;
         this.entityData.set(CYBERWARE_SNAPSHOT, snapshot == null ? new CompoundTag() : snapshot.copy());
     }
 

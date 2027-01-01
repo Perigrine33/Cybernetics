@@ -2,8 +2,10 @@ package com.perigrine3.createcybernetics.cyberspace;
 
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.block.ModBlocks;
+import com.perigrine3.createcybernetics.block.entity.DaemonAnchorBlockEntity;
 import com.perigrine3.createcybernetics.block.entity.DataCacheBlockEntity;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.DungeonStats;
+import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -33,15 +35,14 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.ArrayDeque;
-import java.util.HashSet;
 import java.util.ArrayList;
-import com.perigrine3.createcybernetics.block.entity.DaemonAnchorBlockEntity;
-import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class CyberspaceDungeonManager {
+
     public static final int DUNGEON_CELL_SIZE = 4096;
     public static final int MAX_DUNGEON_SIZE = 192;
 
@@ -58,7 +59,8 @@ public final class CyberspaceDungeonManager {
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "chests/data_cache"));
     private static final String ARCHITECTURE_TEMPLATE_PREFIX = CreateCybernetics.MODID + ":cyberspace_architecture/";
 
-    private CyberspaceDungeonManager() {}
+    private CyberspaceDungeonManager() {
+    }
 
     public static CyberspaceDungeonSavedData.DungeonRecord getProvisionedDungeon(MinecraftServer server, UUID serverId) {
         return CyberspaceDungeonSavedData.get(server).getProvisionedDungeon(serverId);
@@ -159,7 +161,9 @@ public final class CyberspaceDungeonManager {
         if (record.generated() && rooms > 0) {
             rooms -= 2;
         }
-        if (record.generated()) return migrateStats(level, record, center, rooms, accessNodes);
+        if (record.generated()) {
+            return migrateStats(level, record, center, rooms, accessNodes);
+        }
         return new DungeonStats(rooms, accessNodes, anchors.count, anchors.ice);
     }
 
@@ -170,18 +174,22 @@ public final class CyberspaceDungeonManager {
 
         void addPlaced(BlockPos pos, String boss) {
             add(boss);
-            if (!boss.isEmpty()) bossPos = pos.immutable();
+            if (!boss.isEmpty()) {
+                bossPos = pos.immutable();
+            }
         }
 
         void add(String boss) {
             count++;
-            if (!boss.isEmpty()) ice = IceProgram.fromBoss(boss);
+            if (!boss.isEmpty()) {
+                ice = IceProgram.fromBoss(boss);
+            }
         }
     }
 
     // Older saves may have used different template pools. Follow the actual dungeon floor once.
     private static DungeonStats migrateStats(ServerLevel level, CyberspaceDungeonSavedData.DungeonRecord record,
-                                              BlockPos center, int rooms, int accessNodes) {
+                                             BlockPos center, int rooms, int accessNodes) {
         AnchorSummary anchors = new AnchorSummary();
         var queue = new ArrayDeque<ChunkPos>();
         var visited = new HashSet<ChunkPos>();
@@ -197,7 +205,9 @@ public final class CyberspaceDungeonManager {
             }
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 ChunkPos next = new ChunkPos(pos.x + side.getStepX(), pos.z + side.getStepZ());
-                if (visited.contains(next) || next.getChessboardDistance(new ChunkPos(center)) > MAX_DUNGEON_SIZE / 16) continue;
+                if (visited.contains(next) || next.getChessboardDistance(new ChunkPos(center)) > MAX_DUNGEON_SIZE / 16) {
+                    continue;
+                }
                 for (int i = 0; i < 16; i++) {
                     int x = side.getStepX() == 0 ? i : side.getStepX() > 0 ? 15 : 0;
                     int z = side.getStepZ() == 0 ? i : side.getStepZ() > 0 ? 15 : 0;
@@ -366,5 +376,6 @@ public final class CyberspaceDungeonManager {
         return false;
     }
 
-    private record WallFragmentSpot(BlockPos pos, Direction facing) {}
+    private record WallFragmentSpot(BlockPos pos, Direction facing) {
+    }
 }

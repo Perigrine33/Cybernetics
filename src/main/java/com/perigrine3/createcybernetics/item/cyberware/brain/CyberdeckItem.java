@@ -2,14 +2,21 @@ package com.perigrine3.createcybernetics.item.cyberware.brain;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.screen.custom.cyberdeck.CyberdeckMenu;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Set;
@@ -24,6 +31,18 @@ public class CyberdeckItem extends Item implements ICyberwareItem {
     public CyberdeckItem(Properties props, int humanityCost) {
         super(props);
         this.humanityCost = humanityCost;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack deck = player.getItemInHand(hand);
+        if (deck.getCount() != 1) return InteractionResultHolder.fail(deck);
+        if (player instanceof ServerPlayer server) {
+            Inventory inventory = player.getInventory();
+            int slot = hand == InteractionHand.MAIN_HAND ? inventory.selected : Inventory.SLOT_OFFHAND;
+            CyberdeckMenu.open(server, deck, slot, inventory::setChanged, () -> inventory.getItem(slot) == deck);
+        }
+        return InteractionResultHolder.sidedSuccess(deck, level.isClientSide);
     }
 
     @Override

@@ -300,6 +300,7 @@ public class CreateCybernetics {
             EntityRenderers.register(ModEntities.SPDR_WEB.get(), com.perigrine3.createcybernetics.entity.client.renderers.SpdrWebRenderer::new);
             EntityRenderers.register(ModEntities.MACROPROGRAM_ARROW.get(), MacroprogramArrowRenderer::new);
             EntityRenderers.register(ModEntities.EMP_GRENADE_PROJECTILE.get(), ThrownItemRenderer::new);
+            EntityRenderers.register(ModEntities.INTERNAL_ORGANS.get(), InternalOrgansRenderer::new);
             EntityRenderers.register(ModEntities.GUARDIAN_BEAM.get(), GuardianBeamRenderer::new);
             EntityRenderers.register(ModEntities.ARC_LIGHTNING_BOLT.get(), ArcLightningBoltRenderer::new);
             EntityRenderers.register(ModEntities.JACKED_IN_PLAYER_BODY.get(), JackedInPlayerBodyRenderer::new);
@@ -307,22 +308,6 @@ public class CreateCybernetics {
             EntityRenderers.register(ModEntities.RIPPER.get(), RipperRenderer::new);
 
             EntityRenderers.register(ModEntities.SMASHER.get(), SmasherRenderer::new);
-            EntityRenderers.register(ModEntities.WYRM.get(), WyrmRenderer::new);
-            EntityRenderers.register(ModEntities.DRAGON.get(), DragonRenderer::new);
-            EntityRenderers.register(ModEntities.WTHR.get(), CyberspaceBossRenderer::wthr);
-            EntityRenderers.register(ModEntities.SRPHM.get(), CyberspaceBossRenderer::srphm);
-            EntityRenderers.register(ModEntities.SPDR.get(), CyberspaceBossRenderer::spdr);
-            EntityRenderers.register(ModEntities.ZBMB.get(), CyberspaceBossRenderer::zbmb);
-            EntityRenderers.register(ModEntities.S810.get(), CyberspaceBossRenderer::s810);
-            EntityRenderers.register(ModEntities.HELLHOUND.get(), CyberspaceBossRenderer::hellhound);
-            EntityRenderers.register(ModEntities.SKUNK.get(), CyberspaceBossRenderer::skunk);
-            EntityRenderers.register(ModEntities.WISP.get(), WispRenderer::new);
-            EntityRenderers.register(ModEntities.SCORPION.get(), CyberspaceBossRenderer::scorpion);
-            EntityRenderers.register(ModEntities.RAVEN.get(), CyberspaceBossRenderer::raven);
-            EntityRenderers.register(ModEntities.KRAKEN.get(), CyberspaceBossRenderer::kraken);
-            EntityRenderers.register(ModEntities.K1NG.get(), CyberspaceBossRenderer::k1ng);
-            EntityRenderers.register(ModEntities.K1NG_MIMIC.get(), CyberspaceBossRenderer::k1ng);
-            EntityRenderers.register(ModEntities.ZBMB_TNT.get(), com.perigrine3.createcybernetics.entity.client.renderers.ZbmbTntRenderer::new);
             EntityRenderers.register(ModEntities.CYBERZOMBIE.get(), CyberzombieRenderer::new);
             EntityRenderers.register(ModEntities.CYBERSKELETON.get(), CyberskeletonRenderer::new);
             EntityRenderers.register(ModEntities.CYBERPILLAGER.get(), CyberpillagerRenderer::new);
@@ -331,6 +316,24 @@ public class CreateCybernetics {
             EntityRenderers.register(ModEntities.HOGBOY.get(), HogBoyRenderer::new);
             EntityRenderers.register(ModEntities.PUNKLIN.get(), PunklinRenderer::new);
             EntityRenderers.register(ModEntities.PIGSTROM.get(), PigstromRenderer::new);
+
+            EntityRenderers.register(ModEntities.S810.get(), CyberspaceBossRenderer::s810);
+            EntityRenderers.register(ModEntities.WYRM.get(), WyrmRenderer::new);
+            EntityRenderers.register(ModEntities.K1NG.get(), CyberspaceBossRenderer::k1ng);
+            EntityRenderers.register(ModEntities.K1NG_MIMIC.get(), CyberspaceBossRenderer::k1ng);
+            EntityRenderers.register(ModEntities.ZBMB.get(), CyberspaceBossRenderer::zbmb);
+            EntityRenderers.register(ModEntities.ZBMB_TNT.get(), ZbmbTntRenderer::new);
+            EntityRenderers.register(ModEntities.SRPHM.get(), CyberspaceBossRenderer::srphm);
+            EntityRenderers.register(ModEntities.SPDR.get(), CyberspaceBossRenderer::spdr);
+            EntityRenderers.register(ModEntities.WTHR.get(), CyberspaceBossRenderer::wthr);
+
+            EntityRenderers.register(ModEntities.DRAGON.get(), DragonRenderer::new);
+            EntityRenderers.register(ModEntities.HELLHOUND.get(), CyberspaceBossRenderer::hellhound);
+            EntityRenderers.register(ModEntities.SKUNK.get(), CyberspaceBossRenderer::skunk);
+            EntityRenderers.register(ModEntities.WISP.get(), WispRenderer::new);
+            EntityRenderers.register(ModEntities.SCORPION.get(), CyberspaceBossRenderer::scorpion);
+            EntityRenderers.register(ModEntities.RAVEN.get(), CyberspaceBossRenderer::raven);
+            EntityRenderers.register(ModEntities.KRAKEN.get(), CyberspaceBossRenderer::kraken);
 
             event.enqueueWork(() -> {
                 if (!IronsSpellbooksCompatBlocks.isLoaded()) return;

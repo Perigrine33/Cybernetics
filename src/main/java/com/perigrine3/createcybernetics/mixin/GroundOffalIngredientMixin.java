@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.Collection;
 
-@Mixin(Ingredient.class)
+@Mixin({Ingredient.ItemValue.class, Ingredient.TagValue.class})
 public abstract class GroundOffalIngredientMixin {
     @Unique
     private static final ResourceLocation createcybernetics$mincedBeef =
@@ -24,58 +24,26 @@ public abstract class GroundOffalIngredientMixin {
     private static final ResourceLocation createcybernetics$groundOffal =
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "ground_offal");
 
-    @Unique
-    private transient ItemStack[] createcybernetics$lastBaseStacks;
-    @Unique
-    private transient ItemStack[] createcybernetics$expandedStacks;
-
-    // Modify the returned array instead of an internal Stream.flatMap call so optimization mods
-    // (ModernFix, Lithium, etc.) that rewrite Ingredient#getItems() do not break injection.
-    // Matching, recipe-book stacking IDs and recipe displays still share the same alternatives.
-    @ModifyReturnValue(method = "getItems()[Lnet/minecraft/world/item/ItemStack;", at = @At("RETURN"))
-    private ItemStack[] createcybernetics$allowGroundOffal(ItemStack[] stacks) {
-        if (stacks == null || stacks.length == 0 || ((Ingredient) (Object) this).isCustom()) {
-            return stacks;
-        }
-
-        ItemStack[] lastBase = this.createcybernetics$lastBaseStacks;
-        ItemStack[] cachedExpanded = this.createcybernetics$expandedStacks;
-        if (stacks == lastBase && cachedExpanded != null) {
-            return cachedExpanded;
-        }
-
+    // Expand ordinary values before Ingredient deduplicates and caches them, independent
+    // of how other mods (ModernFix, Lithium, FerriteCore) optimize Ingredient.getItems().
+    @ModifyReturnValue(method = "getItems()Ljava/util/Collection;", at = @At("RETURN"))
+    private Collection<ItemStack> createcybernetics$allowGroundOffal(Collection<ItemStack> stacks) {
+        if (stacks == null || stacks.isEmpty()) return stacks;
         Item mincedBeef = BuiltInRegistries.ITEM.get(createcybernetics$mincedBeef);
         if (mincedBeef == Items.AIR) return stacks;
         Item groundOffal = BuiltInRegistries.ITEM.get(createcybernetics$groundOffal);
         if (groundOffal == Items.AIR) return stacks;
 
         boolean hasMincedBeef = false;
-        boolean hasGroundOffal = false;
         for (ItemStack stack : stacks) {
-            if (stack.is(mincedBeef)) {
-                hasMincedBeef = true;
-            } else if (stack.is(groundOffal)) {
-                hasGroundOffal = true;
-                break;
-            }
+            if (stack.is(groundOffal)) return stacks;
+            if (stack.is(mincedBeef)) hasMincedBeef = true;
         }
-        if (!hasMincedBeef || hasGroundOffal) {
-            return stacks;
-        }
+        if (!hasMincedBeef) return stacks;
 
-        List<ItemStack> expanded = new ArrayList<>(stacks.length + 1);
-        boolean added = false;
-        for (ItemStack stack : stacks) {
-            expanded.add(stack);
-            if (!added && stack.is(mincedBeef)) {
-                expanded.add(groundOffal.getDefaultInstance());
-                added = true;
-            }
-        }
-
-        ItemStack[] result = expanded.toArray(ItemStack[]::new);
-        this.createcybernetics$lastBaseStacks = stacks;
-        this.createcybernetics$expandedStacks = result;
-        return result;
+        // ItemValue returns an immutable singleton.
+        var expanded = new ArrayList<>(stacks);
+        expanded.add(groundOffal.getDefaultInstance());
+        return expanded;
     }
 }

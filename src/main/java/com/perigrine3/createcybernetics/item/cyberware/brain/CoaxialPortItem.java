@@ -3,7 +3,6 @@ package com.perigrine3.createcybernetics.item.cyberware.brain;
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
-import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
 import com.perigrine3.createcybernetics.entity.custom.JackedInPlayerBodyEntity;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
@@ -87,7 +86,7 @@ public class CoaxialPortItem extends Item implements ICyberwareItem {
         JackedInPlayerBodyEntity body = CyberspaceTravelManager.getStandInBody(player);
 
         if (body != null && body.isAlive()) {
-            body.setCyberwareSnapshot(PlayerCyberwareData.createSnapshotTagFor(player, player.registryAccess()));
+            body.refreshAppearance(player);
         }
     }
 }

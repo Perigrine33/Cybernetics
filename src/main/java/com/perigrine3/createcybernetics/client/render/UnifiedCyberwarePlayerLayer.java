@@ -100,19 +100,31 @@ public final class UnifiedCyberwarePlayerLayer extends RenderLayer<AbstractClien
                 boolean prevRightLeg = model.rightLeg.visible;
                 boolean prevRightPants = model.rightPants.visible;
 
-                SkinVanillaWearVisibility.pushSuppress();
                 try {
-                    if (renderSkin) {
-                        renderSkinModifiers(poseStack, buffer, packedLight, player, model, modelType,
-                                skinState, cyberspaceAvatar, hideUnderArmor);
+                    if (cyberspaceAvatar) {
+                        if (hideUnderArmor) {
+                            CyberwareArmorVisibility.applySkinArmorMask(player, model);
+                        }
+                        ResourceLocation texture = player.getSkin().texture();
+                        int cyberspaceColor = CyberspaceColorConfigClient.getColor(player.getUUID());
+                        var vc = buffer.getBuffer(SkinRenderTypes.cyberspacePlayer(texture));
+                        model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, cyberspaceColor);
                     }
-                    if (renderHighlights) {
-                        renderSkinHighlights(poseStack, buffer, packedLight, player, model, modelType,
-                                skinState, hideUnderArmor);
+
+                    SkinVanillaWearVisibility.pushSuppress();
+                    try {
+                        if (skinState != null && skinState.hasModifiers()) {
+                            renderSkinModifiers(poseStack, buffer, packedLight, player, model, modelType,
+                                    skinState, cyberspaceAvatar, hideUnderArmor);
+                        }
+                        if (renderHighlights) {
+                            renderSkinHighlights(poseStack, buffer, packedLight, player, model, modelType,
+                                    skinState, hideUnderArmor);
+                        }
+                    } finally {
+                        SkinVanillaWearVisibility.popSuppress();
                     }
                 } finally {
-                    SkinVanillaWearVisibility.popSuppress();
-
                     model.head.visible = prevHead;
                     model.hat.visible = prevHat;
                     model.body.visible = prevBody;
@@ -162,12 +174,6 @@ public final class UnifiedCyberwarePlayerLayer extends RenderLayer<AbstractClien
         }
 
         int cyberspaceColor = cyberspaceAvatar ? CyberspaceColorConfigClient.getColor(player.getUUID()) : 0xFFFFFFFF;
-
-        if (cyberspaceAvatar) {
-            ResourceLocation texture = player.getSkin().texture();
-            var vc = buffer.getBuffer(SkinRenderTypes.cyberspacePlayer(texture));
-            model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, cyberspaceColor);
-        }
 
         if (state == null || !state.hasModifiers()) return;
 

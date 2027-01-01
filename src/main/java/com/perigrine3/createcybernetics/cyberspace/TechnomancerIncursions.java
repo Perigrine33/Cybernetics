@@ -31,15 +31,20 @@ import java.util.WeakHashMap;
 
 @EventBusSubscriber(modid = CreateCybernetics.MODID)
 public final class TechnomancerIncursions {
+
     private static final int[] HEIGHT_OFFSETS = {0, -1, 1, -2, 2};
     private static final int INTERVAL = 5 * 60 * 20;
     private static final String SESSION_TICKS = "TechnomancerSessionTicks";
     private static final TicketType<UUID> TOWER_TICKET = TicketType.create(
             "createcybernetics_technomancer_tower", Comparator.comparing(UUID::toString), 60);
-    private record Visit(ResourceKey<Level> level, ChunkPos chunk) {}
+
+    private record Visit(ResourceKey<Level> level, ChunkPos chunk) {
+    }
+
     private static final Map<ServerPlayer, Visit> VISITS = new WeakHashMap<>();
 
-    private TechnomancerIncursions() {}
+    private TechnomancerIncursions() {
+    }
 
     @SubscribeEvent
     public static void onChunkEntry(PlayerTickEvent.Post event) {
@@ -65,7 +70,9 @@ public final class TechnomancerIncursions {
 
     static void tickSession(ServerPlayer player, UUID id, CompoundTag session) {
         int ticks = advanceSession(session);
-        if (ticks % 20 != 0 || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL) return;
+        if (ticks % 20 != 0 || player.isSpectator() || player.level().getDifficulty() == Difficulty.PEACEFUL) {
+            return;
+        }
         var dungeon = CyberspaceDungeonManager.getProvisionedDungeon(player.server, id);
         if (dungeon == null || dungeon.endpointDimension() == null || dungeon.endpointPos() == null) return;
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, dungeon.endpointDimension()));
@@ -77,7 +84,9 @@ public final class TechnomancerIncursions {
 
         var hunter = linkedHunter(level, tower);
         if (hunter != null) {
-            if (!hunter.hasProjection()) project(hunter, player);
+            if (!hunter.hasProjection()) {
+                project(hunter, player);
+            }
         } else if (ticks == INTERVAL && player.getRandom().nextInt(10) == 0) {
             spawnBody(level, tower, player);
         }
@@ -85,7 +94,7 @@ public final class TechnomancerIncursions {
 
     private static TechnomancerEntity linkedHunter(ServerLevel level, ServerTowerBlockEntity tower) {
         return level.getEntitiesOfClass(TechnomancerEntity.class, new AABB(tower.getBlockPos()).inflate(8),
-                mob -> mob.isAlive() && tower.getServerId().equals(mob.towerId()))
+                        mob -> mob.isAlive() && tower.getServerId().equals(mob.towerId()))
                 .stream().findFirst().orElse(null);
     }
 
@@ -116,7 +125,9 @@ public final class TechnomancerIncursions {
         EventHooks.finalizeMobSpawn(body, level, level.getCurrentDifficultyAt(body.blockPosition()), MobSpawnType.EVENT, null);
         if (body.isSpawnCancelled()) return;
         body.jackIn(pos, tower.getServerId());
-        if (level.addFreshEntity(body) && target != null) project(body, target);
+        if (level.addFreshEntity(body) && target != null) {
+            project(body, target);
+        }
     }
 
     private static void project(TechnomancerEntity body, ServerPlayer player) {
@@ -127,7 +138,9 @@ public final class TechnomancerIncursions {
         var attachment = ModMobAttachments.CYBERENTITY_CYBERWARE;
         avatar.getData(attachment).deserializeNBT(body.getData(attachment).serializeNBT(level.registryAccess()), level.registryAccess());
         avatar.projectFrom(body, player);
-        if (!level.addFreshEntity(avatar)) avatar.discard();
+        if (!level.addFreshEntity(avatar)) {
+            avatar.discard();
+        }
     }
 
     private static boolean placeNear(TechnomancerEntity mob, ServerLevel level, BlockPos center, int min, int max,
@@ -141,7 +154,8 @@ public final class TechnomancerIncursions {
                 for (int dy : HEIGHT_OFFSETS) {
                     BlockPos feet = center.offset(x, dy, z);
                     if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)
-                            || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP)) continue;
+                            || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), Direction.UP))
+                        continue;
                     mob.moveTo(feet, (float) Math.toDegrees(angle) + 90, 0);
                     if (level.noCollision(mob) && !level.containsAnyLiquid(mob.getBoundingBox())
                             && (target == null || mob.hasLineOfSight(target))) return true;

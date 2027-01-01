@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
 public class MacroprogramArrowRenderer extends ArrowRenderer<MacroprogramArrow> {
+
     public MacroprogramArrowRenderer(EntityRendererProvider.Context context) {
         super(context);
     }

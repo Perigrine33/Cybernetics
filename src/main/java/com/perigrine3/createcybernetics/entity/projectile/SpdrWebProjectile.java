@@ -16,6 +16,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class SpdrWebProjectile extends ThrowableProjectile {
+
     private static final EntityDataAccessor<Boolean> ANCHORED =
             SynchedEntityData.defineId(SpdrWebProjectile.class, EntityDataSerializers.BOOLEAN);
     private static final int WEB_LIFETIME = 15 * 20;
@@ -40,7 +41,9 @@ public final class SpdrWebProjectile extends ThrowableProjectile {
     public void tick() {
         if (!level().isClientSide()) {
             long now = level().getGameTime();
-            if (expiresAt == 0) expiresAt = now + 60;
+            if (expiresAt == 0) {
+                expiresAt = now + 60;
+            }
             if (now >= expiresAt) {
                 discard();
                 return;

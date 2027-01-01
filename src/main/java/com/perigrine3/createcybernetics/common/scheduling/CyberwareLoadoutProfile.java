@@ -68,7 +68,8 @@ public record CyberwareLoadoutProfile(
         SCULKED_IMPLANT,
         NON_DEFAULT_CYBERWARE,
         PASSIVE_DURABILITY_TRACKED,
-        WIRED_REFLEXES;
+        WIRED_REFLEXES,
+        CUSTOM_CYBERWARE;
 
         private final long mask;
 

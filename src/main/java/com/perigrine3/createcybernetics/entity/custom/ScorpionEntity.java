@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceTravelManager;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 public final class ScorpionEntity extends Monster {
+
     private static final int CYBERSPACE_SLOW_TICKS = 60 * 20;
     private static final int MEATSPACE_SLOW_TICKS = 180 * 20;
     private static final double WATCH_COSINE = Math.cos(Math.toRadians(55));
@@ -33,18 +34,21 @@ public final class ScorpionEntity extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 12)
-                .add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, 0.36)
-                .add(Attributes.FOLLOW_RANGE, 24);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 12.0D)
+                .add(Attributes.ATTACK_DAMAGE, 4.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.36D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D);
     }
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new StingGoal());
-        goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new StingGoal());
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 1));
+        this.goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     @Override

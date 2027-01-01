@@ -3,7 +3,9 @@ package com.perigrine3.createcybernetics.client.render.rejection;
 import com.mojang.logging.LogUtils;
 import com.perigrine3.createcybernetics.ConfigValues;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import com.perigrine3.createcybernetics.client.IceDetectionClientState;
 import com.perigrine3.createcybernetics.client.quickhack.QuickhackClientState;
+import com.perigrine3.createcybernetics.world.dimension.ModDimensions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.PostChain;
@@ -70,6 +72,10 @@ public final class CyberwareRejectionPostProcessor {
 
         float intensity = CyberwareRejectionPostState.getScreenIntensity(player);
         float fugue = CyberwareRejectionPostState.getFugueIntensity(player);
+        if (IceDetectionClientState.showYellowIceShader() && mc.level.dimension().equals(ModDimensions.CYBERSPACE_LEVEL)
+                && player.isAlive() && !player.isSpectator() && !player.isCreative()) {
+            fugue = Math.max(fugue, 0.82F);
+        }
         float pulse = CyberwareRejectionPostState.getForcedPulse(partialTick);
         float burst = CyberwareRejectionPostState.getBurstStrength(partialTick);
 

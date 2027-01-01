@@ -158,6 +158,9 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.DATA_SHARD_INFOLOG_AI_CHAT.get())
                 .add(ModItems.DATA_SHARD_INFOLOG_CYBERPSYCHO_TRANSCRIPT.get())
                 .add(ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_SKL_137.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_MULTIOPTIC_WARNING.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_THE_NETHER_HISTORY.get())
 
                 .add(ModItems.DATA_SHARD_GAME_MINESWEEPER.get())
                 .add(ModItems.DATA_SHARD_GAME_CHESS.get())
@@ -215,7 +218,10 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItems.DATA_SHARD_INFOLOG_THE_BREACH.get())
                 .add(ModItems.DATA_SHARD_INFOLOG_AI_CHAT.get())
                 .add(ModItems.DATA_SHARD_INFOLOG_CYBERPSYCHO_TRANSCRIPT.get())
-                .add(ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL.get());
+                .add(ModItems.DATA_SHARD_INFOLOG_CPU_INSTALL.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_SKL_137.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_MULTIOPTIC_WARNING.get())
+                .add(ModItems.DATA_SHARD_INFOLOG_THE_NETHER_HISTORY.get());
 
 //GAME SHARDS
         tag(ModTags.Items.GAME_SHARDS)

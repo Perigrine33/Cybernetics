@@ -21,6 +21,9 @@ public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, CreateCybernetics.MODID);
 
+    public static final Supplier<EntityType<InternalOrgansEntity>> INTERNAL_ORGANS =
+            ENTITY_TYPES.register("internal_organs", () -> EntityType.Builder.of(InternalOrgansEntity::new, MobCategory.MISC)
+                    .sized(0f, 0f).noSave().noSummon().build("internal_organs"));
     public static final Supplier<EntityType<GuardianBeamEntity>> GUARDIAN_BEAM =
             ENTITY_TYPES.register("guardian_beam", () -> EntityType.Builder.<GuardianBeamEntity>of(GuardianBeamEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F).clientTrackingRange(64).updateInterval(1).build("guardian_beam"));

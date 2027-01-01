@@ -1,13 +1,6 @@
 {
-  "parent": "block/cube",
+  "parent": "minecraft:block/cube_all",
   "textures": {
-    "down": "createcybernetics:block/blankmachine",
-    "up": "createcybernetics:block/blankmachine",
-    "north": "createcybernetics:block/robosurgeon",
-    "east": "createcybernetics:block/robosurgeon",
-    "south": "createcybernetics:block/robosurgeon",
-    "west": "createcybernetics:block/robosurgeon",
-    "particle": "createcybernetics:block/blankmachine"
-  },
-  "render_type": "solid"
+    "all": "createcybernetics:block/robosurgeon"
+  }
 }

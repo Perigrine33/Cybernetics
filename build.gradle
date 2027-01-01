@@ -228,6 +228,9 @@ dependencies {
 
     implementation "curse.maven:blood-physics-mod-1767144:10134680"
     implementation "curse.maven:architectury-api-419699:9608861"
+
+    implementation "curse.maven:more-armor-trims-876103:10144650"
+
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.

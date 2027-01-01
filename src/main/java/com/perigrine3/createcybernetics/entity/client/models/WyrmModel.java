@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 public final class WyrmModel {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "wyrm"), "main");
 
@@ -66,7 +67,7 @@ public final class WyrmModel {
     private final ModelPart[] body = new ModelPart[WyrmEntity.BODY_SEGMENTS];
 
     public WyrmModel(ModelPart root) {
-        head = root.getChild("head");
+        this.head = root.getChild("head");
         for (int index = 0; index < body.length; index++) {
             body[index] = root.getChild("segment_" + index);
         }
@@ -98,13 +99,15 @@ public final class WyrmModel {
         renderPart(head, pose, vertices, light, overlay, centers[0].subtract(origin), headDirection, scale);
         for (int index = 0; index < body.length; index++) {
             Vec3 tangent = centers[index].subtract(centers[index + 2]);
-            if (tangent.lengthSqr() < 1.0E-8) tangent = centers[index].subtract(centers[index + 1]);
+            if (tangent.lengthSqr() < 1.0E-8) {
+                tangent = centers[index].subtract(centers[index + 1]);
+            }
             renderPart(body[index], pose, vertices, light, overlay, centers[index + 1].subtract(origin), tangent, scale);
         }
     }
 
     static void renderPart(ModelPart part, PoseStack pose, VertexConsumer vertices, int light,
-                                   int overlay, Vec3 offset, Vec3 direction, float scale) {
+                           int overlay, Vec3 offset, Vec3 direction, float scale) {
         pose.pushPose();
         pose.translate(offset.x, offset.y, offset.z);
         pose.mulPose(Axis.YP.rotation((float) Math.atan2(-direction.x, -direction.z)));

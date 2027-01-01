@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:arid_desert", "required": false },
+    { "id": "still_life:semiarid_desert", "required": false },
+    { "id": "still_life:xeric_shrubland", "required": false }
+  ]
+}

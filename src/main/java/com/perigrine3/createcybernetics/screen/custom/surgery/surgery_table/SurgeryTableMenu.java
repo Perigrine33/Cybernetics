@@ -10,6 +10,7 @@ import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
+import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
 import com.perigrine3.createcybernetics.screen.ModMenuTypes;
 import com.perigrine3.createcybernetics.screen.custom.surgery.robosurgeon.RobosurgeonSlotItemHandler;
 import net.minecraft.core.BlockPos;
@@ -78,6 +79,14 @@ public class SurgeryTableMenu extends AbstractContainerMenu {
         addPlayerHotbar(inv);
         addSurgerySlots();
         populateFromTarget(inv.player);
+    }
+
+    @Override
+    public boolean clickMenuButton(Player operator, int id) {
+        if (!stillValid(operator) || blockEntity.isTimedSurgeryInProgress()) return false;
+        Player patient = getTargetPatient(operator);
+        return patient.getUUID().equals(blockEntity.getDisplayedTargetUuid())
+                && FullBorgHandler.selectModel(patient, id);
     }
 
     public int getTeInventoryFirstSlotIndex() {

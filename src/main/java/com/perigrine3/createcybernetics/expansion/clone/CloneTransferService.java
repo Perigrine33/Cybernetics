@@ -731,7 +731,7 @@ public final class CloneTransferService {
         data.clearSpinalInjectorInventory();
         data.clearArmCannonInventory();
         data.clearChipwareInventory();
-        data.clearCyberdeckInventory();
+        // Cyberdeck inventory now lives inside the installed CyberdeckItem's DataComponents.CONTAINER (upstream change).
         data.clearVampyresInventory();
         data.clearFaceplateMaskInventory();
         for (int i = 0; i < PlayerCyberwareData.HEAT_ENGINE_SLOT_COUNT; i++) {
@@ -921,14 +921,7 @@ public final class CloneTransferService {
                 drops.add(copy);
             }
         }
-        for (int i = 0; i < PlayerCyberwareData.CYBERDECK_SLOT_COUNT; i++) {
-            ItemStack st = data.getCyberdeckStack(i);
-            if (st != null && !st.isEmpty() && st.is(ModTags.Items.QUICKHACK_SHARDS)) {
-                ItemStack copy = st.copy();
-                copy.setCount(1);
-                drops.add(copy);
-            }
-        }
+        // Cyberdeck quickhack shards persist inside the dropped CyberdeckItem's DataComponents.CONTAINER (matches upstream CyberwareDeathReset).
         for (int i = 0; i < SpinalInjectorItem.SLOT_COUNT; i++) {
             ItemStack st = data.getSpinalInjectorStack(i);
             if (st != null && !st.isEmpty()) {

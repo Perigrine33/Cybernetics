@@ -3,7 +3,6 @@ package com.perigrine3.createcybernetics.entity.client.models;
 import com.perigrine3.createcybernetics.CreateCybernetics;
 import com.perigrine3.createcybernetics.entity.custom.K1ngEntity;
 import net.minecraft.client.model.HierarchicalModel;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -12,11 +11,12 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.monster.Monster;
 
 public final class K1ngModel<T extends Monster> extends HierarchicalModel<T> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "k1ng"), "main");
     private final ModelPart root;
@@ -25,8 +25,8 @@ public final class K1ngModel<T extends Monster> extends HierarchicalModel<T> {
 
     public K1ngModel(ModelPart root) {
         this.root = root;
-        upperBody = root.getChild("upperBody");
-        head = upperBody.getChild("head");
+        this.upperBody = root.getChild("upperBody");
+        this.head = upperBody.getChild("head");
     }
 
     @Override
@@ -45,7 +45,7 @@ public final class K1ngModel<T extends Monster> extends HierarchicalModel<T> {
         PartDefinition top_r1 = upperBody.addOrReplaceChild("top_r1", CubeListBuilder.create().texOffs(3, 29).addBox(-9.0F, -23.0F, -7.5F, 18.0F, 24.0F, 15.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2182F, 0.0F, 0.0F));
 
         PartDefinition head = upperBody.addOrReplaceChild("head", CubeListBuilder.create().texOffs(90, 0).addBox(-6.0F, -12.0F, -6.0F, 12.0F, 12.0F, 12.0F, new CubeDeformation(0.0F))
-        .texOffs(72, 44).addBox(-6.0F, -21.0F, -6.0F, 12.0F, 8.0F, 12.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -20.0F, -11.5F));
+                .texOffs(72, 44).addBox(-6.0F, -21.0F, -6.0F, 12.0F, 8.0F, 12.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -20.0F, -11.5F));
 
         PartDefinition lightbeam = head.addOrReplaceChild("lightbeam", CubeListBuilder.create().texOffs(0, 149).addBox(-9.0F, -10.0F, 0.0F, 10.0F, 10.0F, 10.0F, new CubeDeformation(0.0F)), PartPose.offset(4.5F, -0.5F, -4.5F));
 

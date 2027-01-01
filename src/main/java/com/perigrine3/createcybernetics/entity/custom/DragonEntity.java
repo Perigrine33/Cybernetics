@@ -24,6 +24,7 @@ import java.util.ArrayDeque;
 import java.util.EnumSet;
 
 public final class DragonEntity extends Monster {
+
     public static final int SEGMENTS = 10;
     private static final double RANGE = 9;
     private static final double CONE_RADIUS = Math.tan(Math.toRadians(22));
@@ -38,8 +39,10 @@ public final class DragonEntity extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return createMonsterAttributes().add(Attributes.MAX_HEALTH, 40)
-                .add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.FOLLOW_RANGE, 28);
+        return createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 40.0D)
+                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.FOLLOW_RANGE, 28.0D);
     }
 
     @Override
@@ -54,24 +57,28 @@ public final class DragonEntity extends Monster {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new FlightGoal());
-        goalSelector.addGoal(2, new AerialPatrolGoal(this,
+        this.goalSelector.addGoal(1, new FlightGoal());
+        this.goalSelector.addGoal(2, new AerialPatrolGoal(this,
                 point -> steer(point.subtract(position()), 0.22, 0.36)));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     @Override
     public void tick() {
         if (level().isClientSide()) {
             Vec3 center = getBoundingBox().getCenter();
-            if (!trail.isEmpty() && trail.getFirst().distanceToSqr(center) > 64) trail.clear();
+            if (!trail.isEmpty() && trail.getFirst().distanceToSqr(center) > 64) {
+                trail.clear();
+            }
             // Before the first climb, extend the unrecorded tail horizontally along the floor.
             if (trail.isEmpty()) {
                 trail.addFirst(center.subtract(Vec3.directionFromRotation(0, getYRot())));
             }
             if (trail.getFirst().distanceToSqr(center) >= 0.0025) {
                 trail.addFirst(center);
-                if (trail.size() > 160) trail.removeLast();
+                if (trail.size() > 160) {
+                    trail.removeLast();
+                }
             }
         }
         super.tick();
@@ -90,7 +97,9 @@ public final class DragonEntity extends Monster {
         if (heading.y < 0 && !level().noCollision(this, getBoundingBox()
                 .expandTowards(heading.scale(speed + 0.9)).expandTowards(0, -0.25, 0))) {
             Vec3 forward = new Vec3(heading.x, 0, heading.z).normalize();
-            if (forward.lengthSqr() < 0.01) forward = Vec3.directionFromRotation(0, getYRot());
+            if (forward.lengthSqr() < 0.01) {
+                forward = Vec3.directionFromRotation(0, getYRot());
+            }
             heading = forward.add(0, 0.18, 0).normalize();
         }
         float yaw = (float) Math.toDegrees(Math.atan2(-heading.x, heading.z));
@@ -117,7 +126,9 @@ public final class DragonEntity extends Monster {
         Vec3 mouth = center.add(heading.scale(0.9));
         if (clip(center, mouth).distanceToSqr(mouth) > 0.001) return;
         Vec3 right = new Vec3(-heading.z, 0, heading.x).normalize();
-        if (right.lengthSqr() < 0.01) right = new Vec3(1, 0, 0);
+        if (right.lengthSqr() < 0.01) {
+            right = new Vec3(1, 0, 0);
+        }
         Vec3 up = right.cross(heading);
         // Sample the same widening cross section used for damage, stopping each ray at cover.
         for (int i = 0; i < 6; i++) {

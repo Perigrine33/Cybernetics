@@ -17,6 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class SrphmModel extends HierarchicalModel<SrphmEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "srphm"), "main");
 
@@ -29,11 +30,15 @@ public final class SrphmModel extends HierarchicalModel<SrphmEntity> {
 
     public SrphmModel(ModelPart root) {
         this.root = root;
-        body = root.getChild("bone");
-        eye = body.getChild("eye");
-        for (int index = 0; index < discs.length; index++) discs[index] = body.getChild("disc" + (index + 1));
+        this.body = root.getChild("bone");
+        this.eye = body.getChild("eye");
+        for (int index = 0; index < discs.length; index++) {
+            discs[index] = body.getChild("disc" + (index + 1));
+        }
         wings[0] = body.getChild("wing");
-        for (int index = 1; index < wings.length; index++) wings[index] = body.getChild("wing" + (index + 1));
+        for (int index = 1; index < wings.length; index++) {
+            wings[index] = body.getChild("wing" + (index + 1));
+        }
     }
 
     @Override
@@ -81,22 +86,22 @@ public final class SrphmModel extends HierarchicalModel<SrphmEntity> {
         PartDefinition cube_r2 = disc3.addOrReplaceChild("cube_r2", CubeListBuilder.create().texOffs(182, 405).addBox(-16.0F, -16.0F, -0.5F, 32.0F, 32.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -1.5708F, 0.0F));
 
         PartDefinition wing = bone.addOrReplaceChild("wing", CubeListBuilder.create().texOffs(0, 0).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(368, 0).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -5.0F, 30.0F, 0.4363F, -0.0873F, -0.2618F));
+                .texOffs(368, 0).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -5.0F, 30.0F, 0.4363F, -0.0873F, -0.2618F));
 
         PartDefinition wing2 = bone.addOrReplaceChild("wing2", CubeListBuilder.create().texOffs(0, 135).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(368, 91).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -5.0F, -30.0F, 0.4363F, -3.0543F, -0.2618F));
+                .texOffs(368, 91).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -5.0F, -30.0F, 0.4363F, -3.0543F, -0.2618F));
 
         PartDefinition wing3 = bone.addOrReplaceChild("wing3", CubeListBuilder.create().texOffs(184, 0).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(368, 182).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(5.0F, 2.0F, 11.0F, -0.1745F, 0.5236F, 0.1745F));
+                .texOffs(368, 182).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(5.0F, 2.0F, 11.0F, -0.1745F, 0.5236F, 0.1745F));
 
         PartDefinition wing4 = bone.addOrReplaceChild("wing4", CubeListBuilder.create().texOffs(184, 135).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(368, 273).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(5.0F, 2.0F, -11.0F, -0.1745F, 2.6616F, 0.1745F));
+                .texOffs(368, 273).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(5.0F, 2.0F, -11.0F, -0.1745F, 2.6616F, 0.1745F));
 
         PartDefinition wing5 = bone.addOrReplaceChild("wing5", CubeListBuilder.create().texOffs(0, 270).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(368, 364).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, 6.0F, 11.0F, -1.0472F, -0.3491F, -0.4363F));
+                .texOffs(368, 364).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, 6.0F, 11.0F, -1.0472F, -0.3491F, -0.4363F));
 
         PartDefinition wing6 = bone.addOrReplaceChild("wing6", CubeListBuilder.create().texOffs(184, 270).addBox(-1.0F, -45.0F, -1.0F, 2.0F, 45.0F, 90.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 405).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, 6.0F, -11.0F, -1.0472F, -2.7925F, -0.4363F));
+                .texOffs(0, 405).addBox(-1.0F, -45.0F, 89.0F, 2.0F, 35.0F, 56.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-5.0F, 6.0F, -11.0F, -1.0472F, -2.7925F, -0.4363F));
 
         return LayerDefinition.create(meshdefinition, 512, 512);
     }

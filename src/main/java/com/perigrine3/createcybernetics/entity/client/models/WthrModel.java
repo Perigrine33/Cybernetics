@@ -19,6 +19,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class WthrModel extends HierarchicalModel<WthrEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "wthr"), "main");
     private static final float MAX_HEAD_TILT = 35.0F * Mth.DEG_TO_RAD;
@@ -31,7 +32,7 @@ public final class WthrModel extends HierarchicalModel<WthrEntity> {
 
     public WthrModel(ModelPart root) {
         this.root = root;
-        headTilt = root.getChild("head_tilt");
+        this.headTilt = root.getChild("head_tilt");
         head = headTilt.getChild("HEADS");
         spine = root.getChild("bone1");
         heart = root.getChild("heart");
@@ -80,7 +81,7 @@ public final class WthrModel extends HierarchicalModel<WthrEntity> {
                 .addBox(-8.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F), PartPose.ZERO);
 
         PartDefinition bone1 = partdefinition.addOrReplaceChild("bone1", CubeListBuilder.create().texOffs(0, 57).addBox(-2.0F, -8.5F, -3.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 81).addBox(0.0F, -8.5F, 1.0F, 0.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -16.5F, 5.0F, 0.0873F, 0.0F, 0.0F));
+                .texOffs(0, 81).addBox(0.0F, -8.5F, 1.0F, 0.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -16.5F, 5.0F, 0.0873F, 0.0F, 0.0F));
 
         PartDefinition cube_r1 = bone1.addOrReplaceChild("cube_r1", CubeListBuilder.create().texOffs(0, 37).addBox(-12.0F, -1.5F, -1.0F, 20.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(2.0F, 0.0F, 0.0F, -0.0436F, 0.0F, 0.0F));
 
@@ -111,7 +112,7 @@ public final class WthrModel extends HierarchicalModel<WthrEntity> {
         PartDefinition cube_r10 = rib2_rightrib.addOrReplaceChild("cube_r10", CubeListBuilder.create().texOffs(20, 124).addBox(-1F, -1.5F, -10.5F, 2F, 3F, 11F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -0.0436F, 0.0F, 0.0F));
 
         PartDefinition bone2 = bone1.addOrReplaceChild("bone2", CubeListBuilder.create().texOffs(0, 57).addBox(-2.0F, 0.0F, -4.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 81).addBox(0.0F, 0.0F, 0.0F, 0.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 1.5F, 1.0F, -0.1745F, 0.0F, 0.0F));
+                .texOffs(0, 81).addBox(0.0F, 0.0F, 0.0F, 0.0F, 10.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 1.5F, 1.0F, -0.1745F, 0.0F, 0.0F));
 
         PartDefinition cube_r11 = bone2.addOrReplaceChild("cube_r11", CubeListBuilder.create().texOffs(0, 47).addBox(-8.0F, -1.5F, -1.0F, 16.0F, 3.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 8.5F, -1.0F, -0.0436F, 0.0F, 0.0F));
 
@@ -138,8 +139,8 @@ public final class WthrModel extends HierarchicalModel<WthrEntity> {
         PartDefinition cube_r18 = rib4_leftrib.addOrReplaceChild("cube_r18", CubeListBuilder.create().texOffs(66, 18).addBox(-1F, -1.7399F, -1.5F, 8F, 3F, 2F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(1.0F, 0.0F, -8.0F, 0.1745F, 0.1309F, 0.0F));
 
         PartDefinition bone3 = bone2.addOrReplaceChild("bone3", CubeListBuilder.create().texOffs(0, 52).addBox(-7.0F, 2.0F, -2.0F, 14.0F, 3.0F, 2.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 57).addBox(-2.0F, 0.0F, -4.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 93).addBox(0.0F, 0.0F, 0.0F, 0.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 10.0F, 0.0F, -0.1745F, 0.0F, 0.0F));
+                .texOffs(0, 57).addBox(-2.0F, 0.0F, -4.0F, 4.0F, 10.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 93).addBox(0.0F, 0.0F, 0.0F, 0.0F, 10.0F, 4.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 10.0F, 0.0F, -0.1745F, 0.0F, 0.0F));
 
         PartDefinition rib5_rightrib = bone3.addOrReplaceChild("5_rightrib", CubeListBuilder.create(), PartPose.offset(-3.0F, 4.7399F, -7.4948F));
 
@@ -154,7 +155,7 @@ public final class WthrModel extends HierarchicalModel<WthrEntity> {
         PartDefinition cube_r22 = rib5_leftrib.addOrReplaceChild("cube_r22", CubeListBuilder.create().texOffs(66, 30).addBox(-4F, -1.7399F, -1.5F, 5F, 3F, 2F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.4363F, -0.0873F, 0.0F));
 
         PartDefinition bone4 = bone3.addOrReplaceChild("bone4", CubeListBuilder.create().texOffs(0, 71).addBox(-1.5F, 0.0F, 0.5F, 3.0F, 6.0F, 3.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 104).addBox(0.0F, 0.0F, 3.5F, 0.0F, 6.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 10.0F, -4.0F, 0.1745F, 0.0F, 0.0F));
+                .texOffs(0, 104).addBox(0.0F, 0.0F, 3.5F, 0.0F, 6.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 10.0F, -4.0F, 0.1745F, 0.0F, 0.0F));
 
         PartDefinition bone5 = bone4.addOrReplaceChild("bone5", CubeListBuilder.create().texOffs(0, 80).addBox(-1.0F, 0.0F, 0.5F, 2.0F, 5.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 6.0F, 0.5F, 0.5236F, 0.0F, 0.0F));
 

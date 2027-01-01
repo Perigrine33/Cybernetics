@@ -8,7 +8,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
-import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
+import com.perigrine3.createcybernetics.common.scheduling.CyberwareLoadoutProfile.FullBorgModel;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.ChatFormatting;
@@ -168,7 +168,7 @@ public class DeployableElytraItem extends Item implements ICyberwareItem {
 
                 }
 
-                if (FullBorgHandler.isWingman(data)) {
+                if (profile.fullBorgModel() == FullBorgModel.WINGMAN) {
                     if (!player.isShiftKeyDown()) {
                         player.displayClientMessage(Component.literal("Hold SHIFT to slow down"), true);
                     }

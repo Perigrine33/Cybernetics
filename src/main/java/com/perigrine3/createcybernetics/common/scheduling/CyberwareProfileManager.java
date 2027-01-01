@@ -21,6 +21,7 @@ import com.perigrine3.createcybernetics.event.custom.CyberwareStateChangeEvent.C
 import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
 import com.perigrine3.createcybernetics.event.custom.SculkedCyberwareTickEvents;
 import com.perigrine3.createcybernetics.item.ModItems;
+import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -232,6 +233,9 @@ public final class CyberwareProfileManager {
                 if (stack == null || stack.isEmpty()) continue;
 
                 Item rawItem = stack.getItem();
+                if (rawItem instanceof CustomCyberwareItem) {
+                    flags |= CapabilityFlag.CUSTOM_CYBERWARE.mask();
+                }
                 boolean isDefault = DefaultOrgans.isOrganForSlot(stack, slot);
                 if (!isDefault) {
                     flags |= CapabilityFlag.NON_DEFAULT_CYBERWARE.mask();

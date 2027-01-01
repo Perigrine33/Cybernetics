@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class SkunkModel extends HierarchicalModel<SkunkEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "skunk"), "main");
     private final ModelPart root;
@@ -32,12 +33,12 @@ public final class SkunkModel extends HierarchicalModel<SkunkEntity> {
         var tail = root.addOrReplaceChild("tail", CubeListBuilder.create()
                 .texOffs(0, 18).addBox(-2, -2, 0, 4, 4, 6), PartPose.offset(0, 18, 4));
         tail.addOrReplaceChild("plume", CubeListBuilder.create()
-                .texOffs(20, 18).addBox(-3.5F, -3, -1, 7, 6, 10)
-                .texOffs(0, 34).addBox(-2.5F, -2, 9, 5, 4, 3),
+                        .texOffs(20, 18).addBox(-3.5F, -3, -1, 7, 6, 10)
+                        .texOffs(0, 34).addBox(-2.5F, -2, 9, 5, 4, 3),
                 PartPose.offsetAndRotation(0, 0, 5, 0.94F, 0, 0));
         for (int i = 0; i < 4; i++) {
             root.addOrReplaceChild("leg" + i, CubeListBuilder.create()
-                    .texOffs(16, 34).addBox(-1, 0, -2, 2, 4, 3),
+                            .texOffs(16, 34).addBox(-1, 0, -2, 2, 4, 3),
                     PartPose.offset(i % 2 == 0 ? -2 : 2, 20, i < 2 ? -3 : 4));
         }
         return LayerDefinition.create(mesh, 64, 64);

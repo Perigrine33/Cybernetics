@@ -1,12 +1,19 @@
 {
-  "neoforge:conditions": [
-    {
-      "type": "neoforge:not",
-      "value": {
-        "type": "neoforge:mod_loaded",
-        "modid": "northstar"
-      }
-    }
+ "neoforge:conditions": [{
+	"type": "neoforge:and",
+	"values": [
+		{
+		 "type": "neoforge:mod_loaded",
+		 "modid": "create"
+		},
+		{
+		  "type": "neoforge:not",
+		  "value": {
+			"type": "neoforge:mod_loaded",
+			"modid": "northstar"
+		  }
+		}
+	]}
   ],
   "type": "create:crushing",
   "ingredients": [

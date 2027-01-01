@@ -80,6 +80,9 @@ public final class TickableCyberwareClassifier {
 
     private static boolean overridesAnyEnergyMethod(Class<?> clazz) {
         return isOverridden(clazz, "getEnergyGeneratedPerTick", LivingEntity.class, ItemStack.class, CyberwareSlot.class)
+                || isOverridden(clazz, "getChargerEnergyReceivePerTick", LivingEntity.class, ItemStack.class, CyberwareSlot.class)
+                || isOverridden(clazz, "getChargerEnergyReceivePerTick", Player.class, ItemStack.class, CyberwareSlot.class)
+                || isOverridden(clazz, "consumeGeneratedEnergySurplus", Player.class, ItemStack.class, CyberwareSlot.class, int.class)
                 || isOverridden(clazz, "getEnergyGeneratedPerTick", Player.class, ItemStack.class, CyberwareSlot.class)
                 || isOverridden(clazz, "shouldGenerateEnergyThisTick", LivingEntity.class, ItemStack.class, CyberwareSlot.class)
                 || isOverridden(clazz, "shouldGenerateEnergyThisTick", Player.class, ItemStack.class, CyberwareSlot.class)

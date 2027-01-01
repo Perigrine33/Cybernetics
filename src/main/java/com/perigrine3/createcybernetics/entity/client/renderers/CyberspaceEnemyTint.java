@@ -10,7 +10,8 @@ import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
 
 final class CyberspaceEnemyTint {
-    private CyberspaceEnemyTint() {}
+    private CyberspaceEnemyTint() {
+    }
 
     // Accent samples from the opaque pixels of each skin. WTHR retains its black texture.
     private static int accent(ResourceLocation texture) {
@@ -43,7 +44,9 @@ final class CyberspaceEnemyTint {
 
         // Only replace the body pass. Held items, outlines and nameplates keep their own layers.
         return layer -> {
-            if (layer != body) return buffers.getBuffer(layer);
+            if (layer != body) {
+                return buffers.getBuffer(layer);
+            }
             return new VertexConsumerWrapper(buffers.getBuffer(SkinRenderTypes.cyberspacePlayer(texture))) {
                 @Override
                 public VertexConsumer setColor(int red, int green, int blue, int alpha) {

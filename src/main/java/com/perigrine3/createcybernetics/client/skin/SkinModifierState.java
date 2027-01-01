@@ -1,5 +1,7 @@
 package com.perigrine3.createcybernetics.client.skin;
 
+import net.minecraft.world.entity.HumanoidArm;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -34,6 +36,11 @@ public class SkinModifierState {
 
     public boolean shouldHideVanillaLayers() {
         return !getHideMask().isEmpty();
+    }
+
+    public boolean hidesVanillaSleeve(HumanoidArm arm) {
+        return getHideMask().contains(arm == HumanoidArm.RIGHT
+                ? SkinModifier.HideVanilla.RIGHT_SLEEVE : SkinModifier.HideVanilla.LEFT_SLEEVE);
     }
 
     public EnumSet<SkinModifier.HideVanilla> getHideMask() {

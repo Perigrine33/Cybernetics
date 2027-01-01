@@ -21,9 +21,18 @@ public final class MacroprogramRuntimeEvents {
     }
 
     @SubscribeEvent
+    public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.level().dimension().equals(ModDimensions.CYBERSPACE_LEVEL)) {
+            MacroprogramExecutionManager.sync(player);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!event.getTo().equals(ModDimensions.CYBERSPACE_LEVEL)) {
+        if (event.getTo().equals(ModDimensions.CYBERSPACE_LEVEL)) {
+            MacroprogramExecutionManager.sync(player);
+        } else {
             MacroprogramExecutionManager.endAllActivePrograms(player, true);
         }
     }

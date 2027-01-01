@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class ScorpionModel extends HierarchicalModel<ScorpionEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "scorpion"), "main");
     private final ModelPart root;
@@ -18,7 +19,9 @@ public final class ScorpionModel extends HierarchicalModel<ScorpionEntity> {
 
     public ScorpionModel(ModelPart root) {
         this.root = root;
-        for (int i = 0; i < legs.length; i++) legs[i] = root.getChild("leg" + i);
+        for (int i = 0; i < legs.length; i++) {
+            legs[i] = root.getChild("leg" + i);
+        }
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -29,17 +32,17 @@ public final class ScorpionModel extends HierarchicalModel<ScorpionEntity> {
                 .texOffs(24, 0).addBox(-3.5F, -2, 0, 7, 4, 7), PartPose.offset(0, 20, 0));
         for (int side : new int[]{-1, 1}) {
             root.addOrReplaceChild(side == 1 ? "left" : "right", CubeListBuilder.create().mirror(side < 0)
-                    .texOffs(0, 12).addBox(-1, -1, -4, 2, 2, 5)
-                    .texOffs(14, 12).addBox(-2, -1.5F, -8, 4, 3, 5)
-                    .texOffs(32, 12).addBox(side > 0 ? 1 : -2, -1, -11, 1, 2, 3)
-                    .texOffs(32, 12).addBox(side > 0 ? -2 : 1, -1, -10, 1, 2, 2),
+                            .texOffs(0, 12).addBox(-1, -1, -4, 2, 2, 5)
+                            .texOffs(14, 12).addBox(-2, -1.5F, -8, 4, 3, 5)
+                            .texOffs(32, 12).addBox(side > 0 ? 1 : -2, -1, -11, 1, 2, 3)
+                            .texOffs(32, 12).addBox(side > 0 ? -2 : 1, -1, -10, 1, 2, 2),
                     PartPose.offset(side * 3, 20, -3));
         }
         for (int i = 0; i < 8; i++) {
             int side = i % 2 == 0 ? 1 : -1;
             root.addOrReplaceChild("leg" + i, CubeListBuilder.create()
-                    .texOffs(0, 20).addBox(side > 0 ? 0 : -5, 0, -0.5F, 5, 1, 1)
-                    .texOffs(12, 20).addBox(side > 0 ? 4 : -5, 1, -0.5F, 1, 3, 1),
+                            .texOffs(0, 20).addBox(side > 0 ? 0 : -5, 0, -0.5F, 5, 1, 1)
+                            .texOffs(12, 20).addBox(side > 0 ? 4 : -5, 1, -0.5F, 1, 3, 1),
                     PartPose.offset(side * 2.5F, 20, -3 + i / 2 * 2.5F));
         }
         var tail = root.addOrReplaceChild("tail", CubeListBuilder.create()

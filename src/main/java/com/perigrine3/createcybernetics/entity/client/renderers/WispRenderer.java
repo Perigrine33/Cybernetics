@@ -1,14 +1,15 @@
 package com.perigrine3.createcybernetics.entity.client.renderers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import com.perigrine3.createcybernetics.CreateCybernetics;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.VexRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.monster.Vex;
 
 public final class WispRenderer extends VexRenderer {
+
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             CreateCybernetics.MODID, "textures/entity/wisp.png");
 

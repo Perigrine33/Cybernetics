@@ -4,14 +4,13 @@ import com.perigrine3.createcybernetics.block.entity.DaemonAnchorBlockEntity;
 import com.perigrine3.createcybernetics.common.macroprogram.MacroprogramExecutionManager;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.BossState;
 import com.perigrine3.createcybernetics.cyberspace.CyberspaceDungeonSavedData.IceProgram;
-import com.perigrine3.createcybernetics.effect.ModEffects;
 import com.perigrine3.createcybernetics.entity.ModEntities;
 import com.perigrine3.createcybernetics.entity.custom.GuardianBeamEntity;
 import com.perigrine3.createcybernetics.entity.projectile.ZbmbTnt;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -20,8 +19,6 @@ import net.minecraft.world.phys.Vec3;
 
 final class IceResponse {
     private long nextAction;
-    long fugueUntil;
-    private MobEffectInstance fugue;
     private long lockedUntil;
     private Vec3 lockPoint;
     private GuardianBeamEntity laser;
@@ -41,7 +38,9 @@ final class IceResponse {
                 player.connection.teleport(lockPoint.x, lockPoint.y, lockPoint.z, player.getYRot(), player.getXRot());
             }
         }
-        if (laser != null) sweep(level, now);
+        if (laser != null) {
+            sweep(level, now);
+        }
         if (now < nextAction) return;
 
         switch (ice) {
@@ -55,14 +54,6 @@ final class IceResponse {
                 boolean summoned = level.getBlockEntity(boss.anchor()) instanceof DaemonAnchorBlockEntity anchor
                         && anchor.summonWyrm(player);
                 nextAction = summoned ? Long.MAX_VALUE : now + 20;
-            }
-            case YELLOW -> {
-                fugueUntil = now + 60;
-                if (!player.hasEffect(ModEffects.CYBERPSYCHOSIS_FUGUE)) {
-                    fugue = new MobEffectInstance(ModEffects.CYBERPSYCHOSIS_FUGUE, 60, 0, false, false, true);
-                    player.addEffect(fugue);
-                }
-                nextAction = now + 200;
             }
             case GREEN -> {
                 Vec3 feet = player.position();
@@ -87,7 +78,8 @@ final class IceResponse {
                 startSweep(player, now);
                 nextAction = now + (laser == null ? 20 : random.nextIntBetweenInclusive(90, 180));
             }
-            default -> {}
+            default -> {
+            }
         }
     }
 
@@ -100,7 +92,9 @@ final class IceResponse {
             double angle = random.nextDouble() * Math.PI * 2;
             Vec3 ray = new Vec3(Math.cos(angle), random.nextDouble() - 0.35, Math.sin(angle));
             BlockHitResult hit = trace(player, center, center.add(ray.scale(48)));
-            if (hit.getType() != HitResult.Type.BLOCK || hit.getLocation().distanceToSqr(center) < 9) continue;
+            if (hit.getType() != HitResult.Type.BLOCK || hit.getLocation().distanceToSqr(center) < 9) {
+                continue;
+            }
             Vec3 origin = hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.08));
             laser = ModEntities.GUARDIAN_BEAM.get().create(level);
             if (laser == null) return;
@@ -129,7 +123,9 @@ final class IceResponse {
         Vec3 aim = sweepCenter.add(sweepAxis.scale(age / 20.0 - 1));
         Vec3 end = trace(laser, start, start.add(aim.subtract(start).normalize().scale(64))).getLocation();
         laser.setEnd(end);
-        if (age % 2 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0);
+        if (age % 2 == 0) {
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 3, 0.1, 0.1, 0.1, 0);
+        }
         if (now < nextHit) return;
         for (ServerPlayer target : level.getEntitiesOfClass(ServerPlayer.class, new AABB(start, end).inflate(0.4))) {
             if (target.isCreative() || target.isSpectator()) continue;
@@ -141,17 +137,15 @@ final class IceResponse {
         }
     }
 
-    private static BlockHitResult trace(net.minecraft.world.entity.Entity entity, Vec3 start, Vec3 end) {
+    private static BlockHitResult trace(Entity entity, Vec3 start, Vec3 end) {
         return entity.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
     }
 
-    void stop(ServerPlayer player) {
-        if (laser != null) laser.discard();
-        laser = null;
-        if (fugue != null && player.getEffect(ModEffects.CYBERPSYCHOSIS_FUGUE) == fugue) {
-            player.removeEffect(ModEffects.CYBERPSYCHOSIS_FUGUE);
+    void stop() {
+        if (laser != null) {
+            laser.discard();
         }
-        fugue = null;
-        fugueUntil = lockedUntil = nextAction = nextHit = 0;
+        laser = null;
+        lockedUntil = nextAction = nextHit = 0;
     }
 }

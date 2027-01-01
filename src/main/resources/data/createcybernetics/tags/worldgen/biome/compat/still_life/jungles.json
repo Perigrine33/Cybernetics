@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "still_life:humid_savanna", "required": false },
+    { "id": "still_life:monsoon_forest", "required": false },
+    { "id": "still_life:old_growth_tropical_rainforest", "required": false },
+    { "id": "still_life:tropical_rainforest", "required": false }
+  ]
+}

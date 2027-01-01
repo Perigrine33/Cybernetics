@@ -22,8 +22,11 @@ import java.util.Map;
 
 import static com.perigrine3.createcybernetics.common.macroprogram.MacroprogramRegistry.*;
 
-/** Server-side combat for a Technomancer in cyberspace. All times are in entity ticks. */
+/**
+ * Server-side combat for a Technomancer in cyberspace. All times are in entity ticks.
+ */
 public final class TechnomancerCombat {
+
     private static final int MAX_RAM = 24;
     private final TechnomancerEntity mob;
     private final Map<MacroprogramDefinition, Integer> readyAt = new HashMap<>();
@@ -62,7 +65,9 @@ public final class TechnomancerCombat {
     // Keep the same side while circling. Reverse only when the route is obstructed.
     public boolean flankIfGuarded(ServerPlayer player) {
         if (!guarded(mob, player)) return false;
-        if (mob.tickCount < nextFlank) return !mob.getNavigation().isDone();
+        if (mob.tickCount < nextFlank) {
+            return !mob.getNavigation().isDone();
+        }
         nextFlank = mob.tickCount + 24;
         Vec3 radial = mob.position().subtract(player.position()).multiply(1, 0, 1).normalize();
         for (int i = 0; i < 2; i++) {
@@ -77,7 +82,9 @@ public final class TechnomancerCombat {
 
     public void tick(ServerLevel level) {
         int now = mob.tickCount;
-        if (now % 20 == 0) ram = Math.min(MAX_RAM, ram + 1);
+        if (now % 20 == 0) {
+            ram = Math.min(MAX_RAM, ram + 1);
+        }
         if (now % 2 != 0) return;
         if (!(mob.getTarget() instanceof ServerPlayer player) || !player.isAlive() || !mob.canAttack(player)
                 || player.isCreative() || player.isSpectator() || mob.hasEffect(ModEffects.EMP)
@@ -158,8 +165,9 @@ public final class TechnomancerCombat {
         int reserve = missing >= 6 && now >= readyAt.getOrDefault(RECOVERY, 0) ? RECOVERY.ramCost() : 0;
         var attack = selectAttack(mob.isWithinMeleeAttackRange(player), slowed, rushing || distance < 9 || player.isSprinting(),
                 ram - reserve, ready(DDOS), ready(PING));
-        if (attack == BIT_CRUSHER) prepare(attack, new ItemStack(ModItems.MATERIALIZED_BIT_CRUSHER.get()), 6);
-        else if (attack == DDOS) prepare(attack, new ItemStack(ModItems.MATERIALIZED_DDOS.get()), 12);
+        if (attack == BIT_CRUSHER) {
+            prepare(attack, new ItemStack(ModItems.MATERIALIZED_BIT_CRUSHER.get()), 6);
+        } else if (attack == DDOS) prepare(attack, new ItemStack(ModItems.MATERIALIZED_DDOS.get()), 12);
         else if (attack == PING) prepare(attack, new ItemStack(ModItems.MATERIALIZED_PING.get()), 16);
     }
 
@@ -168,8 +176,10 @@ public final class TechnomancerCombat {
     }
 
     static MacroprogramDefinition selectAttack(boolean melee, boolean slowed, boolean mobile, int available,
-                                                boolean ddosReady, boolean pingReady) {
-        if (melee) return available >= BIT_CRUSHER.ramCost() ? BIT_CRUSHER : null;
+                                               boolean ddosReady, boolean pingReady) {
+        if (melee) {
+            return available >= BIT_CRUSHER.ramCost() ? BIT_CRUSHER : null;
+        }
         if (!slowed && mobile && ddosReady && available >= DDOS.ramCost()) return DDOS;
         return pingReady && available >= PING.ramCost() ? PING : null;
     }
@@ -194,7 +204,9 @@ public final class TechnomancerCombat {
         windingUp = program;
         releaseAt = mob.tickCount + ticks;
         equip(EquipmentSlot.MAINHAND, item);
-        if (item.getItem() instanceof BowItem) mob.startUsingItem(InteractionHand.MAIN_HAND);
+        if (item.getItem() instanceof BowItem) {
+            mob.startUsingItem(InteractionHand.MAIN_HAND);
+        }
         mob.showCast();
     }
 
@@ -217,8 +229,12 @@ public final class TechnomancerCombat {
     private void clearHands() {
         if (windingUp == null && blockUntil == 0) return;
         mob.stopUsingItem();
-        if (windingUp != null) mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-        if (blockUntil > 0) mob.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        if (windingUp != null) {
+            mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }
+        if (blockUntil > 0) {
+            mob.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
         windingUp = null;
     }
 

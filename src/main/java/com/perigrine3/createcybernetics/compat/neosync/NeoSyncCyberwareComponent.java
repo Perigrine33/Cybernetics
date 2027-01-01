@@ -6,6 +6,7 @@ import com.perigrine3.createcybernetics.api.ICyberwareItem;
 import com.perigrine3.createcybernetics.api.InstalledCyberware;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
+import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.CyberwareAttributeHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -85,9 +86,16 @@ public class NeoSyncCyberwareComponent extends ShellStateComponent {
     }
 
     private void applyToPlayer(ServerPlayer player) {
-        CyberwareAttributeHelper.removeAllRegisteredModifiers(player);
-
         PlayerCyberwareData data = player.getData(ModAttachments.CYBERWARE);
+
+        // NeoSync clears effects but retains flight abilities. Other removal hooks can eject stored items.
+        InstalledCyberware gyrobladder = data.getInstalledSpecificItem(
+                ModItems.WETWARE_AEROSTASISGYROBLADDER.get(), CyberwareSlot.LUNGS);
+        if (gyrobladder != null && gyrobladder.getItem().getItem() instanceof ICyberwareItem item) {
+            item.onRemoved(player, gyrobladder.getItem());
+        }
+
+        CyberwareAttributeHelper.removeAllRegisteredModifiers(player);
 
         if (cyberwareData.isEmpty()) {
             data.clear();

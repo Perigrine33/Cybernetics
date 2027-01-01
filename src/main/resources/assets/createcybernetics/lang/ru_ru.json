@@ -497,6 +497,7 @@
   "entity.createcybernetics.punklin": "Панклин",
   "entity.createcybernetics.pigstrom": "Пигстрём",
   "entity.createcybernetics.hogboy": "Хогбой",
+  "entity.createcybernetics.internal_organs": "Внутренние органы",
   "key.categories.createcybernetics": "Хром",
   "key.createcybernetics.cyberware_wheel": "Открыть радиальное меню",
   "key.createcybernetics.spinal_injector": "Открыть спинальный инжектор",
@@ -779,7 +780,7 @@
   "tooltip.createcybernetics.brainupgrades_neuralcontextualizer.energy": "Стоит 2 ед. энергии",
   "tooltip.createcybernetics.brainupgrades_cyberdeck.tooltip1": "§1Позволяет игроку удалённо взламывать хром",
   "tooltip.createcybernetics.brainupgrades_cyberdeck.tooltip2": "§7Требует §cМозг §7или §9Церебральный процессор",
-  "tooltip.createcybernetics.brainupgrades_cyberdeck.desc1": "§7Нажмите %s §7, чтобы открыть ячейки кибердеки",
+  "tooltip.createcybernetics.brainupgrades_cyberdeck.desc1": "§7ПКМ, чтобы открыть, или нажмите [%s] §7при установке",
   "tooltip.createcybernetics.brainupgrades_cyberdeck.desc2": "§7Нажмите %s §7, чтобы открыть колесо кибердеки",
   "tooltip.createcybernetics.brainupgrades_idem.tooltip1": "§1(Модуль межпространственного перемещения) позволяет игроку сбежать в другое измерение на 15 секунд",
   "tooltip.createcybernetics.brainupgrades_idem.tooltip2": "§7Требует §cЬозг §7или §9Церебральный процессор",
@@ -1074,5 +1075,15 @@
   "hud.createcybernetics.warning.hydraulic_offline": "ГИДРАВЛИКА ОТКЛ. (0 FE)",
   "hud.createcybernetics.warning.skin_blocked": "ГИДРАВЛИКА БЛОК. (СИНТ. КОЖА)",
   "message.createcybernetics.heavy_chrome.warn_synthskin": "Внимание: синт. кожа отключает бонусы Гидравлической мускулатуры и Утяжелённых ног",
-  "message.createcybernetics.heavy_chrome.warn_no_hydraulic_module": "Внимание: установите Гидравлический модуль в лёгкие для работы импланта"
+  "message.createcybernetics.heavy_chrome.warn_no_hydraulic_module": "Внимание: установите Гидравлический модуль в лёгкие для работы импланта",
+  "gui.createcybernetics.fbcs": "FBC",
+  "gui.createcybernetics.fbc.select": "Выбрать",
+  "gui.createcybernetics.fbc.selected": "Выбрано",
+  "gui.createcybernetics.fbc.missing": "Набор FBC не найден",
+  "gui.createcybernetics.fbc.missing_implants": "Недостающие импланты:",
+  "item.createcybernetics.data_shard_infolog_multioptic_warning": "Предупреждение всем будущим пользователям мультиоптики",
+  "item.createcybernetics.data_shard_infolog_multioptic_warning.title": "Предупреждение всем будущим пользователям мультиоптики",
+  "item.createcybernetics.data_shard_infolog_multioptic_warning.text": "§oПост на форуме ChromeHome, 02.07.2083§r\n\n§lПредупреждение всем будущим пользователям мультиоптики§r\n\nНедавно я присмотрел себе новый комплект мультиоптики — не из дорогих моделей, а надёжный рабочий вариант для промышленности с кучей разных датчиков в одном визоре. В грузовых доках буквально нужны глаза на затылке, когда работаешь рядом с многотонными машинами смерти под названием «Тяжёлые грузоподъёмники», а мои старые уже не справлялись.\n\nКлиника выглядела прилично. Чисто, вывеска не отваливается, никаких торчков у входа — лучше, чем можно ожидать от любого подпольного дилера. Отторжения имплантов у меня никогда не было, так что я думал, всё пройдёт гладко.\n\nНу и прошло гладко — ровно до середины улицы от клиники. Не передать словами, как жутко, когда твои искусственные глаза начинают двигаться сами по себе, бегать во все стороны и дробить зрение на десяток разных потоков. Я решил, что мне что-то подмешали. Через пару шагов упал, меня вырвало, и я пополз обратно к доку, чтобы выяснить, какого чёрта происходит.\n\nОказалось, этот парень скупает оптику как списанный излишек у одной из крупных корпоративных разведок. И он не стёр шпионскую прошивку — за это, видите ли, нужно доплачивать отдельно. Сказал, что без программы слежки они нормально не работают, и ему пришлось с нуля написать новую прошивку, никто другой на это не способен, и прочую чушь в том же духе.\n\nСколько же стоит привилегия вернуть себе зрение? Вдвое дороже самого железа. Особого выбора нет, когда голова раскалывается от попыток обработать мир, как паук. Мне ещё повезло, что смог заплатить, не закладывая всё имущество. Хотя бы с этим не кинули.\n\nУчитесь на моих ошибках и задавайте вопросы до того, как вам вкрутят железо в голову. Не отвечают — ищите другое место. Никакой новый хром не стоит такого ада.\n\n§o— RockTheDocks§r",
+  "item.createcybernetics.data_shard_infolog_the_nether_history": "Незер: Забытая цивилизация",
+  "item.createcybernetics.data_shard_infolog_the_nether_history.title": "Незер: Забытая цивилизация"
 }

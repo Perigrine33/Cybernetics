@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class S810Model extends HierarchicalModel<S810Entity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "s810"), "main");
     private final ModelPart root;
@@ -19,7 +20,7 @@ public final class S810Model extends HierarchicalModel<S810Entity> {
 
     public S810Model(ModelPart root) {
         this.root = root;
-        face = root.getChild("face");
+        this.face = root.getChild("face");
         for (int arm = 0; arm < arms.length; arm++) {
             ModelPart[] chain = arms[arm];
             chain[0] = root.getChild(arm == 0 ? "tentacle" : "tentacle" + (arm + 1));
@@ -60,7 +61,8 @@ public final class S810Model extends HierarchicalModel<S810Entity> {
                 root.xRot = -0.18F + 0.028F * t;
             }
             case IMPACT -> squash = 0.42F * (1 - Mth.clamp(t / 7, 0, 1));
-            default -> {}
+            default -> {
+            }
         }
         face.xRot = action == S810Entity.Phase.BITE ? 0.28F * curl : -0.4F * reach - 0.24F * curl;
         face.zRot = 0.07F * Mth.sin(age * 0.21F);
@@ -83,7 +85,9 @@ public final class S810Model extends HierarchicalModel<S810Entity> {
                 if (front) {
                     // The two forward chains spread, then hook inward at the tips.
                     bend = Mth.lerp(reach, bend, side * (joint == 0 ? -0.25F : 0.18F));
-                    if (joint >= 2) bend += side * curl * 0.95F;
+                    if (joint >= 2) {
+                        bend += side * curl * 0.95F;
+                    }
                     lift += reach * (joint == 0 ? 0.18F : -0.04F);
                 }
                 part.yRot += bend;
@@ -177,9 +181,9 @@ public final class S810Model extends HierarchicalModel<S810Entity> {
         PartDefinition segment30 = segment29.addOrReplaceChild("30", CubeListBuilder.create().texOffs(140, 32).addBox(-10.0F, -2.0F, -1.0F, 11.0F, 2.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offset(-14.0F, -0.5F, 0.5F));
 
         PartDefinition bb_main = partdefinition.addOrReplaceChild("bb_main", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -24.0F, -12.0F, 24.0F, 24.0F, 24.0F, new CubeDeformation(0.0F))
-        .texOffs(76, 48).addBox(-13.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F, new CubeDeformation(0.0F))
-        .texOffs(76, 80).addBox(12.0F, -20.0F, 0.0F, 10.0F, 10.0F, 10.0F, new CubeDeformation(0.0F))
-        .texOffs(0, 48).addBox(-8.0F, -19.0F, 5.0F, 19.0F, 19.0F, 19.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 24.0F, 0.0F));
+                .texOffs(76, 48).addBox(-13.0F, -16.0F, -8.0F, 16.0F, 16.0F, 16.0F, new CubeDeformation(0.0F))
+                .texOffs(76, 80).addBox(12.0F, -20.0F, 0.0F, 10.0F, 10.0F, 10.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 48).addBox(-8.0F, -19.0F, 5.0F, 19.0F, 19.0F, 19.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 24.0F, 0.0F));
         partdefinition.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 86)
                 .addBox(-5, -10, -10, 10, 10, 10), PartPose.offset(-2, 8, -5));
 

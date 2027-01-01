@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 public final class SpdrWebRenderer extends EntityRenderer<SpdrWebProjectile> {
+
     private static final int SPOKES = 8;
     private static final double[] RINGS = {0.32, 0.63, 0.93};
     private static final Vec3[] RIM = new Vec3[SPOKES];
@@ -32,7 +33,9 @@ public final class SpdrWebRenderer extends EntityRenderer<SpdrWebProjectile> {
     public void render(SpdrWebProjectile web, float yaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light) {
         pose.pushPose();
-        if (!web.isAnchored()) pose.scale(0.23F, 0.23F, 0.23F);
+        if (!web.isAnchored()) {
+            pose.scale(0.23F, 0.23F, 0.23F);
+        }
         var lines = buffers.getBuffer(RenderType.lines());
         for (int index = 0; index < SPOKES; index++) {
             Vec3 end = RIM[index];

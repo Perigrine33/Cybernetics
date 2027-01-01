@@ -49,7 +49,9 @@ public enum IceModule {
         var brain = data.getAll().get(CyberwareSlot.BRAIN);
         if (brain != null) {
             for (var entry : brain) {
-                if (entry != null && entry.getItem().getItem() instanceof ICEProtocolItem) return entry.getItem();
+                if (entry != null && entry.getItem().getItem() instanceof ICEProtocolItem) {
+                    return entry.getItem();
+                }
             }
         }
         return ItemStack.EMPTY;
@@ -64,15 +66,21 @@ public enum IceModule {
 
     public static IceModule read(ItemStack implant) {
         String id = implant.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getString(MODULE);
-        for (IceModule module : values()) if (module.name().equals(id)) return module;
+        for (IceModule module : values()) {
+            if (module.name().equals(id)) return module;
+        }
         return DEFAULT;
     }
 
     // Orange ICE is specific to the attacking deck. Players sync this list to their targeting wheel.
     private static CompoundTag hiddenTargets(LivingEntity caster) {
-        if (caster instanceof ServerPlayer player) return player.getData(ModAttachments.CYBERWARE).iceHiddenTargets();
+        if (caster instanceof ServerPlayer player) {
+            return player.getData(ModAttachments.CYBERWARE).iceHiddenTargets();
+        }
         CompoundTag root = caster.getPersistentData();
-        if (!root.contains(HIDDEN)) root.put(HIDDEN, new CompoundTag());
+        if (!root.contains(HIDDEN)) {
+            root.put(HIDDEN, new CompoundTag());
+        }
         return root.getCompound(HIDDEN);
     }
 
@@ -97,9 +105,12 @@ public enum IceModule {
                     }
                 }
                 case RED -> {
-                    if (!learned) CustomData.update(DataComponents.CUSTOM_DATA, implant, tag -> tag.putLong(LEARNED, now + 3600));
+                    if (!learned) {
+                        CustomData.update(DataComponents.CUSTOM_DATA, implant, tag -> tag.putLong(LEARNED, now + 3600));
+                    }
                 }
-                case YELLOW -> attacker.addEffect(new MobEffectInstance(ModEffects.YELLOW_ICE, 600, 0, false, false, false));
+                case YELLOW ->
+                        attacker.addEffect(new MobEffectInstance(ModEffects.YELLOW_ICE, 600, 0, false, false, false));
                 case GREEN -> {
                     attacker.igniteForSeconds(20);
                     // Execute directly so two Green modules cannot bounce the same cast indefinitely.

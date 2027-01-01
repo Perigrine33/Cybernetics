@@ -343,8 +343,7 @@ public class ModItemModelProvider extends ItemModelProvider {
             basicItem(ModItems.SCAVENGED_REINFORCEDKNUCKLES.get());
             basicItem(ModItems.SCAVENGED_ARCCANNON.get());
             basicItem(ModItems.ARMUPGRADES_HEAVYKNUCKLES.get());
-            withExistingParent("armupgrades_internallink", mcLoc("item/generated"))
-                    .texture("layer0", modLoc("item/armupgraades_internallink"));
+            basicItem(ModItems.ARMUPGRADES_INTERNALLINK.get());
             basicItem(ModItems.SCAVENGED_INTERNALLINK.get());
             basicItem(ModItems.SCAVENGED_MANTISBLADE_TITANIUM.get());
             basicItem(ModItems.SCAVENGED_MANTISBLADE_IRON.get());

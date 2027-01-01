@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/inner_stairs",
   "textures": {
-    "bottom": "createcybernetics:block/smooth_titanium",
+    "bottom": "createcybernetics:block/titanium_clad_copper",
     "side": "createcybernetics:block/titanium_clad_copper",
-    "top": "createcybernetics:block/smooth_titanium"
+    "top": "createcybernetics:block/titanium_clad_copper"
   }
 }

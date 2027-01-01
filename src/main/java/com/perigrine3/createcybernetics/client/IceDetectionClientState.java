@@ -4,21 +4,18 @@ import com.perigrine3.createcybernetics.network.payload.IceDetectionSyncPayload;
 import net.minecraft.util.Mth;
 
 public final class IceDetectionClientState {
+
     private static int detection;
     private static boolean active;
-    private static boolean iceTriggered;
+    private static boolean yellowIce;
 
-    private IceDetectionClientState() {}
+    private IceDetectionClientState() {
+    }
 
     public static void handle(IceDetectionSyncPayload payload) {
-        detection = Mth.clamp(payload.detection(), 0, 100);
         active = payload.active();
-        iceTriggered = payload.iceTriggered();
-
-        if (!active) {
-            detection = 0;
-            iceTriggered = false;
-        }
+        detection = active ? Mth.clamp(payload.detection(), 0, 100) : 0;
+        yellowIce = payload.yellowIce();
     }
 
     public static int getDetection() {
@@ -29,13 +26,13 @@ public final class IceDetectionClientState {
         return active;
     }
 
-    public static boolean hasTriggeredIce() {
-        return iceTriggered;
+    public static boolean showYellowIceShader() {
+        return yellowIce && detection == 100;
     }
 
     public static void clear() {
         detection = 0;
         active = false;
-        iceTriggered = false;
+        yellowIce = false;
     }
 }

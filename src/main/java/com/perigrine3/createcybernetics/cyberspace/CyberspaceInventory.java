@@ -13,13 +13,15 @@ import net.minecraft.world.item.ItemStack;
 import java.util.function.Consumer;
 
 public final class CyberspaceInventory {
+
     private static final String ITEMS = "Items";
     private static final String CURIOS = "Curios";
     private static final String SLOT = "Slot";
     private static final String STACK = "Stack";
     private static final String SELECTED_SLOT = "SelectedSlot";
 
-    private CyberspaceInventory() {}
+    private CyberspaceInventory() {
+    }
 
     static void closeMenus(ServerPlayer player) {
         if (player.containerMenu != player.inventoryMenu) {
@@ -76,7 +78,9 @@ public final class CyberspaceInventory {
         for (int i = 0; i < curios.size(); i++) {
             CompoundTag entry = curios.getCompound(i);
             ItemStack stack = readStack(player.registryAccess(), entry);
-            if (stack.isEmpty() || (hasCurios && CuriosInventoryAccess.restoreSlot(player, entry, stack))) continue;
+            if (stack.isEmpty() || (hasCurios && CuriosInventoryAccess.restoreSlot(player, entry, stack))) {
+                continue;
+            }
 
             // A slot can be unavailable after a Curios configuration change.
             player.getInventory().placeItemBackInInventory(stack);

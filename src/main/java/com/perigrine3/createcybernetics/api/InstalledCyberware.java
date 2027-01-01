@@ -11,10 +11,14 @@ import net.minecraft.world.item.ItemStack;
 public class InstalledCyberware {
 
     private ItemStack item = ItemStack.EMPTY;
+    private transient ItemStack syncedStack;
+    private transient Tag syncedItem;
+    private transient HolderLookup.Provider syncedRegistry;
     private CyberwareSlot slot = null;
     private int index = -1;
     private int humanityCost = 0;
     private boolean powered = true;
+    private transient boolean drawingEnergy;
     private int durability = -1;
     private int naturalRepairFatigue = 0;
     private long lastPassiveDurabilityTick = 0L;
@@ -55,6 +59,15 @@ public class InstalledCyberware {
 
     public void setPowered(boolean powered) {
         this.powered = powered;
+        if (!powered) drawingEnergy = false;
+    }
+
+    public boolean isDrawingEnergy() {
+        return drawingEnergy;
+    }
+
+    public void setDrawingEnergy(boolean drawingEnergy) {
+        this.drawingEnergy = drawingEnergy;
     }
 
     public int getMaxDurability() {
@@ -206,10 +219,23 @@ public class InstalledCyberware {
     }
 
     public CompoundTag save(HolderLookup.Provider provider) {
+        return save(provider, false);
+    }
+
+    public CompoundTag save(HolderLookup.Provider provider, boolean forSync) {
         CompoundTag tag = new CompoundTag();
 
         if (item != null && !item.isEmpty()) {
-            tag.put("Item", item.save(provider));
+            if (forSync) {
+                if (syncedRegistry != provider || syncedStack == null || !ItemStack.matches(item, syncedStack)) {
+                    syncedItem = item.save(provider);
+                    syncedStack = item.copy();
+                    syncedRegistry = provider;
+                }
+                tag.put("Item", syncedItem.copy());
+            } else {
+                tag.put("Item", item.save(provider));
+            }
         }
 
         if (slot != null) {

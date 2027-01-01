@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class SpdrModel extends HierarchicalModel<SpdrEntity> {
+
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(CreateCybernetics.MODID, "spdr"), "main");
 
@@ -31,11 +32,12 @@ public final class SpdrModel extends HierarchicalModel<SpdrEntity> {
     private final ModelPart[] left = new ModelPart[5];
     private final Map<SpdrEntity, FootContacts> footContacts = new WeakHashMap<>();
 
-    private record FootContacts(int tick, Direction normal, float[] offsets) {}
+    private record FootContacts(int tick, Direction normal, float[] offsets) {
+    }
 
     public SpdrModel(ModelPart root) {
         this.root = root;
-        head = root.getChild("body").getChild("head");
+        this.head = root.getChild("body").getChild("head");
         ModelPart rightLegs = root.getChild("right_legs");
         ModelPart leftLegs = root.getChild("left_legs");
         for (int index = 0; index < right.length; index++) {
@@ -96,7 +98,8 @@ public final class SpdrModel extends HierarchicalModel<SpdrEntity> {
                 }
             }
             case WEB_WINDUP -> head.xRot -= 0.38F;
-            default -> { }
+            default -> {
+            }
         }
     }
 

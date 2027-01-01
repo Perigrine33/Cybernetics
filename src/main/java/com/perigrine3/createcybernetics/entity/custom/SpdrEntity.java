@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.entity.custom;
 
 import com.perigrine3.createcybernetics.entity.ModEntities;
+import com.perigrine3.createcybernetics.entity.ai.goal.GroundPatrolGoal;
 import com.perigrine3.createcybernetics.entity.projectile.SpdrWebProjectile;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class SpdrEntity extends CyberspaceBossEntity {
+
     private static final EntityDataAccessor<Integer> ATTACK = SynchedEntityData.defineId(SpdrEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SURFACE = SynchedEntityData.defineId(SpdrEntity.class, EntityDataSerializers.INT);
     private static final int GRAB_WINDUP_TICKS = 32;
@@ -55,7 +56,7 @@ public final class SpdrEntity extends CyberspaceBossEntity {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, true) {
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, true) {
             @Override
             public boolean canUse() {
                 return canNavigate() && super.canUse();
@@ -66,28 +67,19 @@ public final class SpdrEntity extends CyberspaceBossEntity {
                 return canNavigate() && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.8) {
-            @Override
-            public boolean canUse() {
-                return getTarget() == null && canNavigate() && super.canUse();
-            }
+        this.goalSelector.addGoal(2, new GroundPatrolGoal(this, 0.8, this::canNavigate));
 
-            @Override
-            public boolean canContinueToUse() {
-                return getTarget() == null && canNavigate() && super.canContinueToUse();
-            }
-        });
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 750.0)
-                .add(Attributes.ATTACK_DAMAGE, 5.0)
-                .add(Attributes.ARMOR, 8.0)
-                .add(Attributes.MOVEMENT_SPEED, 0.32)
-                .add(Attributes.FOLLOW_RANGE, 40.0);
+                .add(Attributes.MAX_HEALTH, 750.0D)
+                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.ARMOR, 8.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.32D)
+                .add(Attributes.FOLLOW_RANGE, 40.0D);
     }
 
     @Override
@@ -114,7 +106,9 @@ public final class SpdrEntity extends CyberspaceBossEntity {
         if (getAttack() != Attack.IDLE) return false;
         tryStartSpecial();
         if (getAttack() != Attack.IDLE || !super.doHurtTarget(target)) return false;
-        if (target instanceof LivingEntity living) knockAway(living, 1.05);
+        if (target instanceof LivingEntity living) {
+            knockAway(living, 1.05);
+        }
         beginAttack(Attack.SWIPE, 8);
         return true;
     }
@@ -127,7 +121,9 @@ public final class SpdrEntity extends CyberspaceBossEntity {
         if (!isAlive() || isNoAi()) {
             ejectPassengers();
             setSurface(Direction.UP);
-            if (getAttack() != Attack.IDLE) beginAttack(Attack.IDLE, 0);
+            if (getAttack() != Attack.IDLE) {
+                beginAttack(Attack.IDLE, 0);
+            }
             return;
         }
 
@@ -176,8 +172,10 @@ public final class SpdrEntity extends CyberspaceBossEntity {
         }
         if (attack == Attack.LUNGING && validTarget(attackTarget)
                 && getBoundingBox().move(before.subtract(position())).expandTowards(position().subtract(before))
-                        .inflate(0.25).intersects(attackTarget.getBoundingBox()) && hasLineOfSight(attackTarget)) {
-            if (attackTarget.hurt(damageSources().mobAttack(this), LUNGE_DAMAGE)) knockAway(attackTarget, 1.85);
+                .inflate(0.25).intersects(attackTarget.getBoundingBox()) && hasLineOfSight(attackTarget)) {
+            if (attackTarget.hurt(damageSources().mobAttack(this), LUNGE_DAMAGE)) {
+                knockAway(attackTarget, 1.85);
+            }
             recover();
             return;
         }
@@ -199,21 +197,30 @@ public final class SpdrEntity extends CyberspaceBossEntity {
                 }
             }
             case LUNGE_WINDUP -> {
-                if (expired) launchLunge();
+                if (expired) {
+                    launchLunge();
+                }
             }
             case LUNGING -> {
-                if (expired || horizontalCollision || (attackTicks < 19 && onGround())) recover();
+                if (expired || horizontalCollision || (attackTicks < 19 && onGround())) {
+                    recover();
+                }
             }
             case WEB_WINDUP -> {
                 if (expired) {
-                    if (distanceToSqr(attackTarget) <= WEB_RANGE_SQUARED && hasLineOfSight(attackTarget)) shootWeb();
+                    if (distanceToSqr(attackTarget) <= WEB_RANGE_SQUARED && hasLineOfSight(attackTarget)) {
+                        shootWeb();
+                    }
                     recover();
                 }
             }
             case SWIPE, RECOVERING -> {
-                if (expired) beginAttack(Attack.IDLE, 0);
+                if (expired) {
+                    beginAttack(Attack.IDLE, 0);
+                }
             }
-            default -> { }
+            default -> {
+            }
         }
     }
 
@@ -250,7 +257,9 @@ public final class SpdrEntity extends CyberspaceBossEntity {
     private void beginAttack(Attack attack, int ticks) {
         entityData.set(ATTACK, attack.ordinal());
         attackTicks = ticks;
-        if (attack != Attack.IDLE) getNavigation().stop();
+        if (attack != Attack.IDLE) {
+            getNavigation().stop();
+        }
     }
 
     private boolean validTarget(LivingEntity target) {
@@ -299,7 +308,9 @@ public final class SpdrEntity extends CyberspaceBossEntity {
 
     private void setSurface(Direction normal) {
         if (normal != getSurfaceNormal()) {
-            if (normal != Direction.UP) getNavigation().stop();
+            if (normal != Direction.UP) {
+                getNavigation().stop();
+            }
             entityData.set(SURFACE, normal.get3DDataValue());
         }
         setNoGravity(normal != Direction.UP);

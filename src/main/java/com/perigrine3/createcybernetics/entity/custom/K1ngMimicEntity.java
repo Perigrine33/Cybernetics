@@ -8,9 +8,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 public final class K1ngMimicEntity extends Monster {
+
     private K1ngEntity owner;
 
     public K1ngMimicEntity(EntityType<? extends K1ngMimicEntity> type, Level level) {
@@ -26,8 +28,8 @@ public final class K1ngMimicEntity extends Monster {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1, true));
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1, true));
     }
 
     @Override
@@ -36,7 +38,7 @@ public final class K1ngMimicEntity extends Monster {
         if (level() instanceof ServerLevel && !isRemoved()) {
             LivingEntity target = getTarget();
             if (owner == null || !owner.isAlive() || owner.level() != level() || owner.isNoAi()
-                    || !(owner.getTarget() instanceof net.minecraft.world.entity.player.Player)
+                    || !(owner.getTarget() instanceof Player)
                     || target == null || !target.isAlive() || target.level() != level() || !canAttack(target)) {
                 dissolve();
             }

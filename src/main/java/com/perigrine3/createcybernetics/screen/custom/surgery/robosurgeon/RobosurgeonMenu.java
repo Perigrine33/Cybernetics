@@ -12,6 +12,7 @@ import com.perigrine3.createcybernetics.common.energy.ConditionalBlockPower;
 import com.perigrine3.createcybernetics.common.surgery.DefaultOrgans;
 import com.perigrine3.createcybernetics.common.surgery.RobosurgeonSlotMap;
 import com.perigrine3.createcybernetics.item.cyberware.CustomCyberwareItem;
+import com.perigrine3.createcybernetics.event.custom.FullBorgHandler;
 import com.perigrine3.createcybernetics.screen.ModMenuTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -35,6 +36,12 @@ public class RobosurgeonMenu extends AbstractContainerMenu {
     private final Level level;
     private final Player player;
     private final List<RobosurgeonSlotItemHandler> robosurgeonSlots = new ArrayList<>();
+
+    @Override
+    public boolean clickMenuButton(Player operator, int id) {
+        return operator == player && stillValid(operator) && FullBorgHandler.selectModel(player, id);
+    }
+
     public int getTeInventoryFirstSlotIndex() {
         return TE_INVENTORY_FIRST_SLOT_INDEX;
     }
