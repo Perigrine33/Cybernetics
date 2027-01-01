@@ -48,7 +48,9 @@ public class FaradayCircuitItem extends Item implements ICyberwareItem {
     public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
         return Set.of(
                 ModItems.BRAINUPGRADES_CYBERDECK.get(),
-                ModItems.SCAVENGED_CYBERDECK.get()
+                ModItems.SCAVENGED_CYBERDECK.get(),
+                ModItems.BRAINUPGRADES_RAMDECK.get(),
+                ModItems.SCAVENGED_RAMDECK.get()
         );
     }
 

@@ -2,9 +2,12 @@ package com.perigrine3.createcybernetics.expansion.item.heavychrome;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
+import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
+import com.perigrine3.createcybernetics.expansion.ExpansionItems;
 import com.perigrine3.createcybernetics.expansion.ExpansionTooltips;
 import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
+import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeHelper;
 import com.perigrine3.createcybernetics.item.ModItems;
 import com.perigrine3.createcybernetics.util.ModTags;
 import net.minecraft.network.chat.Component;
@@ -18,14 +21,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Heavy Chrome full-borg muscle replacement granting massive scale, strength, speed,
- * armor, and knockback resistance when supplied with powered hydraulic pressure and
- * unconstrained by synthetic skin.
+ * Heavy Chrome muscle replacement granting hidden-particle Strength and Haste effects
+ * when powered, supported by a Hydraulic Module in the LUNGS slot, plated with
+ * Isothermal Plating or Metal Plating in the SKIN slot, and free of SynthSkin.
+ * Does not modify {@code Attributes.SCALE}.
  */
 public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
 
     private static final int DEFAULT_HUMANITY_COST = 14;
     private static final int DEFAULT_ENERGY_PER_TICK = 6;
+    private static final int DEFAULT_EXTRA_ENERGY_PER_TICK = 4;
 
     public HydraulicMusculatureItem(Properties props) {
         super(props);
@@ -42,6 +47,16 @@ public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
     }
 
     @Override
+    public Set<Item> requiresCyberware(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get());
+    }
+
+    @Override
+    public Set<TagKey<Item>> requiresCyberwareTags(ItemStack installedStack, CyberwareSlot slot) {
+        return Set.of(HeavyChromeHelper.HYDRAULIC_SKIN_PLATING_TAG);
+    }
+
+    @Override
     public Set<Item> incompatibleCyberware(ItemStack installedStack, CyberwareSlot slot) {
         return Set.of(
                 ModItems.MUSCLEUPGRADES_SYNTHMUSCLE.get(),
@@ -50,8 +65,28 @@ public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
                 ModItems.WETWARE_GOOEYMUSCLE.get(),
                 ModItems.WETWARE_ELECTROCYTEMUSCLE.get(),
                 ModItems.BODYPART_MUSCLE.get(),
-                ModItems.BODYPART_SCULKMUSCLE.get()
+                ModItems.BODYPART_SCULKMUSCLE.get(),
+                ModItems.SKINUPGRADES_SYNTHSKIN.get(),
+                ModItems.SCAVENGED_SYNTHSKIN.get()
         );
+    }
+
+    @Override
+    public boolean meetsCyberwareRequirements(PlayerCyberwareData data, ItemStack installedStack, CyberwareSlot slot) {
+        if (data == null) {
+            return false;
+        }
+        if (!data.hasSpecificItem(ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE.get(), CyberwareSlot.LUNGS)) {
+            return false;
+        }
+        boolean hasRequiredPlating =
+                data.hasSpecificItem(ModItems.SKINUPGRADES_NETHERITEPLATING.get(), CyberwareSlot.SKIN)
+                        || data.hasSpecificItem(ModItems.SKINUPGRADES_METALPLATING.get(), CyberwareSlot.SKIN);
+        if (!hasRequiredPlating) {
+            return false;
+        }
+        return !data.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN)
+                && !data.hasSpecificItem(ModItems.SCAVENGED_SYNTHSKIN.get(), CyberwareSlot.SKIN);
     }
 
     @Override
@@ -78,9 +113,11 @@ public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
 
     @Override
     public int getEnergyUsedPerTick(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
-        return ExpansionConfig.SPEC.isLoaded()
-                ? ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get()
-                : DEFAULT_ENERGY_PER_TICK;
+        if (ExpansionConfig.SPEC.isLoaded()) {
+            return ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get()
+                    + ExpansionConfig.HYDRAULIC_MUSCULATURE.extraEnergyPerTick.get();
+        }
+        return DEFAULT_ENERGY_PER_TICK + DEFAULT_EXTRA_ENERGY_PER_TICK;
     }
 
     @Override
@@ -91,17 +128,17 @@ public class HydraulicMusculatureItem extends Item implements ICyberwareItem {
     @Override
     public void onInstalled(LivingEntity entity) {
         if (!entity.level().isClientSide) {
-            HeavyChromeEvents.clearHydraulicMusculatureModifiers(entity);
+            HeavyChromeEvents.clearHydraulicMusculatureState(entity);
         }
     }
 
     @Override
     public void onRemoved(LivingEntity entity) {
-        HeavyChromeEvents.clearHydraulicMusculatureModifiers(entity);
+        HeavyChromeEvents.clearHydraulicMusculatureState(entity);
     }
 
     @Override
     public void onPowerLost(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
-        HeavyChromeEvents.clearHydraulicMusculatureModifiers(entity);
+        HeavyChromeEvents.clearHydraulicMusculatureState(entity);
     }
 }

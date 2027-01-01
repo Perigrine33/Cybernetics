@@ -18,6 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -34,34 +35,39 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Server-side event handler for the Stage 6 Heavy Chrome (Full-Borg) pack:
- * Faraday Circuit (anti-quickhack & anti-EMP), Hydraulic Module + Hydraulic Musculature,
- * Heavy Legs (attributes + 9-slot cargo ejection/death drop/menu open), and Brain Filter (-40% humanity cost).
+ * Faraday Circuit (anti-quickhack & anti-EMP), Hydraulic Module + Hydraulic Musculature
+ * (hidden-particle Strength & Haste with zero scale modification), Heavy Legs (legacy support),
+ * and Brain Filter (-40% humanity cost).
  * Explicitly registered via {@link #register()} (no {@code @EventBusSubscriber}).
  */
 public final class HeavyChromeEvents {
 
     public static final String BRAIN_FILTER_BONUS_KEY = "brain_filter_discount";
 
-    // Hydraulic Musculature modifier IDs
-    private static final ResourceLocation MOD_HM_SCALE = ExpansionIds.of("hydraulic_muscle_scale");
-    private static final ResourceLocation MOD_HM_ATTACK_DAMAGE = ExpansionIds.of("hydraulic_muscle_attack_damage");
-    private static final ResourceLocation MOD_HM_JUMP_STRENGTH = ExpansionIds.of("hydraulic_muscle_jump_strength");
-    private static final ResourceLocation MOD_HM_MOVEMENT_SPEED = ExpansionIds.of("hydraulic_muscle_movement_speed");
-    private static final ResourceLocation MOD_HM_SNEAKING_SPEED = ExpansionIds.of("hydraulic_muscle_sneaking_speed");
-    private static final ResourceLocation MOD_HM_ARMOR = ExpansionIds.of("hydraulic_muscle_armor");
-    private static final ResourceLocation MOD_HM_KNOCKBACK_RESIST = ExpansionIds.of("hydraulic_muscle_knockback_resistance");
+    // Legacy Hydraulic Musculature modifier IDs kept solely for cleanup of pre-rebuild worlds/saves.
+    private static final ResourceLocation LEGACY_MOD_HM_SCALE = ExpansionIds.of("hydraulic_muscle_scale");
+    private static final ResourceLocation LEGACY_MOD_HM_ATTACK_DAMAGE = ExpansionIds.of("hydraulic_muscle_attack_damage");
+    private static final ResourceLocation LEGACY_MOD_HM_JUMP_STRENGTH = ExpansionIds.of("hydraulic_muscle_jump_strength");
+    private static final ResourceLocation LEGACY_MOD_HM_MOVEMENT_SPEED = ExpansionIds.of("hydraulic_muscle_movement_speed");
+    private static final ResourceLocation LEGACY_MOD_HM_SNEAKING_SPEED = ExpansionIds.of("hydraulic_muscle_sneaking_speed");
+    private static final ResourceLocation LEGACY_MOD_HM_ARMOR = ExpansionIds.of("hydraulic_muscle_armor");
+    private static final ResourceLocation LEGACY_MOD_HM_KNOCKBACK_RESIST = ExpansionIds.of("hydraulic_muscle_knockback_resistance");
 
-    // Heavy Legs modifier IDs
+    // Heavy Legs modifier IDs (kept for legacy worlds).
     private static final ResourceLocation MOD_HL_ARMOR = ExpansionIds.of("heavy_legs_armor");
     private static final ResourceLocation MOD_HL_KNOCKBACK_RESIST = ExpansionIds.of("heavy_legs_knockback_resistance");
 
     // Cache of last applied Brain Filter discount per player to avoid unnecessary attribute churn.
     private static final Map<UUID, Integer> LAST_BRAIN_FILTER_DISCOUNT = new ConcurrentHashMap<>();
+
+    // Tracks entities currently receiving Hydraulic Musculature Strength/Haste effects so deactivation clears cleanly.
+    private static final Set<UUID> HYDRAULIC_EFFECTS_ACTIVE = ConcurrentHashMap.newKeySet();
 
     private HeavyChromeEvents() {
     }
@@ -112,31 +118,51 @@ public final class HeavyChromeEvents {
     }
 
     /**
-     * Immediately clears all Heavy Chrome attribute modifiers and Brain Filter humanity bonus
+     * Immediately clears all Heavy Chrome modifiers, effects, and Brain Filter humanity bonus
      * (used during consciousness transfer between clone bodies).
      */
     public static void resetAndRecomputeForBodySwitch(ServerPlayer player) {
         if (player == null) {
             return;
         }
-        LAST_BRAIN_FILTER_DISCOUNT.remove(player.getUUID());
-        clearHydraulicMusculatureModifiers(player);
+        clearHydraulicMusculatureState(player);
         clearHeavyLegsModifiers(player);
-        HumanityAttributeModifiers.clearBonus(player, BRAIN_FILTER_BONUS_KEY);
+        clearBrainFilterState(player);
         updateHeavyChromeForPlayer(player);
     }
 
-    public static void clearHydraulicMusculatureModifiers(@Nullable LivingEntity entity) {
+    public static void clearBrainFilterState(@Nullable Player player) {
+        if (player == null) {
+            return;
+        }
+        LAST_BRAIN_FILTER_DISCOUNT.remove(player.getUUID());
+        if (!player.level().isClientSide()) {
+            HumanityAttributeModifiers.clearBonus(player, BRAIN_FILTER_BONUS_KEY);
+        }
+    }
+
+    public static void clearHydraulicMusculatureState(@Nullable LivingEntity entity) {
         if (entity == null) {
             return;
         }
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.SCALE, MOD_HM_SCALE);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.ATTACK_DAMAGE, MOD_HM_ATTACK_DAMAGE);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.JUMP_STRENGTH, MOD_HM_JUMP_STRENGTH);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.MOVEMENT_SPEED, MOD_HM_MOVEMENT_SPEED);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.SNEAKING_SPEED, MOD_HM_SNEAKING_SPEED);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.ARMOR, MOD_HM_ARMOR);
-        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.KNOCKBACK_RESISTANCE, MOD_HM_KNOCKBACK_RESIST);
+        clearLegacyHydraulicMusculatureModifiers(entity);
+        if (HYDRAULIC_EFFECTS_ACTIVE.remove(entity.getUUID()) && !entity.level().isClientSide()) {
+            entity.removeEffect(MobEffects.DAMAGE_BOOST);
+            entity.removeEffect(MobEffects.DIG_SPEED);
+        }
+    }
+
+    public static void clearLegacyHydraulicMusculatureModifiers(@Nullable LivingEntity entity) {
+        if (entity == null) {
+            return;
+        }
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.SCALE, LEGACY_MOD_HM_SCALE);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.ATTACK_DAMAGE, LEGACY_MOD_HM_ATTACK_DAMAGE);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.JUMP_STRENGTH, LEGACY_MOD_HM_JUMP_STRENGTH);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.MOVEMENT_SPEED, LEGACY_MOD_HM_MOVEMENT_SPEED);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.SNEAKING_SPEED, LEGACY_MOD_HM_SNEAKING_SPEED);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.ARMOR, LEGACY_MOD_HM_ARMOR);
+        CyberwareAttributeHelper.removePermanentModifier(entity, Attributes.KNOCKBACK_RESISTANCE, LEGACY_MOD_HM_KNOCKBACK_RESIST);
     }
 
     public static void clearHeavyLegsModifiers(@Nullable LivingEntity entity) {
@@ -175,6 +201,8 @@ public final class HeavyChromeEvents {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
+        clearHydraulicMusculatureState(player);
+        clearBrainFilterState(player);
         boolean implantCaused = CyberwareDeathReset.isImplantCaused(event.getSource());
         if (CyberwareDeathReset.shouldKeepCyberware(player, implantCaused)) {
             return;
@@ -193,7 +221,9 @@ public final class HeavyChromeEvents {
 
     @SubscribeEvent
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        LAST_BRAIN_FILTER_DISCOUNT.remove(event.getEntity().getUUID());
+        UUID uuid = event.getEntity().getUUID();
+        LAST_BRAIN_FILTER_DISCOUNT.remove(uuid);
+        HYDRAULIC_EFFECTS_ACTIVE.remove(uuid);
     }
 
     private static void updateHeavyChromeForPlayer(ServerPlayer player) {
@@ -205,19 +235,23 @@ public final class HeavyChromeEvents {
             return;
         }
 
+        // Always scrub any legacy Attributes.SCALE / attribute modifiers from pre-rebuild versions.
+        clearLegacyHydraulicMusculatureModifiers(player);
+
         // 1. Faraday Circuit: scrub pre-existing / command-applied EMP effect while active.
         if (player.hasEffect(ModEffects.EMP) && HeavyChromeHelper.isFaradayActive(player)) {
             player.removeEffect(ModEffects.EMP);
         }
 
-        // 2. Hydraulic Musculature attribute modifiers.
+        // 2. Hydraulic Musculature: hidden-particle Strength & Haste (no Attributes.SCALE).
         if (HeavyChromeHelper.isHydraulicMusculatureActive(player)) {
-            applyHydraulicMusculatureModifiers(player);
-        } else {
-            clearHydraulicMusculatureModifiers(player);
+            applyHydraulicMusculatureEffects(player);
+        } else if (HYDRAULIC_EFFECTS_ACTIVE.remove(player.getUUID())) {
+            player.removeEffect(MobEffects.DAMAGE_BOOST);
+            player.removeEffect(MobEffects.DIG_SPEED);
         }
 
-        // 3. Heavy Legs attribute modifiers (per active leg).
+        // 3. Heavy Legs attribute modifiers (per active leg, legacy support).
         int activeLegs = HeavyChromeHelper.countActiveHeavyLegs(player);
         if (activeLegs > 0) {
             applyHeavyLegsModifiers(player, activeLegs);
@@ -253,23 +287,34 @@ public final class HeavyChromeEvents {
         }
     }
 
-    private static void applyHydraulicMusculatureModifiers(LivingEntity entity) {
+    private static void applyHydraulicMusculatureEffects(LivingEntity entity) {
         boolean loaded = ExpansionConfig.SPEC.isLoaded();
-        double scale = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.scaleBonus.get() : 0.055D;
-        double attackDamage = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.attackDamageBonus.get() : 4.0D;
-        double jumpStrength = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.jumpStrengthBonus.get() : 0.20D;
-        double moveSpeed = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.movementSpeedBonus.get() : 0.06D;
-        double sneakSpeed = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.sneakingSpeedBonus.get() : 0.70D;
-        double armor = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.armorBonus.get() : 2.0D;
-        double knockbackResist = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.knockbackResistanceBonus.get() : 0.5D;
+        int strengthLevel = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.strengthLevel.get() : 2;
+        int hasteLevel = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.hasteLevel.get() : 2;
+        int duration = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.effectDurationTicks.get() : 60;
+        int strengthAmp = Math.max(0, strengthLevel - 1);
+        int hasteAmp = Math.max(0, hasteLevel - 1);
 
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.SCALE, MOD_HM_SCALE, scale, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.ATTACK_DAMAGE, MOD_HM_ATTACK_DAMAGE, attackDamage, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.JUMP_STRENGTH, MOD_HM_JUMP_STRENGTH, jumpStrength, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.MOVEMENT_SPEED, MOD_HM_MOVEMENT_SPEED, moveSpeed, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.SNEAKING_SPEED, MOD_HM_SNEAKING_SPEED, sneakSpeed, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.ARMOR, MOD_HM_ARMOR, armor, AttributeModifier.Operation.ADD_VALUE);
-        CyberwareAttributeHelper.setPermanentModifier(entity, Attributes.KNOCKBACK_RESISTANCE, MOD_HM_KNOCKBACK_RESIST, knockbackResist, AttributeModifier.Operation.ADD_VALUE);
+        boolean firstActivation = HYDRAULIC_EFFECTS_ACTIVE.add(entity.getUUID());
+        MobEffectInstance currentStrength = entity.getEffect(MobEffects.DAMAGE_BOOST);
+        if (firstActivation
+                || currentStrength == null
+                || currentStrength.getAmplifier() != strengthAmp
+                || currentStrength.getDuration() <= 20
+                || currentStrength.isVisible()
+                || currentStrength.isAmbient()) {
+            entity.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, duration, strengthAmp, false, false, true));
+        }
+
+        MobEffectInstance currentHaste = entity.getEffect(MobEffects.DIG_SPEED);
+        if (firstActivation
+                || currentHaste == null
+                || currentHaste.getAmplifier() != hasteAmp
+                || currentHaste.getDuration() <= 20
+                || currentHaste.isVisible()
+                || currentHaste.isAmbient()) {
+            entity.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, duration, hasteAmp, false, false, true));
+        }
     }
 
     private static void applyHeavyLegsModifiers(LivingEntity entity, int activeLegs) {

@@ -814,13 +814,10 @@ public final class ExpansionConfig {
     public static final class HydraulicMusculatureConfig {
         public final ModConfigSpec.IntValue humanityCost;
         public final ModConfigSpec.IntValue energyPerTick;
-        public final ModConfigSpec.DoubleValue scaleBonus;
-        public final ModConfigSpec.DoubleValue attackDamageBonus;
-        public final ModConfigSpec.DoubleValue jumpStrengthBonus;
-        public final ModConfigSpec.DoubleValue movementSpeedBonus;
-        public final ModConfigSpec.DoubleValue sneakingSpeedBonus;
-        public final ModConfigSpec.DoubleValue armorBonus;
-        public final ModConfigSpec.DoubleValue knockbackResistanceBonus;
+        public final ModConfigSpec.IntValue extraEnergyPerTick;
+        public final ModConfigSpec.IntValue strengthLevel;
+        public final ModConfigSpec.IntValue hasteLevel;
+        public final ModConfigSpec.IntValue effectDurationTicks;
 
         HydraulicMusculatureConfig(ModConfigSpec.Builder builder) {
             builder.comment("Hydraulic Musculature implant settings (Heavy Chrome pack).").push("muscleupgrades_hydraulic_musculature");
@@ -828,29 +825,20 @@ public final class ExpansionConfig {
                     .comment("Humanity cost while installed.")
                     .defineInRange("humanityCost", 14, 0, 100);
             energyPerTick = builder
-                    .comment("Energy consumed per tick while powered.")
+                    .comment("Base passive energy consumed per tick while installed.")
                     .defineInRange("energyPerTick", 6, 0, 10000);
-            scaleBonus = builder
-                    .comment("Additive Attributes.SCALE bonus while hydraulic pressure is active and no synthskin is installed (0.055 -> +0.1 block height, ~1.9 total).")
-                    .defineInRange("scaleBonus", 0.055D, 0.0D, 4.0D);
-            attackDamageBonus = builder
-                    .comment("Additive Attributes.ATTACK_DAMAGE bonus.")
-                    .defineInRange("attackDamageBonus", 4.0D, 0.0D, 64.0D);
-            jumpStrengthBonus = builder
-                    .comment("Additive Attributes.JUMP_STRENGTH bonus.")
-                    .defineInRange("jumpStrengthBonus", 0.20D, 0.0D, 2.0D);
-            movementSpeedBonus = builder
-                    .comment("Additive Attributes.MOVEMENT_SPEED bonus.")
-                    .defineInRange("movementSpeedBonus", 0.06D, 0.0D, 1.0D);
-            sneakingSpeedBonus = builder
-                    .comment("Additive Attributes.SNEAKING_SPEED bonus.")
-                    .defineInRange("sneakingSpeedBonus", 0.70D, 0.0D, 2.0D);
-            armorBonus = builder
-                    .comment("Additive Attributes.ARMOR bonus.")
-                    .defineInRange("armorBonus", 2.0D, 0.0D, 40.0D);
-            knockbackResistanceBonus = builder
-                    .comment("Additive Attributes.KNOCKBACK_RESISTANCE bonus.")
-                    .defineInRange("knockbackResistanceBonus", 0.5D, 0.0D, 1.0D);
+            extraEnergyPerTick = builder
+                    .comment("Additional passive energy consumed per tick for hydraulic actuators (accounted for in Robosurgeon Gen/Use/Net).")
+                    .defineInRange("extraEnergyPerTick", 4, 0, 10000);
+            strengthLevel = builder
+                    .comment("Strength effect level applied while active (1 = Strength I, 2 = Strength II, ...).")
+                    .defineInRange("strengthLevel", 2, 1, 5);
+            hasteLevel = builder
+                    .comment("Haste effect level applied while active (1 = Haste I, 2 = Haste II, ...).")
+                    .defineInRange("hasteLevel", 2, 1, 5);
+            effectDurationTicks = builder
+                    .comment("Duration in ticks of the hidden-particle Strength/Haste effects refreshed while active.")
+                    .defineInRange("effectDurationTicks", 60, 20, 200);
             builder.pop();
         }
     }

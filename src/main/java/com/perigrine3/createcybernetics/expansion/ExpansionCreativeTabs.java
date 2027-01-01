@@ -40,11 +40,10 @@ public final class ExpansionCreativeTabs {
             ExpansionItems.EYEUPGRADES_THERMALSCANNER,
             ExpansionItems.EYEUPGRADES_MINERALSONAR,
             ExpansionItems.EYEUPGRADES_ADAPTIVENIGHTVISION,
-            // Heavy Chrome (Full-Borg) pack
+            // Heavy Chrome (Full-Borg) pack (Heavy Legs hidden from creative menu, kept registered for old worlds)
             ExpansionItems.BRAINUPGRADES_FARADAY_CIRCUIT,
             ExpansionItems.LUNGSUPGRADES_HYDRAULIC_MODULE,
             ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE,
-            ExpansionItems.LEGUPGRADES_HEAVY_LEGS,
             ExpansionItems.BRAINUPGRADES_BRAIN_FILTER,
             // Cloning Capsule block
             CloneBlocks.CLONE_CAPSULE_ITEM

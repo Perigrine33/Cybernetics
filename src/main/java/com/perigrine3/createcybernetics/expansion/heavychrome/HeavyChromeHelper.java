@@ -9,10 +9,13 @@ import com.perigrine3.createcybernetics.common.capabilities.EntityCyberwareData;
 import com.perigrine3.createcybernetics.common.capabilities.ModAttachments;
 import com.perigrine3.createcybernetics.common.capabilities.PlayerCyberwareData;
 import com.perigrine3.createcybernetics.effect.ModEffects;
+import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.ExpansionItems;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAttachments;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionPlayerState;
 import com.perigrine3.createcybernetics.item.ModItems;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -24,6 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * Dedicated-server safe: never references {@code net.minecraft.client.*}.
  */
 public final class HeavyChromeHelper {
+
+    public static final TagKey<Item> HYDRAULIC_SKIN_PLATING_TAG =
+            ItemTags.create(ExpansionIds.of("hydraulic_compatible_skin_plating"));
 
     private HeavyChromeHelper() {
     }
@@ -113,9 +119,40 @@ public final class HeavyChromeHelper {
         }
         ICyberwareData data = CyberwareAccess.getData(entity);
         if (data instanceof PlayerCyberwareData pd) {
-            return pd.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN);
+            return pd.hasSpecificItem(ModItems.SKINUPGRADES_SYNTHSKIN.get(), CyberwareSlot.SKIN)
+                    || pd.hasSpecificItem(ModItems.SCAVENGED_SYNTHSKIN.get(), CyberwareSlot.SKIN);
         }
-        return hasInstalledInSlot(entity, CyberwareSlot.SKIN, ModItems.SKINUPGRADES_SYNTHSKIN.get());
+        return hasInstalledInSlot(entity, CyberwareSlot.SKIN, ModItems.SKINUPGRADES_SYNTHSKIN.get())
+                || hasInstalledInSlot(entity, CyberwareSlot.SKIN, ModItems.SCAVENGED_SYNTHSKIN.get());
+    }
+
+    public static boolean hasHydraulicSkinPlating(@Nullable LivingEntity entity) {
+        if (entity == null) {
+            return false;
+        }
+        InstalledCyberware[] arr = CyberwareAccess.getAll(entity).get(CyberwareSlot.SKIN);
+        if (arr == null) {
+            return false;
+        }
+        for (int i = 0; i < arr.length; i++) {
+            InstalledCyberware cw = arr[i];
+            if (cw == null || cw.isBroken()) {
+                continue;
+            }
+            ItemStack st = cw.getItem();
+            if (st == null || st.isEmpty()) {
+                continue;
+            }
+            if (!CyberwareAccess.isEnabled(entity, CyberwareSlot.SKIN, i)) {
+                continue;
+            }
+            if (st.is(HYDRAULIC_SKIN_PLATING_TAG)
+                    || st.is(ModItems.SKINUPGRADES_NETHERITEPLATING.get())
+                    || st.is(ModItems.SKINUPGRADES_METALPLATING.get())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean hasFaradayCircuit(@Nullable LivingEntity entity) {
@@ -149,7 +186,10 @@ public final class HeavyChromeHelper {
     }
 
     public static boolean isHydraulicMusculatureActive(@Nullable LivingEntity entity) {
-        if (entity == null || !isHydraulicPressureActive(entity) || hasSynthSkin(entity)) {
+        if (entity == null
+                || !isHydraulicPressureActive(entity)
+                || !hasHydraulicSkinPlating(entity)
+                || hasSynthSkin(entity)) {
             return false;
         }
         return hasPoweredInSlot(entity, CyberwareSlot.MUSCLE, ExpansionItems.MUSCLEUPGRADES_HYDRAULIC_MUSCULATURE.get());
@@ -226,6 +266,8 @@ public final class HeavyChromeHelper {
         }
         return stack.is(ModItems.BRAINUPGRADES_CYBERDECK.get())
                 || stack.is(ModItems.SCAVENGED_CYBERDECK.get())
+                || stack.is(ModItems.BRAINUPGRADES_RAMDECK.get())
+                || stack.is(ModItems.SCAVENGED_RAMDECK.get())
                 || stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.QUICKHACK_SHARDS)
                 || stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.MACROPROGRAMS)
                 || stack.is(com.perigrine3.createcybernetics.util.ModTags.Items.MICROPROGRAM_SHARDS);

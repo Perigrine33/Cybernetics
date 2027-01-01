@@ -26,7 +26,9 @@ public final class ExpansionTooltips {
         }
 
         boolean replacesOrgan = "organsupgrades_bioreactor".equals(itemId)
-                || "organsupgrades_steamboiler".equals(itemId);
+                || "organsupgrades_steamboiler".equals(itemId)
+                || "muscleupgrades_hydraulic_musculature".equals(itemId)
+                || "legupgrades_heavy_legs".equals(itemId);
         String roleKey = resolveRoleKey(itemId, replacesOrgan);
         if (roleKey != null) {
             tooltip.add(Component.translatable(roleKey).withStyle(replacesOrgan ? ChatFormatting.AQUA : ChatFormatting.GRAY));
@@ -51,6 +53,9 @@ public final class ExpansionTooltips {
     }
 
     private static @Nullable String resolveSlotHeaderKey(String itemId) {
+        if (itemId.startsWith("brainupgrades_")) {
+            return "tooltip.createcybernetics.brainupgrades_tooltip";
+        }
         if (itemId.startsWith("eyeupgrades_")) {
             return "tooltip.createcybernetics.eyeupgrades_tooltip";
         }
@@ -60,6 +65,12 @@ public final class ExpansionTooltips {
         if (itemId.startsWith("lungsupgrades_")) {
             return "tooltip.createcybernetics.lungsupgrades_tooltip";
         }
+        if (itemId.startsWith("muscleupgrades_")) {
+            return "tooltip.createcybernetics.muscleupgrades_tooltip";
+        }
+        if (itemId.startsWith("legupgrades_")) {
+            return "tooltip.createcybernetics.legupgrades_tooltip";
+        }
         if (itemId.startsWith("organsupgrades_")) {
             return "tooltip.createcybernetics.organsupgrades_tooltip";
         }
@@ -67,8 +78,17 @@ public final class ExpansionTooltips {
     }
 
     private static @Nullable String resolveRoleKey(String itemId, boolean replacesOrgan) {
+        if ("muscleupgrades_hydraulic_musculature".equals(itemId)) {
+            return "tooltip.createcybernetics.expansion.role.replaces_muscles";
+        }
+        if ("legupgrades_heavy_legs".equals(itemId)) {
+            return "tooltip.createcybernetics.expansion.role.replaces_leg";
+        }
         if (replacesOrgan) {
             return "tooltip.createcybernetics.expansion.role.replaces_intestines";
+        }
+        if (itemId.startsWith("brainupgrades_")) {
+            return "tooltip.createcybernetics.expansion.role.enhances_brain";
         }
         if (itemId.startsWith("eyeupgrades_")) {
             return "tooltip.createcybernetics.expansion.role.enhances_eyes";
@@ -152,7 +172,10 @@ public final class ExpansionTooltips {
             ).withStyle(ChatFormatting.RED);
             case "muscleupgrades_hydraulic_musculature" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.use_tick",
-                    loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get() : 6
+                    loaded
+                            ? (ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get()
+                            + ExpansionConfig.HYDRAULIC_MUSCULATURE.extraEnergyPerTick.get())
+                            : 10
             ).withStyle(ChatFormatting.RED);
             case "legupgrades_heavy_legs" -> Component.translatable(
                     "tooltip.createcybernetics.expansion.energy.use_tick",
@@ -271,11 +294,39 @@ public final class ExpansionTooltips {
                     loaded ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.energyPerTick.get() : 4,
                     loaded ? ExpansionConfig.ADAPTIVE_NIGHT_VISION.lightThreshold.get() : 7
             );
-            case "brainupgrades_faraday_circuit",
-                 "lungsupgrades_hydraulic_module",
-                 "muscleupgrades_hydraulic_musculature",
-                 "legupgrades_heavy_legs",
-                 "brainupgrades_brain_filter" -> Component.translatable(key);
+            case "brainupgrades_faraday_circuit" -> Component.translatable(
+                    key,
+                    loaded ? ExpansionConfig.FARADAY_CIRCUIT.energyPerTick.get() : 2
+            );
+            case "lungsupgrades_hydraulic_module" -> Component.translatable(
+                    key,
+                    loaded ? ExpansionConfig.HYDRAULIC_MODULE.energyPerTick.get() : 4
+            );
+            case "muscleupgrades_hydraulic_musculature" -> {
+                int baseFe = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.energyPerTick.get() : 6;
+                int extraFe = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.extraEnergyPerTick.get() : 4;
+                int strLvl = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.strengthLevel.get() : 2;
+                int hasteLvl = loaded ? ExpansionConfig.HYDRAULIC_MUSCULATURE.hasteLevel.get() : 2;
+                yield Component.translatable(
+                        key,
+                        strLvl,
+                        hasteLvl,
+                        baseFe,
+                        extraFe,
+                        baseFe + extraFe
+                );
+            }
+            case "legupgrades_heavy_legs" -> Component.translatable(
+                    key,
+                    loaded ? ExpansionConfig.HEAVY_LEGS.energyPerTick.get() : 3,
+                    fmtCompact(loaded ? ExpansionConfig.HEAVY_LEGS.armorBonus.get() : 2.0D),
+                    fmtTwoDec(loaded ? ExpansionConfig.HEAVY_LEGS.knockbackResistanceBonus.get() : 0.25D)
+            );
+            case "brainupgrades_brain_filter" -> Component.translatable(
+                    key,
+                    pct(loaded ? ExpansionConfig.BRAIN_FILTER.humanityDiscountFraction.get() : 0.40D),
+                    loaded ? ExpansionConfig.BRAIN_FILTER.energyPerTick.get() : 12
+            );
             default -> Component.translatable(key);
         };
     }

@@ -2,7 +2,6 @@ package com.perigrine3.createcybernetics.expansion.item.heavychrome;
 
 import com.perigrine3.createcybernetics.api.CyberwareSlot;
 import com.perigrine3.createcybernetics.api.ICyberwareItem;
-import com.perigrine3.createcybernetics.common.humanity.HumanityAttributeModifiers;
 import com.perigrine3.createcybernetics.expansion.ExpansionConfig;
 import com.perigrine3.createcybernetics.expansion.ExpansionTooltips;
 import com.perigrine3.createcybernetics.expansion.heavychrome.HeavyChromeEvents;
@@ -78,14 +77,14 @@ public class BrainFilterItem extends Item implements ICyberwareItem {
     @Override
     public void onRemoved(LivingEntity entity) {
         if (entity instanceof Player player && !player.level().isClientSide) {
-            HumanityAttributeModifiers.clearBonus(player, HeavyChromeEvents.BRAIN_FILTER_BONUS_KEY);
+            HeavyChromeEvents.clearBrainFilterState(player);
         }
     }
 
     @Override
     public void onPowerLost(LivingEntity entity, ItemStack installedStack, CyberwareSlot slot) {
         if (entity instanceof Player player && !player.level().isClientSide) {
-            HumanityAttributeModifiers.clearBonus(player, HeavyChromeEvents.BRAIN_FILTER_BONUS_KEY);
+            HeavyChromeEvents.clearBrainFilterState(player);
         }
     }
 }
