@@ -13,7 +13,6 @@ public final class ExpansionIds {
     public static final String NETWORK_NAMESPACE = MOD_ID + "_expansion";
     public static final String PROTOCOL_VERSION = "1";
     public static final String CONFIG_FILE = "createcybernetics-expansion.toml";
-    public static final String KEY_CATEGORY = "key.categories." + MOD_ID + ".expansion";
 
     private ExpansionIds() {
     }

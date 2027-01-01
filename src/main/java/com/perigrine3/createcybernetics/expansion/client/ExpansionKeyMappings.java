@@ -1,6 +1,7 @@
 package com.perigrine3.createcybernetics.expansion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.perigrine3.createcybernetics.client.ModKeyMappings;
 import com.perigrine3.createcybernetics.expansion.ExpansionIds;
 import com.perigrine3.createcybernetics.expansion.network.ExpansionPayloads;
 import com.perigrine3.createcybernetics.expansion.state.ExpansionAbility;
@@ -18,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
  * Registered explicitly via {@link ExpansionClientSetup#init}.
  */
 public final class ExpansionKeyMappings {
-    public static final String CATEGORY = ExpansionIds.KEY_CATEGORY;
+    public static final String CATEGORY = ModKeyMappings.CATEGORY;
 
     public static final Lazy<KeyMapping> PNEUMATIC_BOOST = Lazy.of(() ->
             new KeyMapping(

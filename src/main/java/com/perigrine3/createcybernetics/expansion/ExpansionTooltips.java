@@ -54,7 +54,7 @@ public final class ExpansionTooltips {
 
     private static @Nullable String resolveSlotHeaderKey(String itemId) {
         if (itemId.startsWith("brainupgrades_")) {
-            return "tooltip.createcybernetics.brainupgrades_tooltip";
+            return "tooltip.createcybernetics.brainupgrade_tooltip";
         }
         if (itemId.startsWith("eyeupgrades_")) {
             return "tooltip.createcybernetics.eyeupgrades_tooltip";
